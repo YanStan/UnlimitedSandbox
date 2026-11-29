@@ -32,6 +32,9 @@ Shader "Unlimited/Grass Rock Slope Blend"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_HybridHoleTexture);
+            TEXTURE2D(_UnlimitedGrassBaked); SAMPLER(sampler_UnlimitedGrassBaked);
+            TEXTURE2D(_UnlimitedRockBaked); SAMPLER(sampler_UnlimitedRockBaked);
+            float _UnlimitedSurfaceBakeReady;
             CBUFFER_START(UnityPerMaterial)
                 float _HybridHoleEnabled;
                 float4 _HybridHoleRect;
@@ -163,12 +166,20 @@ Shader "Unlimited/Grass Rock Slope Blend"
             }
 
 
-            float3 GrassColor(float3 P)
+            float FilteredGrassNoise(float3 p, float frequency, float footprint, float average)
+            {
+                float weight = 1.0 - smoothstep(0.35, 0.85, footprint * frequency);
+                UNITY_BRANCH
+                if (weight <= 0.0) return average;
+                return lerp(average, noise3(p), weight);
+            }
+
+            float3 GrassColor(float3 P, float footprint)
             {
                 float macro = noise3(P * 2.8 + float3(4.1,1.7,8.2));
-                float mid = noise3(P * 13.0 + float3(7.3,2.1,5.8));
-                float fine = noise3(P * 65.0 + float3(2.7,9.1,3.4));
-                float micro = noise3(P * 150.0 + float3(8.2,4.3,1.6));
+                float mid = FilteredGrassNoise(P * 13.0 + float3(7.3,2.1,5.8), 13.0, footprint, 0.5);
+                float fine = FilteredGrassNoise(P * 65.0 + float3(2.7,9.1,3.4), 65.0, footprint, 0.5);
+                float micro = FilteredGrassNoise(P * 150.0 + float3(8.2,4.3,1.6), 150.0, footprint, 0.5);
                 // Original Babylon colors.
                 float3 darkGreen = float3(0.105, 0.155, 0.045);
                 float3 baseGreen = float3(0.245, 0.335, 0.095);
@@ -208,21 +219,20 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 color *= 0.91 + micro * 0.18;
 
                 // Fine irregular grass-like flecks.
-                float fleck = noise3(
-                    P * 105.0 + float3(17.2, 3.8, 11.4)
-                );
-
-                float fleck2 = noise3(
-                    P * 210.0 + float3(3.2, 14.8, 6.1)
-                );
-
-                float dark = 1.0 - smoothstep(
-                    0.16, 0.34, fleck
-                );
-
-                float bright = smoothstep(
-                    0.72, 0.88, fleck2
-                );
+                float darkWeight = 1.0 - smoothstep(0.35, 0.85, footprint * 105.0);
+                float brightWeight = 1.0 - smoothstep(0.35, 0.85, footprint * 210.0);
+                float dark = 0.100351;
+                float bright = 0.057733;
+                UNITY_BRANCH
+                if (darkWeight > 0.0) {
+                    float fleck = noise3(P * 105.0 + float3(17.2, 3.8, 11.4));
+                    dark = lerp(dark, 1.0 - smoothstep(0.16, 0.34, fleck), darkWeight);
+                }
+                UNITY_BRANCH
+                if (brightWeight > 0.0) {
+                    float fleck2 = noise3(P * 210.0 + float3(3.2, 14.8, 6.1));
+                    bright = lerp(bright, smoothstep(0.72, 0.88, fleck2), brightWeight);
+                }
 
                 color = lerp(
                     color,
@@ -242,6 +252,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 P = input.worldPos;
+                float footprint = max(length(ddx(P)), length(ddy(P)));
                 if (_HybridHoleEnabled > 0.5) {
                     float2 uv = (P.xz - _HybridHoleRect.xy) / _HybridHoleRect.zw;
                     int2 pixel = (int2)clamp(floor(uv * _HybridHoleResolution), 0, _HybridHoleResolution - 1);
@@ -270,11 +281,22 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 float3 rockLit = 0;
                 UNITY_BRANCH
                 if (w < 1.0) {
-                    grassLit = GrassColor(P) * ((0.22+0.18*saturate(N.y)).xxx + ml.color*(diffuse*1.15)) + (pow(nh,48.0)*0.035).xxx;
+                    float3 grassColor;
+                    UNITY_BRANCH
+                    if (_UnlimitedSurfaceBakeReady > 0.5) grassColor = SAMPLE_TEXTURE2D(_UnlimitedGrassBaked,sampler_UnlimitedGrassBaked,P.xz*0.25).rgb;
+                    else grassColor = GrassColor(P, footprint);
+                    grassLit = grassColor * ((0.22+0.18*saturate(N.y)).xxx + ml.color*(diffuse*1.15)) + (pow(nh,48.0)*0.035).xxx;
                 }
                 UNITY_BRANCH
                 if (w > 0.0) {
-                    rockLit = RockColor(P)*_RockBrightness*(0.32+0.68*diffuse)*(0.32+0.68*saturate(N.y)) + (pow(nh,75.0)*0.009).xxx;
+                    float3 rockColor;
+                    UNITY_BRANCH
+                    if (_UnlimitedSurfaceBakeReady > 0.5) {
+                        float3 weights = abs(N); weights *= weights; weights /= max(dot(weights,float3(1,1,1)),0.0001);
+                        float3 q=P*(_WorldScale*0.5);
+                        rockColor = SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.yz).rgb*weights.x + SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xz).rgb*weights.y + SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xy).rgb*weights.z;
+                    } else rockColor=RockColor(P);
+                    rockLit = rockColor*_RockBrightness*(0.32+0.68*diffuse)*(0.32+0.68*saturate(N.y)) + (pow(nh,75.0)*0.009).xxx;
                 }
                 return half4(MixFog(lerp(grassLit,rockLit,w),input.fogFactor),1);
             }

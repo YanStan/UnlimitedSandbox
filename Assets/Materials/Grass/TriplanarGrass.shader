@@ -165,10 +165,10 @@ Shader "Unlimited/TriplanarGrass"
                     microZ * weights.z;
 
                 // Original Babylon colors.
-                float3 darkGreen = float3(0.105, 0.155, 0.045);
-                float3 baseGreen = float3(0.245, 0.335, 0.095);
-                float3 lightGreen = float3(0.39, 0.46, 0.15);
-                float3 yellowGreen = float3(0.48, 0.49, 0.19);
+                float3 darkGreen = float3(0.051086, 0.096725, 0.024946);
+                float3 baseGreen = float3(0.105467, 0.199690, 0.051502);
+                float3 lightGreen = float3(0.140073, 0.265213, 0.068401);
+                float3 yellowGreen = float3(0.148313, 0.280813, 0.072424);
 
                 float broad = clamp(
                     (macro - 0.28) * 1.35,
@@ -221,13 +221,13 @@ Shader "Unlimited/TriplanarGrass"
 
                 color = lerp(
                     color,
-                    color * float3(0.48, 0.53, 0.30),
+                    color * float3(0.53, 0.53, 0.53),
                     dark * 0.28
                 );
 
                 color = lerp(
                     color,
-                    float3(0.53, 0.57, 0.25),
+                    float3(0.164792, 0.312015, 0.080472),
                     bright * 0.17
                 );
 

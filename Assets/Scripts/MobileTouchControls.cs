@@ -8,6 +8,41 @@ public sealed class MobileTouchControls : MonoBehaviour
     public Vector2 Move { get; private set; }
     public bool Running { get; private set; }
     private bool jumpQueued;
+    private bool jumpHeld, downHeld, flying;
+    private Text jumpLabel;
+    private GameObject downButton;
+    public float FlightVertical => (jumpHeld ? 1f : 0f) - (downHeld ? 1f : 0f);
+    public void SetFlying(bool value) {
+        if (flying == value) return;
+        flying = value;
+        if (jumpLabel) jumpLabel.text = value ? "UP\n2x EXIT" : "JUMP";
+        if (downButton) downButton.SetActive(value);
+        if (!value) downHeld = false;
+    }
+    public static MobileTouchControls Active { get; private set; }
+    private bool digQueued, buildQueued, digHeld;
+    private float nextDig;
+    private int brushIndex = 1;
+    private int brushQueued = -1;
+    private Text brushLabel;
+    private Vector2? digPosition;
+    public bool ConsumeDig(out Vector2? position) { bool v = digQueued; position = digPosition; digQueued = false; digPosition = null; return v; }
+    private void QueueDig(Vector2? position) { digPosition = position; digQueued = true; }
+    public bool ConsumeBuild() { bool v = buildQueued; buildQueued = false; return v; }
+    public int ConsumeBrush() { int v = brushQueued; brushQueued = -1; return v; }
+    private void OnEnable() { Active = this; }
+    private void OnDisable() { if (Active == this) Active = null; digHeld = digQueued = buildQueued = jumpHeld = downHeld = jumpQueued = false; Running = false; Move = Vector2.zero; }
+    private void Update() {
+        if (digHeld && Time.unscaledTime >= nextDig) { QueueDig(null); nextDig = Time.unscaledTime + 0.35f; }
+    }
+    private void SetDig(bool held) {
+        digHeld = held;
+        if (held) { QueueDig(null); nextDig = Time.unscaledTime + 0.35f; }
+    }
+    private void CycleBrush() {
+        brushIndex = (brushIndex + 1) % 4; brushQueued = brushIndex;
+        if (brushLabel) brushLabel.text = new[] { "HEMI", "SPHERE", "ROUND\nCUBE", "SHARP\nCUBE" }[brushIndex];
+    }
     private Vector2 lookDelta;
     private RectTransform joystickKnob;
     private RectTransform joystickBase;
@@ -36,11 +71,11 @@ public sealed class MobileTouchControls : MonoBehaviour
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         if (FindFirstObjectByType<EventSystem>() == null)
         {
             var events = new GameObject("MobileEventSystem", typeof(EventSystem));
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+#if ENABLE_INPUT_SYSTEM
             events.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
 #else
             events.AddComponent<StandaloneInputModule>();
@@ -86,6 +121,7 @@ public sealed class MobileTouchControls : MonoBehaviour
     {
         // Full-screen look surface is created first, behind the joystick and buttons.
         var look = Panel(root, "LookArea", new Vector2(0.75f, 0.5f), new Vector2(960f, 1080f), Vector2.zero, new Color(0, 0, 0, 0));
+        look.anchorMin = Vector2.zero; look.anchorMax = Vector2.one; look.offsetMin = look.offsetMax = Vector2.zero;
         var lookHandler = look.gameObject.AddComponent<TouchArea>();
         lookHandler.owner = this;
         lookHandler.kind = TouchArea.Kind.Look;
@@ -105,11 +141,24 @@ public sealed class MobileTouchControls : MonoBehaviour
 
         var jump = Panel(root, "JumpButton", new Vector2(1f, 0f), new Vector2(155f, 155f), new Vector2(-155f, 160f), new Color(0f, 0f, 0f, 0.45f));
         Label(jump, "JUMP");
+        jumpLabel = jump.GetComponentInChildren<Text>();
         var jumpHandler = jump.gameObject.AddComponent<TouchArea>();
         jumpHandler.owner = this;
         jumpHandler.kind = TouchArea.Kind.Jump;
+        AddAction(root, "DigButton", "DIG", new Vector2(-155f, 350f), TouchArea.Kind.Dig);
+        AddAction(root, "BuildButton", "BUILD", new Vector2(-155f, 515f), TouchArea.Kind.Build);
+        brushLabel = AddAction(root, "BrushButton", "SPHERE", new Vector2(-155f, 680f), TouchArea.Kind.Brush);
+        var downLabel = AddAction(root, "DownButton", "DOWN", new Vector2(-325f, 160f), TouchArea.Kind.Down);
+        downButton = downLabel.transform.parent.gameObject;
+        downButton.SetActive(false);
     }
 
+    private Text AddAction(Transform root, string name, string label, Vector2 offset, TouchArea.Kind kind) {
+        var panel = Panel(root, name, new Vector2(1f, 0f), new Vector2(150f, 140f), offset, new Color(0f,0f,0f,0.45f));
+        Label(panel, label);
+        var handler = panel.gameObject.AddComponent<TouchArea>(); handler.owner = this; handler.kind = kind;
+        return panel.GetComponentInChildren<Text>();
+    }
     internal void SetStick(Vector2 screenPosition, Camera eventCamera)
     {
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(joystickBase, screenPosition, eventCamera, out Vector2 local))
@@ -130,24 +179,32 @@ public sealed class MobileTouchControls : MonoBehaviour
 
     private sealed class TouchArea : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
     {
-        internal enum Kind { Look, Joystick, Run, Jump }
+        internal enum Kind { Look, Joystick, Run, Jump, Dig, Build, Brush, Down }
         internal Kind kind;
         internal MobileTouchControls owner;
         private int activePointer = int.MinValue;
+        private Vector2 startPosition;
+        private float startTime;
+        private bool dragged;
 
         public void OnPointerDown(PointerEventData eventData)
         {
             if (activePointer != int.MinValue) return;
             activePointer = eventData.pointerId;
+            startPosition = eventData.position; startTime = Time.unscaledTime; dragged = false;
             if (kind == Kind.Joystick) owner.SetStick(eventData.position, eventData.pressEventCamera);
             else if (kind == Kind.Run) owner.SetRun(true);
-            else if (kind == Kind.Jump) owner.Jump();
+            else if (kind == Kind.Jump) { owner.jumpHeld = true; owner.Jump(); }
+            else if (kind == Kind.Down) owner.downHeld = true;
+            else if (kind == Kind.Dig) owner.SetDig(true);
+            else if (kind == Kind.Build) owner.buildQueued = true;
+            else if (kind == Kind.Brush) owner.CycleBrush();
         }
         public void OnDrag(PointerEventData eventData)
         {
             if (activePointer != eventData.pointerId) return;
             if (kind == Kind.Joystick) owner.SetStick(eventData.position, eventData.pressEventCamera);
-            else if (kind == Kind.Look) owner.AddLook(eventData.delta);
+            else if (kind == Kind.Look) { dragged = true; owner.AddLook(eventData.delta); }
         }
         public void OnPointerUp(PointerEventData eventData)
         {
@@ -155,6 +212,10 @@ public sealed class MobileTouchControls : MonoBehaviour
             activePointer = int.MinValue;
             if (kind == Kind.Joystick) owner.ResetStick();
             else if (kind == Kind.Run) owner.SetRun(false);
+            else if (kind == Kind.Jump) owner.jumpHeld = false;
+            else if (kind == Kind.Down) owner.downHeld = false;
+            else if (kind == Kind.Dig) owner.SetDig(false);
+            else if (kind == Kind.Look && !dragged && Time.unscaledTime - startTime <= 0.3f && Vector2.Distance(startPosition, eventData.position) <= 12f) owner.QueueDig(eventData.position);
         }
         private void OnDisable()
         {
@@ -162,6 +223,9 @@ public sealed class MobileTouchControls : MonoBehaviour
             if (owner == null) return;
             if (kind == Kind.Joystick) owner.ResetStick();
             if (kind == Kind.Run) owner.SetRun(false);
+            if (kind == Kind.Dig) owner.SetDig(false);
+            if (kind == Kind.Jump) owner.jumpHeld = false;
+            if (kind == Kind.Down) owner.downHeld = false;
         }
     }
 }

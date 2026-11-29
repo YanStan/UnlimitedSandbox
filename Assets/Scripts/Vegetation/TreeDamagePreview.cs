@@ -18,7 +18,7 @@ namespace Unlimited.Vegetation
         IEnumerator Start()
         {
             if (!wood || !leaves || forestInstance) yield break;
-            transform.localScale = Vector3.one * treeScale;
+            transform.localScale = new Vector3(1f, 0.5f, 1f) * treeScale;
             wood.SetActive(false); leaves.SetActive(false);
             var delay = new WaitForSecondsRealtime(0.25f);
             while (true)

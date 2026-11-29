@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
@@ -18,7 +19,7 @@ public class PlayerController : MonoBehaviour
     private float cameraRotationX;
     private MobileTouchControls touchControls;
     private bool mobile;
-    [Header("Creative Flight (Desktop)")]
+    [Header("Creative Flight")]
     public bool enableCreativeFlight = true;
     public float doubleSpaceInterval = 0.3f;
     [Min(0.1f)] public float flySpeed = 12f;
@@ -30,6 +31,9 @@ public class PlayerController : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         if (controller == null) controller = gameObject.AddComponent<CharacterController>();
+        flying = false;
+        verticalVelocity = 0f;
+        lastSpaceTime = -100f;
         controller.height = 2f;
         controller.radius = 0.4f;
         controller.center = new Vector3(0f, 1f, 0f);
@@ -71,6 +75,8 @@ public class PlayerController : MonoBehaviour
         float lookX, lookY;
         Vector2 move;
         bool running, jump;
+        var keyboard = Keyboard.current;
+        var mouse = Mouse.current;
         if (mobile)
         {
             Vector2 delta = touchControls != null ? touchControls.ConsumeLookDelta() : Vector2.zero;
@@ -82,14 +88,31 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            lookX = Input.GetAxis("Mouse X") * mouseSensitivity;
-            lookY = Input.GetAxis("Mouse Y") * mouseSensitivity;
-            move = new Vector2(Input.GetAxis("Horizontal"), Input.GetAxis("Vertical"));
-            running = Input.GetKey(KeyCode.LeftShift);
-            jump = Input.GetKeyDown(KeyCode.Space);
+            Vector2 mouseDelta = mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
+            lookX = mouseDelta.x * mouseSensitivity * 0.1f;
+            lookY = mouseDelta.y * mouseSensitivity * 0.1f;
+            move = keyboard != null ? new Vector2(
+                (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f) -
+                (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed ? 1f : 0f),
+                (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f) -
+                (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f)) : Vector2.zero;
+            running = keyboard != null && keyboard.leftShiftKey.isPressed;
+            jump = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+        }
+
             if (enableCreativeFlight && jump)
             {
-                if (Time.unscaledTime - lastSpaceTime <= doubleSpaceInterval)
+                if (Time.unscaledTime - lastSpaceTime <= (mobile ? Mathf.Max(0.5f, doubleSpaceInterval) : doubleSpaceInterval))
                 {
                     flying = !flying;
                     verticalVelocity = 0f;
@@ -98,17 +121,7 @@ public class PlayerController : MonoBehaviour
                 }
                 else lastSpaceTime = Time.unscaledTime;
             }
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
-            if (Input.GetMouseButtonDown(0))
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
-        }
+        if (mobile && touchControls != null) touchControls.SetFlying(flying);
 
         transform.Rotate(Vector3.up * lookX);
         cameraRotationX = Mathf.Clamp(cameraRotationX - lookY, -85f, 85f);
@@ -116,12 +129,12 @@ public class PlayerController : MonoBehaviour
 
         Vector3 movement = transform.right * move.x + transform.forward * move.y;
         movement = Vector3.ClampMagnitude(movement, 1f);
-        if (flying && !mobile)
+        if (flying)
         {
-            float vertical = (Input.GetKey(KeyCode.Space) ? 1f : 0f) -
-                             (Input.GetKey(KeyCode.LeftShift) ? 1f : 0f);
+            float vertical = mobile ? (touchControls != null ? touchControls.FlightVertical : 0f) :
+                (keyboard != null && keyboard.spaceKey.isPressed ? 1f : 0f) - (keyboard != null && keyboard.leftShiftKey.isPressed ? 1f : 0f);
             Vector3 flyDirection = Vector3.ClampMagnitude(movement + Vector3.up * vertical, 1f);
-            float speed = Input.GetKey(KeyCode.LeftControl) ? fastFlySpeed : flySpeed;
+            float speed = (mobile ? running : keyboard != null && keyboard.leftCtrlKey.isPressed) ? fastFlySpeed : flySpeed;
             controller.Move(flyDirection * speed * Time.deltaTime);
             return;
         }

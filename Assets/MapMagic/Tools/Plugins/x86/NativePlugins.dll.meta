@@ -2,7 +2,7 @@ fileFormatVersion: 2
 guid: 18b5e6a9fd0d1b840bb5f28d13c708a9
 PluginImporter:
   externalObjects: {}
-  serializedVersion: 2
+  serializedVersion: 3
   iconMap: {}
   executionOrder: {}
   defineConstraints: []
@@ -11,42 +11,42 @@ PluginImporter:
   isExplicitlyReferenced: 0
   validateReferences: 1
   platformData:
-  - first:
-      Any: 
-    second:
-      enabled: 1
+    Android:
+      enabled: 0
       settings: {}
-  - first:
-      Editor: Editor
-    second:
+    Any:
+      enabled: 0
+      settings:
+        Exclude Android: 1
+        Exclude Editor: 1
+        Exclude Linux64: 1
+        Exclude OSXUniversal: 1
+        Exclude WebGL: 1
+        Exclude Win: 0
+        Exclude Win64: 1
+    Editor:
       enabled: 0
       settings:
         CPU: x86
         DefaultValueInitialized: true
-  - first:
-      Standalone: Linux64
-    second:
+        OS: Windows
+    Linux64:
       enabled: 0
-      settings:
-        CPU: None
-  - first:
-      Standalone: OSXUniversal
-    second:
+      settings: {}
+    OSXUniversal:
       enabled: 0
-      settings:
-        CPU: x86
-  - first:
-      Standalone: Win
-    second:
+      settings: {}
+    WebGL:
+      enabled: 0
+      settings: {}
+    Win:
       enabled: 1
       settings:
-        CPU: AnyCPU
-  - first:
-      Standalone: Win64
-    second:
+        CPU: x86
+    Win64:
       enabled: 0
       settings:
-        CPU: None
+        CPU: x86_64
   userData: 
   assetBundleName: 
   assetBundleVariant: 
