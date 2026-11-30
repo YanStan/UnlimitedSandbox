@@ -25,6 +25,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
             Cull Back
             ZWrite On
             HLSLPROGRAM
+            #include "../BrushPreview.hlsl"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
@@ -298,7 +299,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
                     } else rockColor=RockColor(P);
                     rockLit = rockColor*_RockBrightness*(0.32+0.68*diffuse)*(0.32+0.68*saturate(N.y)) + (pow(nh,75.0)*0.009).xxx;
                 }
-                return half4(MixFog(lerp(grassLit,rockLit,w),input.fogFactor),1);
+                return half4(UnlimitedBrushHighlight(MixFog(lerp(grassLit,rockLit,w),input.fogFactor),input.worldPos),1);
             }
             ENDHLSL
         }

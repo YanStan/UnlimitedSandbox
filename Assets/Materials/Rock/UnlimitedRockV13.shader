@@ -16,6 +16,7 @@ Shader "Unlimited/Rock V13"
             Cull Back
             ZWrite On
             HLSLPROGRAM
+            #include "../BrushPreview.hlsl"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
@@ -135,7 +136,7 @@ Shader "Unlimited/Rock V13"
                 // Babylon V13 lighting reproduced using Unity's main-light direction.
                 float3 finalColor = color * (0.32 + 0.68 * diffuse) * ambientLight + specular.xxx;
                 finalColor = MixFog(finalColor, i.fogFactor);
-                return half4(finalColor, 1.0);
+                return half4(UnlimitedBrushHighlight(finalColor, i.positionWS), 1.0);
             }
             ENDHLSL
         }

@@ -18,6 +18,10 @@ namespace Unlimited.HybridWorld
             var probe = new GameObject("Hybrid Density Patch Probe").AddComponent<HybridDensityPatchProbe>();
             var settings = UnityEngine.Object.FindFirstObjectByType<HybridWorldSettings>();
             if (settings != null) {
+                probe.debrisEnabled = settings.debrisEnabled;
+                probe.debrisPerHit = settings.debrisPerHit;
+                probe.debrisPickupDelay = settings.debrisPickupDelay;
+                probe.debrisPickupSpeed = settings.debrisPickupSpeed;
                 probe.sphereRadius = settings.sphereRadius;
                 probe.hemisphereRadius = settings.hemisphereRadius;
                 probe.smoothCubeSize = settings.smoothCubeSize;
@@ -31,6 +35,10 @@ namespace Unlimited.HybridWorld
         [Min(1f)] public float smoothCubeSize = 2f;
         [Min(1f)] public float sharpCubeSize = 2f;
         [Min(0f)] public float smoothCubeRounding = 0.5f;
+        public bool debrisEnabled = true;
+        [Range(1,64)] public int debrisPerHit = 24;
+        [Min(0f)] public float debrisPickupDelay = 0.7f;
+        [Min(0.1f)] public float debrisPickupSpeed = 5f;
         readonly List<Vector2> sizeStrikes = new List<Vector2>();
         Vector2 BrushSize() {
             switch(brushShape) {
@@ -224,7 +232,7 @@ namespace Unlimited.HybridWorld
                     SaveWorld();
                 }
             }
-            if(Unlimited.RuntimePerformance.IsOpen) { LoadOne(); return; }
+            if(Unlimited.RuntimePerformance.IsOpen) { BrushPreview.Hide(); LoadOne(); return; }
             bool preview=false; // Disable destructive preview/reset hotkey in diagnostic builds.
             var mobileControls = global::MobileTouchControls.Active;
             bool mobileInput = Application.isMobilePlatform || mobileControls != null;
@@ -241,27 +249,43 @@ namespace Unlimited.HybridWorld
             }
             if (build) dig = false;
             if(preview && (patches.Count>0 || strikes.Count>0 || pending.Count>0)) { dirtyPatches.Clear(); ClearPatches(); pending.Clear(); savedCache.Clear(); saveDirty=true; SaveWorld(true); return; }
-            if(!preview && !dig && !build) { LoadOne(); return; }
+            if(!preview && !dig && !build) { UpdateBrushPreview(); LoadOne(); return; }
+            BrushPreview.Hide();
             var cam=FindPlayerCamera(); if(!cam) { Debug.LogWarning("[HybridDig] No player camera"); return; }
             Vector3? targetPoint=null;
             if(!preview) {
                 Ray actionRay = dig && digPosition.HasValue ? cam.ScreenPointToRay(digPosition.Value) : new Ray(cam.transform.position, cam.transform.forward);
-                var hits=Physics.RaycastAll(actionRay,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-                Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
-                foreach(var hit in hits) {
-                    var tree = hit.collider.GetComponentInParent<Unlimited.Vegetation.TreeDamagePreview>();
-                    if (tree != null) { if (dig) tree.Hit(); return; }
-                    foreach(var w in patches) if(w.patch && hit.collider.transform.IsChildOf(w.patch.transform)) { DigAcross(hit.point,build); return; }
-                    if(hit.collider is TerrainCollider) { targetPoint=hit.point; break; }
-                }
-                if(!targetPoint.HasValue) { Debug.Log("[HybridDig] No terrain or density hit within 12 m"); return; }
-                DigAcross(targetPoint.Value,build); return;
+                if (!TryBrushTarget(actionRay, out var point, out var tree)) return;
+                if (tree != null) { if (dig) tree.Hit(); return; }
+                DigAcross(point,build); return;
             }
             var go=new GameObject("Hybrid Patch State"); go.transform.SetParent(transform,false);
             var next=go.AddComponent<HybridDensityPatchProbe>(); next.worker=true; next.owner=this;
             next.CreatePatch(preview,targetPoint);
             if(next.patch) { patches.Add(next); Debug.Log($"[HybridWorld] Active patches: {patches.Count}"); }
             else Destroy(go);
+        }
+        readonly RaycastHit[] brushHits = new RaycastHit[64];
+        bool TryBrushTarget(Ray ray, out Vector3 point, out Unlimited.Vegetation.TreeDamagePreview tree) {
+            point=default; tree=null;
+            int count=Physics.RaycastNonAlloc(ray,brushHits,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            var hits=brushHits;
+            if(count==brushHits.Length) { hits=Physics.RaycastAll(ray,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore); count=hits.Length; }
+            float nearest=float.PositiveInfinity;
+            for(int i=0;i<count;i++) {
+                var hit=hits[i]; if(hit.distance>=nearest || !hit.collider) continue;
+                var candidate=hit.collider.GetComponentInParent<Unlimited.Vegetation.TreeDamagePreview>();
+                bool valid=candidate!=null || hit.collider is TerrainCollider;
+                if(!valid) foreach(var w in patches) if(w.patch && hit.collider.transform.IsChildOf(w.patch.transform)) { valid=true; break; }
+                if(!valid) continue;
+                nearest=hit.distance; point=hit.point; tree=candidate;
+            }
+            return !float.IsPositiveInfinity(nearest);
+        }
+        void UpdateBrushPreview() {
+            var cam=FindPlayerCamera();
+            if(!cam || !TryBrushTarget(new Ray(cam.transform.position,cam.transform.forward),out var point,out var tree) || tree!=null) { BrushPreview.Hide(); return; }
+            BrushPreview.Show(point,brushShape,BrushSize());
         }
         void ClearPatches() {
             foreach(var w in patches) if(w) { w.Restore(); Destroy(w.gameObject); }
@@ -353,6 +377,8 @@ namespace Unlimited.HybridWorld
             var oldBases=new List<int>(); var oldTops=new List<int>();
             var roots=new List<GameObject>();
             var outputs=new List<List<Mesh>>();
+            var debris = new List<Vector3>();
+            Material debrisMaterial = null;
             try {
                 var size=BrushSize();
                 float reach=size.x+1f;
@@ -379,6 +405,10 @@ namespace Unlimited.HybridWorld
                     affected.Add(w); backups.Add(backup);
                     oldMasks.Add(w.activeField.CopySharpCells()); oldFields.Add(w.activeField); oldBases.Add(w.activeBaseY); oldTops.Add(w.activeTopY);
                     w.ApplyStrike(p,build,brushShape,size);
+                    if (!build && debrisEnabled) {
+                        debrisMaterial = w.material;
+                        CollectRemoved(w, backup, oldBases[oldBases.Count-1], p, size.x, debris);
+                    }
                     var root=new GameObject("Hybrid Density Patch"); root.SetActive(false);
                     root.transform.SetParent(w.transform,false); root.transform.position=new Vector3(c.x,w.activeBaseY,c.z);
                     roots.Add(root); var output=new List<Mesh>(); outputs.Add(output);
@@ -394,6 +424,10 @@ namespace Unlimited.HybridWorld
                 saveDirty=true;
                 strikes.Add(p); buildStrikes.Add(build); shapeStrikes.Add(brushShape); sizeStrikes.Add(size); Physics.SyncTransforms();
                 if(build) { lastBuildBrush=p; lastBuildExtent=size.x; safetyFrames=3; LiftPlayerAboveBuild(p); }
+                if (!build && debrisEnabled && debris.Count > 0) {
+                    try { TriangularDigDebris.Emit(debris, p, debrisMaterial, debrisPerHit, debrisPickupDelay, debrisPickupSpeed, FindPlayerCamera()); }
+                    catch(Exception effectError) { Debug.LogWarning("[DigDebris] " + effectError.Message); }
+                }
                 Debug.Log($"[HybridDig] PASS: {(build ? "build" : "dig")} strike {strikes.Count}, active patches {patches.Count}");
             } catch(Exception e) {
                 for(int i=0;i<affected.Count;i++) { var w=affected[i]; w.activeField=oldFields[i]; w.activeField.RestoreSharpCells(oldMasks[i],0); w.activeBaseY=oldBases[i]; w.activeTopY=oldTops[i]; w.activeConfig.height=w.activeField.H; var cache=w.activeField.surfaceCache; for(int j=0;j<cache.Length;j++) cache[j]=backups[i][j]; }
@@ -401,6 +435,31 @@ namespace Unlimited.HybridWorld
                 foreach(var output in outputs) foreach(var m in output) if(m) Destroy(m);
                 foreach(var w in added) { patches.Remove(w); w.Restore(); Destroy(w.gameObject); }
                 Debug.LogError("[HybridDig] Cross-boundary rebuild failed: "+e);
+            }
+        }
+        static bool SolidAt(List<SurfacePoint> column, float y) {
+            if (column == null) return false;
+            float nearest = float.PositiveInfinity;
+            bool solid = false;
+            foreach (var point in column) {
+                if (point.y < y || point.y >= nearest) continue;
+                nearest = point.y;
+                solid = point.kind == SurfaceKind.Top;
+            }
+            return solid;
+        }
+        static void CollectRemoved(HybridDensityPatchProbe w, List<SurfacePoint>[] before, int oldBase, Vector3 p, float radius, List<Vector3> result) {
+            var origin = WorldCoordinates.DensityOrigin(w.activeKey);
+            float extent = radius * 1.5f + 1f;
+            float step = Mathf.Max(0.5f, radius / 6f);
+            for (int x=4; x<20; x++) for (int z=4; z<20; z++) {
+                float wx=(float)origin.x+x-4, wz=(float)origin.z+z-4;
+                if (Mathf.Abs(wx-p.x)>extent || Mathf.Abs(wz-p.z)>extent) continue;
+                int index=w.activeField.IDX(x,z);
+                for(float y=p.y-extent+step*0.5f; y<p.y+extent; y+=step) {
+                    if (SolidAt(before[index],y-oldBase) && !SolidAt(w.activeField.surfaceCache[index],y-w.activeBaseY))
+                        result.Add(new Vector3(wx,y,wz));
+                }
             }
         }
         Vector3 lastBuildBrush;
@@ -532,7 +591,7 @@ namespace Unlimited.HybridWorld
             if(worker) {
                 if(owner && owner.dirtyPatches.Contains(this)) owner.CachePatch(this);
                 Restore();
-            } else { ShutdownSave(); ClearPatches(); }
+            } else { BrushPreview.Hide(); ShutdownSave(); ClearPatches(); }
         }
         static List<Vector3> Clip(List<Vector3> input,int axis,float bound,bool greater)
         {

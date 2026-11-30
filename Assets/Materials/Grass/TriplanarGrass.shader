@@ -28,6 +28,7 @@ Shader "Unlimited/TriplanarGrass"
             Blend Off
 
             HLSLPROGRAM
+            #include "../BrushPreview.hlsl"
 
             #pragma vertex Vert
             #pragma fragment Frag
@@ -264,7 +265,7 @@ Shader "Unlimited/TriplanarGrass"
 
                 color += spec.xxx;
 
-                return half4(color, 1.0);
+                return half4(UnlimitedBrushHighlight(color, input.worldPos), 1.0);
             }
 
             ENDHLSL
