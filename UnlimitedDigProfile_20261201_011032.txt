@@ -1,0 +1,1985 @@
+Times in ms; nested scopes overlap; colliderAssign excludes deferred physics work.
+frame=1 lastHit=0 frameMs=509.74
+frame=1 lastHit=0 saveMain=1.24
+frame=1 lastHit=0 caveLate=8.00
+frame=2 lastHit=0 frameMs=4747.49
+frame=2 lastHit=0 caveCheck=1.79
+frame=2 lastHit=0 caveLate=101.32
+frame=3 lastHit=0 frameMs=352.88
+frame=3 lastHit=0 caveLate=113.02
+frame=4 lastHit=0 frameMs=236.95
+frame=4 lastHit=0 caveLate=146.19
+frame=5 lastHit=0 frameMs=179.70
+frame=6 lastHit=0 caveLate=197.52
+frame=7 lastHit=0 frameMs=227.26
+frame=7 lastHit=0 caveLate=191.88
+frame=8 lastHit=0 frameMs=229.70
+frame=8 lastHit=0 caveCheck=10.75
+frame=8 lastHit=0 caveLate=139.47
+frame=9 lastHit=0 frameMs=174.54
+frame=10 lastHit=0 caveLate=147.90
+frame=11 lastHit=0 frameMs=194.18
+frame=12 lastHit=0 caveLate=179.44
+frame=13 lastHit=0 frameMs=218.25
+frame=13 lastHit=0 caveLate=33.46
+frame=14 lastHit=0 frameMs=65.43
+frame=19 lastHit=0 caveLate=492.65
+frame=20 lastHit=0 frameMs=539.63
+frame=20 lastHit=0 caveLate=139.06
+frame=21 lastHit=0 frameMs=184.01
+frame=22 lastHit=0 caveLate=193.81
+frame=23 lastHit=0 frameMs=229.40
+frame=23 lastHit=0 caveLate=44.13
+frame=24 lastHit=0 frameMs=81.81
+frame=28 lastHit=0 caveLate=493.91
+frame=29 lastHit=0 frameMs=527.43
+frame=29 lastHit=0 caveLate=1.12
+frame=44 lastHit=0 frameMs=84.96
+frame=45 lastHit=0 frameMs=84.86
+frame=46 lastHit=0 frameMs=73.57
+frame=47 lastHit=0 frameMs=78.14
+frame=48 lastHit=0 frameMs=85.62
+frame=84 lastHit=0 frameMs=68.92
+frame=85 lastHit=0 frameMs=72.10
+frame=86 lastHit=0 frameMs=80.43
+frame=87 lastHit=0 frameMs=71.15
+frame=88 lastHit=0 frameMs=73.90
+begin hit=1 frame=106 pos=528.5,-116.1,1827.6 build=False patches=0 history=0
+hit=1 frame=106 total=421.31 normals=0.59 mesh=99.21 stitch=137.28 colliderAssign=0.29 createPatch=116.27 backup=2.28 brush=108.40 geometry=173.73 physicsSync=0.02 sections=31 affected=2
+frame=107 lastHit=1 frameMs=464.90
+frame=107 lastHit=1 clipBoxes=2
+frame=107 lastHit=1 caveRebuild=125.69
+frame=107 lastHit=1 caveCheck=128.07
+frame=107 lastHit=1 clipBoxes=6
+frame=107 lastHit=1 caveRebuild=485.46
+frame=107 lastHit=1 caveCheck=485.76
+frame=107 lastHit=1 clipBoxes=6
+frame=107 lastHit=1 caveRebuild=288.50
+frame=107 lastHit=1 caveCheck=288.63
+frame=107 lastHit=1 caveLate=907.52
+frame=108 lastHit=1 frameMs=951.89
+frame=407 lastHit=1 frameMs=50.35
+frame=454 lastHit=1 caveLate=151.02
+frame=455 lastHit=1 frameMs=197.85
+frame=456 lastHit=1 caveLate=161.89
+frame=457 lastHit=1 frameMs=195.47
+frame=458 lastHit=1 caveLate=49.42
+frame=459 lastHit=1 frameMs=73.93
+frame=533 lastHit=1 caveLate=189.69
+frame=534 lastHit=1 frameMs=216.34
+frame=565 lastHit=1 caveLate=28.68
+frame=566 lastHit=1 frameMs=51.93
+frame=574 lastHit=1 caveLate=84.78
+frame=575 lastHit=1 frameMs=114.16
+frame=588 lastHit=1 caveLate=63.81
+frame=589 lastHit=1 frameMs=107.33
+frame=593 lastHit=1 caveLate=1.15
+frame=631 lastHit=1 caveLate=1.07
+frame=637 lastHit=1 frameMs=56.49
+frame=656 lastHit=1 frameMs=50.85
+frame=685 lastHit=1 frameMs=67.72
+frame=688 lastHit=1 frameMs=77.24
+frame=828 lastHit=1 frameMs=80.18
+begin hit=2 frame=832 pos=478.8,58.6,1863.9 build=False patches=2 history=1
+hit=2 frame=832 total=98.43 normals=0.13 mesh=27.03 stitch=31.48 colliderAssign=0.06 createPatch=51.17 backup=0.43 brush=0.07 geometry=31.21 physicsSync=0.01 sections=10 affected=2
+frame=833 lastHit=2 frameMs=153.65
+frame=834 lastHit=2 frameMs=61.92
+begin hit=3 frame=848 pos=482.5,58.0,1861.9 build=False patches=4 history=2
+hit=3 frame=848 total=26.71 backup=0.42 brush=0.05 normals=0.07 mesh=6.70 stitch=13.70 colliderAssign=0.03 geometry=21.01 physicsSync=0.01 affected=2 sections=2
+frame=849 lastHit=3 frameMs=57.56
+frame=850 lastHit=3 frameMs=59.52
+begin hit=4 frame=856 pos=481.2,58.1,1862.7 build=False patches=4 history=3
+hit=4 frame=856 total=29.51 backup=0.44 brush=0.07 normals=0.06 mesh=8.10 stitch=15.08 colliderAssign=0.03 geometry=23.75 physicsSync=0.04 affected=2 sections=2
+frame=857 lastHit=4 frameMs=61.50
+begin hit=5 frame=861 pos=480.8,57.7,1863.3 build=False patches=4 history=4
+hit=5 frame=861 total=28.43 backup=0.42 brush=0.06 normals=0.06 mesh=8.01 stitch=13.94 colliderAssign=0.03 geometry=22.54 physicsSync=0.04 affected=2 sections=2
+frame=862 lastHit=5 frameMs=58.50
+begin hit=6 frame=865 pos=480.4,57.6,1863.9 build=False patches=4 history=5
+hit=6 frame=865 total=46.78 backup=0.42 brush=0.06 normals=0.06 mesh=10.25 stitch=30.17 colliderAssign=0.03 geometry=41.03 physicsSync=0.01 affected=2 sections=2
+frame=866 lastHit=6 frameMs=81.73
+begin hit=7 frame=868 pos=480.2,57.5,1864.4 build=False patches=4 history=6
+hit=7 frame=868 total=26.88 backup=0.44 brush=0.05 normals=0.06 mesh=6.76 stitch=13.98 colliderAssign=0.03 geometry=21.35 physicsSync=0.05 affected=2 sections=2
+frame=869 lastHit=7 frameMs=57.22
+begin hit=8 frame=872 pos=480.2,57.7,1865.3 build=False patches=4 history=7
+hit=8 frame=872 total=29.76 backup=0.44 brush=0.06 normals=0.06 mesh=7.46 stitch=15.73 colliderAssign=0.03 geometry=23.78 physicsSync=0.05 affected=2 sections=2
+frame=873 lastHit=8 frameMs=60.82
+begin hit=9 frame=875 pos=480.1,57.7,1866.2 build=False patches=4 history=8
+hit=9 frame=875 total=34.26 backup=0.42 brush=0.06 normals=0.06 mesh=7.28 stitch=19.35 colliderAssign=0.03 geometry=27.40 physicsSync=0.05 affected=2 sections=2
+frame=876 lastHit=9 frameMs=70.64
+begin hit=10 frame=882 pos=482.7,57.8,1864.0 build=False patches=4 history=9
+hit=10 frame=882 total=28.95 backup=0.42 brush=0.06 normals=0.06 mesh=8.43 stitch=13.87 colliderAssign=0.03 geometry=22.98 physicsSync=0.01 affected=2 sections=2
+frame=883 lastHit=10 frameMs=58.86
+begin hit=11 frame=886 pos=483.2,57.4,1863.3 build=False patches=4 history=10
+hit=11 frame=886 total=27.88 backup=0.43 brush=0.05 normals=0.07 mesh=7.49 stitch=13.88 colliderAssign=0.03 geometry=21.96 physicsSync=0.04 affected=2 sections=2
+frame=887 lastHit=11 frameMs=57.54
+begin hit=12 frame=889 pos=482.4,56.9,1862.9 build=False patches=4 history=11
+hit=12 frame=889 total=28.35 backup=0.43 brush=0.05 normals=0.06 mesh=8.46 stitch=13.57 colliderAssign=0.03 geometry=22.58 physicsSync=0.05 affected=2 sections=2
+frame=890 lastHit=12 frameMs=59.26
+begin hit=13 frame=892 pos=481.6,56.4,1863.1 build=False patches=4 history=12
+hit=13 frame=892 total=46.61 backup=1.33 brush=0.09 normals=0.07 mesh=18.81 stitch=20.57 colliderAssign=0.03 geometry=40.11 physicsSync=0.04 affected=2 sections=2
+frame=893 lastHit=13 frameMs=80.86
+begin hit=14 frame=894 pos=480.4,56.6,1863.3 build=False patches=4 history=13
+hit=14 frame=894 total=27.41 backup=0.44 brush=0.06 normals=0.06 mesh=7.13 stitch=13.89 colliderAssign=0.03 geometry=21.57 physicsSync=0.03 affected=2 sections=2
+frame=895 lastHit=14 frameMs=62.54
+begin hit=15 frame=901 pos=480.9,58.1,1861.0 build=False patches=4 history=14
+hit=15 frame=901 total=27.68 backup=0.43 brush=0.06 normals=0.06 mesh=7.24 stitch=14.24 colliderAssign=0.03 geometry=22.11 physicsSync=0.01 affected=2 sections=2
+frame=902 lastHit=15 frameMs=56.08
+begin hit=16 frame=905 pos=479.7,58.0,1861.3 build=False patches=4 history=15
+hit=16 frame=905 total=32.70 backup=0.43 brush=0.07 normals=0.07 mesh=8.48 stitch=17.33 colliderAssign=0.04 geometry=26.42 physicsSync=0.01 affected=2 sections=2
+frame=906 lastHit=16 frameMs=67.38
+begin hit=17 frame=908 pos=478.3,58.3,1861.9 build=False patches=4 history=16
+hit=17 frame=908 total=31.06 backup=0.43 brush=0.05 normals=0.08 mesh=7.96 stitch=16.58 colliderAssign=0.04 geometry=25.14 physicsSync=0.04 affected=2 sections=2
+frame=909 lastHit=17 frameMs=67.10
+begin hit=18 frame=911 pos=477.8,58.4,1862.9 build=False patches=4 history=17
+hit=18 frame=911 total=28.69 backup=0.42 brush=0.05 normals=0.07 mesh=8.92 stitch=13.84 colliderAssign=0.04 geometry=23.36 physicsSync=0.01 affected=2 sections=2
+frame=912 lastHit=18 frameMs=65.86
+begin hit=19 frame=914 pos=476.9,57.9,1863.1 build=False patches=4 history=18
+hit=19 frame=914 total=28.64 backup=0.44 brush=0.06 normals=0.06 mesh=7.64 stitch=14.26 colliderAssign=0.03 geometry=22.52 physicsSync=0.04 affected=2 sections=2
+frame=915 lastHit=19 frameMs=61.45
+begin hit=20 frame=918 pos=478.3,57.5,1861.4 build=False patches=4 history=19
+hit=20 frame=918 total=47.58 backup=1.35 brush=0.10 normals=0.07 mesh=19.16 stitch=21.01 colliderAssign=0.04 geometry=41.05 physicsSync=0.04 affected=2 sections=2
+frame=919 lastHit=20 frameMs=84.12
+begin hit=21 frame=921 pos=482.1,58.1,1860.6 build=False patches=4 history=20
+hit=21 frame=921 total=28.26 backup=0.45 brush=0.06 normals=0.07 mesh=7.46 stitch=14.67 colliderAssign=0.03 geometry=22.70 physicsSync=0.04 affected=2 sections=2
+frame=922 lastHit=21 frameMs=60.65
+begin hit=22 frame=924 pos=481.7,57.3,1860.4 build=False patches=4 history=21
+hit=22 frame=924 total=28.15 backup=0.43 brush=0.07 normals=0.07 mesh=7.59 stitch=14.39 colliderAssign=0.03 geometry=22.60 physicsSync=0.04 affected=2 sections=2
+frame=925 lastHit=22 frameMs=60.98
+begin hit=23 frame=928 pos=481.1,56.7,1860.4 build=False patches=4 history=22
+hit=23 frame=928 total=30.97 backup=0.44 brush=0.06 normals=0.07 mesh=7.68 stitch=17.39 colliderAssign=0.03 geometry=25.73 physicsSync=0.01 affected=2 sections=2
+frame=929 lastHit=23 frameMs=65.81
+begin hit=24 frame=931 pos=480.9,56.8,1861.5 build=False patches=4 history=23
+hit=24 frame=931 total=30.84 backup=0.46 brush=0.05 normals=0.07 mesh=9.10 stitch=15.68 colliderAssign=0.03 geometry=25.41 physicsSync=0.04 affected=2 sections=2
+frame=932 lastHit=24 frameMs=63.39
+begin hit=25 frame=935 pos=479.5,57.0,1862.4 build=False patches=4 history=24
+hit=25 frame=935 total=28.06 backup=0.45 brush=0.07 normals=0.07 mesh=7.51 stitch=14.55 colliderAssign=0.04 geometry=22.69 physicsSync=0.01 affected=2 sections=2
+frame=936 lastHit=25 frameMs=57.23
+begin hit=26 frame=939 pos=478.6,57.3,1863.6 build=False patches=4 history=25
+hit=26 frame=939 total=28.03 backup=0.43 brush=0.07 normals=0.07 mesh=7.74 stitch=14.24 colliderAssign=0.04 geometry=22.58 physicsSync=0.06 affected=2 sections=2
+frame=940 lastHit=26 frameMs=56.98
+begin hit=27 frame=968 pos=482.3,58.1,1866.4 build=False patches=4 history=26
+hit=27 frame=968 total=32.69 backup=0.46 brush=2.95 normals=0.07 mesh=9.08 stitch=13.96 colliderAssign=0.04 geometry=23.68 physicsSync=0.01 affected=2 sections=2
+frame=969 lastHit=27 frameMs=61.48
+begin hit=28 frame=973 pos=482.3,56.8,1867.1 build=False patches=4 history=27
+hit=28 frame=973 total=34.31 backup=0.52 brush=0.09 normals=0.07 mesh=10.68 stitch=15.25 colliderAssign=0.03 geometry=26.62 physicsSync=0.05 affected=2 sections=2
+frame=974 lastHit=28 frameMs=74.77
+begin hit=29 frame=976 pos=482.3,55.6,1868.0 build=False patches=4 history=28
+hit=29 frame=976 total=32.75 backup=0.46 brush=0.09 normals=0.07 mesh=9.53 stitch=14.97 colliderAssign=0.03 geometry=25.11 physicsSync=0.01 affected=2 sections=2
+frame=977 lastHit=29 frameMs=67.53
+begin hit=30 frame=979 pos=483.4,56.9,1864.2 build=False patches=4 history=29
+hit=30 frame=979 total=53.63 backup=0.43 brush=0.07 normals=0.07 mesh=12.18 stitch=32.88 colliderAssign=0.03 geometry=45.70 physicsSync=0.01 affected=2 sections=2
+frame=980 lastHit=30 frameMs=91.66
+frame=981 lastHit=30 frameMs=50.64
+begin hit=31 frame=982 pos=481.9,55.6,1865.4 build=False patches=4 history=30
+hit=31 frame=982 total=39.08 backup=0.44 brush=0.09 normals=0.08 mesh=9.89 stitch=20.85 colliderAssign=0.03 geometry=31.38 physicsSync=0.04 affected=2 sections=2
+frame=983 lastHit=31 frameMs=78.76
+frame=984 lastHit=31 frameMs=59.93
+begin hit=32 frame=984 pos=480.3,55.9,1865.3 build=False patches=4 history=31
+hit=32 frame=984 total=34.83 backup=0.44 brush=0.07 normals=0.09 mesh=9.24 stitch=17.16 colliderAssign=0.03 geometry=26.97 physicsSync=0.04 affected=2 sections=2
+frame=985 lastHit=32 frameMs=79.86
+frame=986 lastHit=32 frameMs=80.95
+begin hit=33 frame=986 pos=478.9,55.6,1865.9 build=False patches=4 history=32
+hit=33 frame=986 total=50.07 backup=0.57 brush=0.13 normals=0.10 mesh=9.23 stitch=24.38 colliderAssign=0.03 geometry=34.47 physicsSync=0.05 affected=2 sections=2
+frame=987 lastHit=33 frameMs=111.72
+begin hit=34 frame=988 pos=479.1,57.8,1866.0 build=False patches=4 history=33
+hit=34 frame=988 total=32.29 backup=0.48 brush=0.07 normals=0.07 mesh=7.99 stitch=16.02 colliderAssign=0.04 geometry=24.66 physicsSync=0.01 affected=2 sections=2
+frame=989 lastHit=34 frameMs=74.62
+begin hit=35 frame=991 pos=477.4,57.5,1866.4 build=False patches=4 history=34
+hit=35 frame=991 total=41.63 backup=0.45 brush=0.08 normals=0.09 mesh=9.43 stitch=22.62 colliderAssign=0.04 geometry=32.82 physicsSync=0.05 affected=2 sections=2
+frame=992 lastHit=35 frameMs=85.38
+begin hit=36 frame=993 pos=476.3,57.5,1865.4 build=False patches=4 history=35
+hit=36 frame=993 total=43.90 backup=0.44 brush=0.07 normals=0.10 mesh=9.93 stitch=19.15 colliderAssign=0.03 geometry=29.71 physicsSync=0.05 affected=2 sections=2
+frame=994 lastHit=36 frameMs=87.71
+begin hit=37 frame=995 pos=475.8,57.5,1863.5 build=False patches=4 history=36
+hit=37 frame=995 total=57.50 backup=1.65 brush=0.08 normals=0.09 mesh=23.35 stitch=25.59 colliderAssign=0.03 geometry=50.09 physicsSync=0.05 affected=2 sections=2
+frame=996 lastHit=37 frameMs=99.13
+begin hit=38 frame=997 pos=477.5,57.3,1861.7 build=False patches=4 history=37
+hit=38 frame=997 total=33.02 backup=0.46 brush=0.07 normals=0.09 mesh=10.77 stitch=16.00 colliderAssign=0.03 geometry=27.41 physicsSync=0.04 affected=2 sections=2
+frame=998 lastHit=38 frameMs=72.77
+begin hit=39 frame=1000 pos=477.1,57.2,1860.5 build=False patches=4 history=38
+hit=39 frame=1000 total=36.92 backup=0.59 brush=0.08 normals=0.09 mesh=9.28 stitch=21.19 colliderAssign=0.03 geometry=31.15 physicsSync=0.04 affected=2 sections=2
+frame=1001 lastHit=39 frameMs=73.99
+begin hit=40 frame=1003 pos=480.3,57.7,1860.0 build=False patches=4 history=39
+hit=40 frame=1003 total=43.65 backup=0.62 brush=0.08 normals=0.10 mesh=9.05 stitch=27.45 colliderAssign=0.04 geometry=37.40 physicsSync=0.05 affected=2 sections=2
+frame=1004 lastHit=40 frameMs=82.65
+frame=1005 lastHit=40 frameMs=54.92
+begin hit=41 frame=1005 pos=479.0,56.4,1859.7 build=False patches=4 history=40
+hit=41 frame=1005 total=29.60 backup=0.47 brush=0.08 normals=0.07 mesh=7.26 stitch=16.08 colliderAssign=0.03 geometry=23.98 physicsSync=0.04 affected=2 sections=2
+frame=1006 lastHit=41 frameMs=70.78
+begin hit=42 frame=1008 pos=477.5,55.5,1859.7 build=False patches=4 history=41
+hit=42 frame=1008 total=32.39 backup=0.44 brush=0.07 normals=0.07 mesh=10.31 stitch=14.91 colliderAssign=0.03 geometry=25.88 physicsSync=0.06 affected=2 sections=2
+frame=1009 lastHit=42 frameMs=63.33
+begin hit=43 frame=1011 pos=477.3,55.6,1862.0 build=False patches=4 history=42
+hit=43 frame=1011 total=31.58 backup=0.49 brush=0.08 normals=0.10 mesh=8.01 stitch=15.41 colliderAssign=0.04 geometry=24.11 physicsSync=0.06 affected=2 sections=2
+frame=1012 lastHit=43 frameMs=67.81
+begin hit=44 frame=1014 pos=475.6,55.0,1862.6 build=False patches=4 history=43
+hit=44 frame=1014 total=50.11 backup=0.44 brush=0.06 normals=0.07 mesh=7.61 stitch=35.44 colliderAssign=0.03 geometry=43.68 physicsSync=0.01 affected=2 sections=2
+frame=1015 lastHit=44 frameMs=89.88
+begin hit=45 frame=1016 pos=474.9,54.7,1864.0 build=False patches=4 history=44
+hit=45 frame=1016 total=36.62 backup=0.48 brush=0.07 normals=0.09 mesh=8.95 stitch=20.40 colliderAssign=0.03 geometry=29.97 physicsSync=0.05 affected=2 sections=2
+frame=1017 lastHit=45 frameMs=73.92
+begin hit=46 frame=1018 pos=479.8,56.0,1862.3 build=False patches=4 history=45
+hit=46 frame=1018 total=28.94 backup=0.45 brush=0.08 normals=0.08 mesh=7.20 stitch=15.59 colliderAssign=0.03 geometry=23.41 physicsSync=0.04 affected=2 sections=2
+frame=1019 lastHit=46 frameMs=70.62
+begin hit=47 frame=1020 pos=477.8,54.2,1862.7 build=False patches=4 history=46
+hit=47 frame=1020 total=41.04 backup=0.46 brush=0.08 normals=0.08 mesh=7.25 stitch=25.58 colliderAssign=0.03 geometry=33.66 physicsSync=0.05 affected=2 sections=2
+frame=1021 lastHit=47 frameMs=118.26
+begin hit=48 frame=1021 pos=476.8,53.0,1862.0 build=False patches=4 history=47
+hit=48 frame=1021 total=47.04 backup=0.72 brush=0.10 normals=0.10 mesh=9.58 stitch=27.89 colliderAssign=0.05 geometry=38.30 physicsSync=0.05 affected=2 sections=2
+frame=1022 lastHit=48 frameMs=105.05
+frame=1023 lastHit=48 frameMs=85.24
+frame=1024 lastHit=48 frameMs=61.00
+frame=1025 lastHit=48 frameMs=58.92
+begin hit=49 frame=1025 pos=475.7,53.2,1864.1 build=False patches=4 history=48
+hit=49 frame=1025 total=42.45 backup=0.81 brush=0.09 normals=0.09 mesh=8.99 stitch=24.17 colliderAssign=0.09 geometry=34.12 physicsSync=0.05 affected=2 sections=2
+frame=1026 lastHit=49 frameMs=95.56
+frame=1027 lastHit=49 frameMs=57.15
+begin hit=50 frame=1027 pos=477.4,54.8,1865.4 build=False patches=4 history=49
+hit=50 frame=1027 total=46.49 backup=0.52 brush=0.10 normals=0.10 mesh=9.61 stitch=25.39 colliderAssign=0.06 geometry=35.90 physicsSync=0.06 affected=2 sections=2
+frame=1028 lastHit=50 frameMs=111.71
+begin hit=51 frame=1028 pos=477.2,54.5,1866.6 build=False patches=4 history=50
+hit=51 frame=1028 total=79.73 backup=1.28 brush=0.18 normals=0.08 mesh=17.83 stitch=52.78 colliderAssign=0.03 geometry=72.01 physicsSync=0.04 affected=2 sections=2
+frame=1029 lastHit=51 frameMs=122.52
+frame=1029 lastHit=51 caveLate=1.00
+frame=1030 lastHit=51 frameMs=54.03
+begin hit=52 frame=1030 pos=480.1,54.2,1866.4 build=False patches=4 history=51
+hit=52 frame=1030 total=30.78 backup=0.45 brush=0.08 normals=0.08 mesh=7.41 stitch=16.00 colliderAssign=0.03 geometry=24.01 physicsSync=0.04 affected=2 sections=2
+frame=1031 lastHit=52 frameMs=69.88
+begin hit=53 frame=1036 pos=480.1,53.3,1867.2 build=False patches=4 history=52
+hit=53 frame=1036 total=30.40 backup=0.45 brush=0.08 normals=0.08 mesh=7.30 stitch=16.19 colliderAssign=0.03 geometry=24.11 physicsSync=0.01 affected=2 sections=2
+frame=1037 lastHit=53 frameMs=61.48
+begin hit=54 frame=1040 pos=478.7,52.3,1867.0 build=False patches=4 history=53
+hit=54 frame=1040 total=45.82 backup=0.62 brush=0.11 normals=0.08 mesh=12.24 stitch=26.76 colliderAssign=0.03 geometry=39.70 physicsSync=0.04 affected=2 sections=2
+frame=1041 lastHit=54 frameMs=81.16
+begin hit=55 frame=1056 pos=476.5,51.5,1862.1 build=False patches=4 history=54
+hit=55 frame=1056 total=46.31 backup=0.45 brush=5.71 mesh=17.29 normals=0.09 stitch=16.18 colliderAssign=0.03 geometry=34.17 physicsSync=0.03 affected=2 sections=7
+frame=1057 lastHit=55 frameMs=74.12
+frame=1167 lastHit=55 frameMs=59.24
+frame=1168 lastHit=55 frameMs=60.32
+frame=1292 lastHit=55 frameMs=62.05
+frame=1293 lastHit=55 frameMs=97.06
+frame=1308 lastHit=55 frameMs=71.29
+frame=1309 lastHit=55 frameMs=90.74
+frame=1480 lastHit=55 clipBoxes=6
+frame=1480 lastHit=55 caveRebuild=268.23
+frame=1480 lastHit=55 caveCheck=268.26
+frame=1480 lastHit=55 clipBoxes=6
+frame=1480 lastHit=55 caveRebuild=541.90
+frame=1480 lastHit=55 caveCheck=541.92
+frame=1480 lastHit=55 caveLate=1006.15
+frame=1481 lastHit=55 frameMs=1037.71
+frame=1481 lastHit=55 caveLate=69.96
+frame=1482 lastHit=55 frameMs=115.32
+frame=1485 lastHit=55 caveLate=131.68
+frame=1486 lastHit=55 frameMs=161.20
+frame=1487 lastHit=55 frameMs=66.90
+frame=1487 lastHit=55 caveLate=93.67
+frame=1488 lastHit=55 frameMs=133.62
+frame=1491 lastHit=55 caveLate=152.62
+frame=1492 lastHit=55 frameMs=179.62
+frame=1493 lastHit=55 caveLate=39.05
+frame=1494 lastHit=55 frameMs=62.13
+frame=1501 lastHit=55 caveLate=70.79
+frame=1502 lastHit=55 frameMs=99.13
+frame=1507 lastHit=55 caveLate=90.94
+frame=1508 lastHit=55 frameMs=114.63
+frame=1533 lastHit=55 clipBoxes=2
+frame=1533 lastHit=55 caveRebuild=118.61
+frame=1533 lastHit=55 caveCheck=118.64
+frame=1533 lastHit=55 caveLate=475.66
+frame=1534 lastHit=55 frameMs=504.94
+frame=1541 lastHit=55 caveLate=263.19
+frame=1542 lastHit=55 frameMs=292.04
+frame=1542 lastHit=55 caveLate=91.51
+frame=1543 lastHit=55 frameMs=131.48
+frame=1546 lastHit=55 caveLate=74.54
+frame=1547 lastHit=55 frameMs=115.37
+frame=1561 lastHit=55 frameMs=50.87
+frame=1635 lastHit=55 caveLate=1.77
+frame=1709 lastHit=55 caveLate=16.84
+frame=1886 lastHit=55 caveLate=83.21
+frame=1887 lastHit=55 frameMs=114.81
+frame=1901 lastHit=55 caveLate=209.26
+frame=1902 lastHit=55 frameMs=234.16
+frame=1903 lastHit=55 frameMs=62.47
+frame=1919 lastHit=55 frameMs=50.37
+frame=1932 lastHit=55 frameMs=70.22
+begin hit=56 frame=1964 pos=518.7,-35.2,1821.6 build=False patches=4 history=55
+hit=56 frame=1964 total=263.67 normals=0.56 mesh=79.46 stitch=108.84 colliderAssign=0.26 createPatch=22.08 backup=0.44 brush=0.09 geometry=180.14 physicsSync=0.01 sections=28 affected=2
+frame=1964 lastHit=56 clipBoxes=9
+frame=1964 lastHit=56 caveRebuild=125.59
+frame=1964 lastHit=56 caveCheck=125.63
+frame=1964 lastHit=56 clipBoxes=9
+frame=1964 lastHit=56 caveRebuild=214.99
+frame=1964 lastHit=56 caveCheck=215.02
+frame=1964 lastHit=56 clipBoxes=3
+frame=1964 lastHit=56 caveRebuild=26.61
+frame=1964 lastHit=56 caveCheck=26.64
+frame=1964 lastHit=56 caveLate=368.44
+frame=1965 lastHit=56 frameMs=672.14
+begin hit=57 frame=1992 pos=520.2,-36.0,1824.0 build=False patches=5 history=56
+hit=57 frame=1992 total=101.42 backup=1.27 brush=0.07 normals=0.19 mesh=22.77 stitch=66.45 colliderAssign=0.06 geometry=90.85 physicsSync=0.01 affected=2 sections=4
+frame=1993 lastHit=57 frameMs=130.03
+begin hit=58 frame=1995 pos=519.7,-36.4,1824.4 build=False patches=5 history=57
+hit=58 frame=1995 total=48.68 backup=0.48 brush=0.09 normals=0.18 mesh=12.59 stitch=25.42 colliderAssign=0.06 geometry=38.96 physicsSync=0.04 affected=2 sections=4
+frame=1996 lastHit=58 frameMs=76.33
+begin hit=59 frame=2000 pos=519.0,-37.1,1824.3 build=False patches=5 history=58
+hit=59 frame=2000 total=41.08 backup=0.49 brush=0.07 normals=0.05 mesh=13.07 stitch=20.83 colliderAssign=0.03 geometry=34.52 physicsSync=0.04 affected=2 sections=2
+frame=2001 lastHit=59 frameMs=68.77
+begin hit=60 frame=2004 pos=519.4,-36.5,1823.1 build=False patches=5 history=59
+hit=60 frame=2004 total=51.70 backup=0.47 brush=0.09 normals=0.18 mesh=14.38 stitch=27.02 colliderAssign=0.06 geometry=42.38 physicsSync=0.04 affected=2 sections=4
+frame=2005 lastHit=60 frameMs=80.54
+begin hit=61 frame=2007 pos=518.3,-36.7,1823.4 build=False patches=5 history=60
+hit=61 frame=2007 total=67.90 backup=1.94 brush=0.21 normals=0.18 mesh=22.60 stitch=32.88 colliderAssign=0.07 geometry=56.60 physicsSync=0.05 affected=2 sections=4
+frame=2008 lastHit=61 frameMs=97.79
+begin hit=62 frame=2009 pos=517.6,-36.6,1824.3 build=False patches=5 history=61
+hit=62 frame=2009 total=51.37 backup=0.45 brush=0.09 normals=0.20 mesh=15.51 stitch=25.41 colliderAssign=0.06 geometry=41.86 physicsSync=0.05 affected=2 sections=4
+frame=2010 lastHit=62 frameMs=90.73
+begin hit=63 frame=2012 pos=517.6,-36.8,1825.3 build=False patches=5 history=62
+hit=63 frame=2012 total=71.00 backup=0.45 brush=0.09 normals=0.19 mesh=17.56 stitch=42.82 colliderAssign=0.05 geometry=61.29 physicsSync=0.05 affected=2 sections=4
+frame=2013 lastHit=63 frameMs=100.66
+begin hit=64 frame=2015 pos=517.6,-36.9,1826.5 build=False patches=5 history=63
+hit=64 frame=2015 total=68.04 backup=0.46 brush=0.09 normals=0.18 mesh=17.17 stitch=40.45 colliderAssign=0.05 geometry=58.52 physicsSync=0.04 affected=2 sections=4
+frame=2016 lastHit=64 frameMs=100.39
+begin hit=65 frame=2017 pos=519.0,-36.5,1826.6 build=False patches=5 history=64
+hit=65 frame=2017 total=49.51 backup=0.48 brush=0.07 normals=0.18 mesh=13.18 stitch=25.72 colliderAssign=0.05 geometry=39.82 physicsSync=0.04 affected=2 sections=4
+frame=2018 lastHit=65 frameMs=87.29
+begin hit=66 frame=2020 pos=520.8,-36.3,1826.0 build=False patches=5 history=65
+hit=66 frame=2020 total=69.36 backup=0.47 brush=0.07 normals=0.18 mesh=14.84 stitch=44.14 colliderAssign=0.06 geometry=59.89 physicsSync=0.04 affected=2 sections=4
+frame=2021 lastHit=66 frameMs=99.27
+begin hit=67 frame=2022 pos=521.0,-36.6,1826.3 build=False patches=5 history=66
+hit=67 frame=2022 total=54.22 backup=0.46 brush=0.06 normals=0.19 mesh=14.32 stitch=29.35 colliderAssign=0.06 geometry=44.77 physicsSync=0.05 affected=2 sections=4
+frame=2023 lastHit=67 frameMs=90.92
+begin hit=68 frame=2024 pos=521.1,-36.8,1824.9 build=False patches=5 history=67
+hit=68 frame=2024 total=49.43 backup=0.47 brush=0.07 normals=0.18 mesh=13.01 stitch=25.80 colliderAssign=0.05 geometry=39.69 physicsSync=0.04 affected=2 sections=4
+frame=2025 lastHit=68 frameMs=79.38
+begin hit=69 frame=2026 pos=520.2,-37.6,1825.2 build=False patches=5 history=68
+hit=69 frame=2026 total=22.09 backup=0.53 brush=0.08 normals=0.04 mesh=8.11 stitch=6.48 colliderAssign=0.03 geometry=15.25 physicsSync=0.04 affected=2 sections=2
+begin hit=70 frame=2031 pos=521.1,-36.0,1823.0 build=False patches=5 history=69
+hit=70 frame=2031 total=70.50 backup=0.50 brush=0.07 normals=0.19 mesh=16.85 stitch=42.51 colliderAssign=0.06 geometry=60.30 physicsSync=0.04 affected=2 sections=4
+frame=2032 lastHit=70 frameMs=94.99
+begin hit=71 frame=2034 pos=520.0,-37.1,1822.7 build=False patches=5 history=70
+hit=71 frame=2034 total=21.53 backup=0.47 brush=0.07 normals=0.05 mesh=8.22 stitch=6.03 colliderAssign=0.03 geometry=14.80 physicsSync=0.04 affected=2 sections=2
+begin hit=72 frame=2039 pos=519.2,-37.6,1822.9 build=False patches=5 history=71
+hit=72 frame=2039 total=21.90 backup=0.47 brush=0.07 normals=0.05 mesh=8.31 stitch=6.31 colliderAssign=0.03 geometry=15.19 physicsSync=0.04 affected=2 sections=2
+begin hit=73 frame=2044 pos=518.6,-38.1,1822.8 build=False patches=5 history=72
+hit=73 frame=2044 total=41.36 backup=0.67 brush=0.08 normals=0.05 mesh=8.35 stitch=25.11 colliderAssign=0.03 geometry=34.15 physicsSync=0.05 affected=2 sections=2
+frame=2045 lastHit=73 frameMs=65.56
+begin hit=74 frame=2047 pos=518.2,-36.7,1822.2 build=False patches=5 history=73
+hit=74 frame=2047 total=49.13 backup=0.47 brush=0.06 normals=0.18 mesh=13.26 stitch=25.73 colliderAssign=0.05 geometry=39.89 physicsSync=0.05 affected=2 sections=4
+frame=2048 lastHit=74 frameMs=96.69
+frame=2093 lastHit=74 caveLate=31.13
+frame=2094 lastHit=74 frameMs=80.96
+begin hit=75 frame=2119 pos=529.6,-27.4,1821.5 build=False patches=5 history=74
+hit=75 frame=2119 total=338.24 normals=0.82 mesh=115.95 stitch=140.76 colliderAssign=0.56 createPatch=27.72 backup=0.90 brush=0.17 geometry=246.33 physicsSync=0.01 sections=44 affected=4
+frame=2119 lastHit=75 clipBoxes=12
+frame=2119 lastHit=75 caveRebuild=63.02
+frame=2119 lastHit=75 caveCheck=63.05
+frame=2119 lastHit=75 clipBoxes=12
+frame=2119 lastHit=75 caveRebuild=150.44
+frame=2119 lastHit=75 caveCheck=150.48
+frame=2119 lastHit=75 clipBoxes=4
+frame=2119 lastHit=75 caveRebuild=18.77
+frame=2119 lastHit=75 caveCheck=18.80
+frame=2119 lastHit=75 caveLate=233.65
+frame=2120 lastHit=75 frameMs=614.94
+begin hit=76 frame=2251 pos=519.4,-30.1,1841.5 build=False patches=6 history=75
+hit=76 frame=2251 total=221.09 normals=0.42 mesh=68.13 stitch=103.02 colliderAssign=0.19 createPatch=24.92 backup=0.76 brush=23.62 geometry=158.92 physicsSync=0.01 sections=23 affected=2
+frame=2252 lastHit=76 frameMs=260.48
+frame=2252 lastHit=76 clipBoxes=2
+frame=2252 lastHit=76 caveRebuild=87.82
+frame=2252 lastHit=76 caveCheck=87.85
+frame=2252 lastHit=76 clipBoxes=14
+frame=2252 lastHit=76 caveRebuild=52.87
+frame=2252 lastHit=76 caveCheck=52.92
+frame=2252 lastHit=76 caveLate=141.93
+frame=2253 lastHit=76 frameMs=183.82
+begin hit=77 frame=2360 pos=528.6,-25.2,1843.4 build=False patches=7 history=76
+hit=77 frame=2360 total=227.71 normals=0.49 mesh=76.20 stitch=104.46 colliderAssign=0.23 createPatch=27.23 backup=0.91 brush=16.95 geometry=168.93 physicsSync=0.01 sections=32 affected=4
+frame=2361 lastHit=77 frameMs=266.79
+frame=2361 lastHit=77 clipBoxes=3
+frame=2361 lastHit=77 caveRebuild=38.06
+frame=2361 lastHit=77 caveCheck=38.09
+frame=2361 lastHit=77 clipBoxes=15
+frame=2361 lastHit=77 caveRebuild=12.26
+frame=2361 lastHit=77 caveCheck=12.30
+frame=2361 lastHit=77 caveLate=51.67
+frame=2362 lastHit=77 frameMs=91.42
+begin hit=78 frame=2442 pos=526.0,-27.3,1857.1 build=False patches=8 history=77
+hit=78 frame=2442 total=138.63 normals=0.26 mesh=44.89 stitch=46.12 colliderAssign=0.11 createPatch=29.03 backup=0.63 brush=18.73 geometry=80.54 physicsSync=0.01 sections=18 affected=3
+frame=2443 lastHit=78 frameMs=173.16
+frame=2443 lastHit=78 clipBoxes=5
+frame=2443 lastHit=78 caveRebuild=106.95
+frame=2443 lastHit=78 caveCheck=106.99
+frame=2443 lastHit=78 caveLate=108.21
+frame=2444 lastHit=78 frameMs=157.18
+frame=2494 lastHit=78 caveLate=46.60
+frame=2495 lastHit=78 frameMs=88.13
+begin hit=79 frame=2515 pos=531.0,-27.3,1865.4 build=False patches=9 history=78
+hit=79 frame=2515 total=176.61 normals=0.28 mesh=63.46 stitch=71.78 colliderAssign=0.15 createPatch=26.56 backup=0.63 brush=0.06 geometry=123.24 physicsSync=0.01 sections=24 affected=3
+frame=2515 lastHit=79 clipBoxes=6
+frame=2515 lastHit=79 caveRebuild=47.14
+frame=2515 lastHit=79 caveCheck=47.18
+frame=2515 lastHit=79 caveLate=48.45
+frame=2516 lastHit=79 frameMs=265.70
+frame=2559 lastHit=79 caveLate=1.17
+frame=2566 lastHit=79 caveLate=1.19
+frame=2603 lastHit=79 caveLate=108.06
+frame=2604 lastHit=79 frameMs=146.37
+frame=2606 lastHit=79 caveLate=1.53
+begin hit=80 frame=2622 pos=520.4,-26.7,1875.2 build=False patches=10 history=79
+hit=80 frame=2622 total=138.95 normals=0.22 mesh=39.71 stitch=54.17 colliderAssign=0.10 createPatch=28.03 backup=0.45 brush=18.27 geometry=83.69 physicsSync=0.01 sections=16 affected=2
+frame=2622 lastHit=80 clipBoxes=8
+frame=2622 lastHit=80 caveRebuild=58.29
+frame=2622 lastHit=80 caveCheck=58.33
+frame=2622 lastHit=80 caveLate=59.62
+frame=2623 lastHit=80 frameMs=234.15
+frame=2687 lastHit=80 caveLate=28.23
+frame=2688 lastHit=80 frameMs=56.44
+frame=2694 lastHit=80 caveLate=7.40
+begin hit=81 frame=2714 pos=528.4,-18.7,1873.7 build=False patches=11 history=80
+hit=81 frame=2714 total=186.51 normals=0.33 mesh=68.94 stitch=70.11 colliderAssign=0.19 createPatch=30.28 backup=4.07 brush=16.39 geometry=125.33 physicsSync=0.01 sections=26 affected=4
+frame=2714 lastHit=81 clipBoxes=9
+frame=2714 lastHit=81 caveRebuild=14.74
+frame=2714 lastHit=81 caveCheck=14.77
+frame=2714 lastHit=81 caveLate=16.46
+frame=2715 lastHit=81 frameMs=238.47
+frame=2793 lastHit=81 caveLate=18.81
+frame=2794 lastHit=81 frameMs=52.24
+frame=2847 lastHit=81 frameMs=55.34
+begin hit=82 frame=2903 pos=523.2,-32.2,1865.0 build=False patches=12 history=81
+hit=82 frame=2903 total=98.22 backup=0.48 brush=11.29 normals=0.20 mesh=43.09 stitch=31.88 colliderAssign=0.10 geometry=76.64 physicsSync=0.01 affected=2 sections=16
+frame=2904 lastHit=82 frameMs=123.31
+frame=2904 lastHit=82 clipBoxes=10
+frame=2904 lastHit=82 caveRebuild=2.12
+frame=2904 lastHit=82 caveCheck=2.15
+frame=2904 lastHit=82 caveLate=3.47
+begin hit=83 frame=3004 pos=523.6,-32.6,1865.0 build=False patches=12 history=82
+hit=83 frame=3004 total=37.38 backup=0.46 brush=0.05 normals=0.10 mesh=15.31 stitch=13.98 colliderAssign=0.04 geometry=30.07 physicsSync=0.01 affected=2 sections=4
+frame=3005 lastHit=83 frameMs=63.40
+begin hit=84 frame=3012 pos=523.5,-33.2,1864.8 build=False patches=12 history=83
+hit=84 frame=3012 total=37.95 backup=0.43 brush=0.07 normals=0.11 mesh=15.44 stitch=14.02 colliderAssign=0.06 geometry=30.23 physicsSync=0.01 affected=2 sections=4
+frame=3013 lastHit=84 frameMs=61.10
+begin hit=85 frame=3017 pos=523.4,-33.9,1864.6 build=False patches=12 history=84
+hit=85 frame=3017 total=34.25 backup=0.46 brush=0.07 normals=0.10 mesh=11.61 stitch=14.30 colliderAssign=0.04 geometry=26.60 physicsSync=0.01 affected=2 sections=4
+frame=3018 lastHit=85 frameMs=58.75
+begin hit=86 frame=3021 pos=523.3,-34.6,1864.4 build=False patches=12 history=85
+hit=86 frame=3021 total=35.48 backup=0.45 brush=0.06 normals=0.10 mesh=12.63 stitch=14.41 colliderAssign=0.04 geometry=27.65 physicsSync=0.01 affected=2 sections=4
+frame=3022 lastHit=86 frameMs=58.45
+begin hit=87 frame=3139 pos=523.3,-33.2,1865.5 build=False patches=12 history=86
+hit=87 frame=3139 total=37.36 backup=0.47 brush=0.06 normals=0.10 mesh=13.89 stitch=15.04 colliderAssign=0.04 geometry=29.62 physicsSync=0.01 affected=2 sections=4
+frame=3140 lastHit=87 frameMs=62.38
+begin hit=88 frame=3144 pos=523.1,-34.2,1865.8 build=False patches=12 history=87
+hit=88 frame=3144 total=39.66 backup=0.45 brush=0.05 normals=0.10 mesh=11.64 stitch=19.57 colliderAssign=0.05 geometry=32.01 physicsSync=0.01 affected=2 sections=4
+frame=3145 lastHit=88 frameMs=67.15
+begin hit=89 frame=3148 pos=522.9,-34.7,1866.0 build=False patches=12 history=88
+hit=89 frame=3148 total=23.49 backup=0.25 brush=0.24 normals=0.07 mesh=6.08 stitch=10.30 colliderAssign=0.03 geometry=16.79 physicsSync=0.01 affected=1 sections=2
+begin hit=90 frame=3154 pos=522.9,-34.9,1866.1 build=False patches=12 history=89
+hit=90 frame=3154 total=23.17 backup=0.23 brush=0.03 normals=0.07 mesh=5.79 stitch=10.46 colliderAssign=0.03 geometry=16.67 physicsSync=0.01 affected=1 sections=2
+begin hit=91 frame=3160 pos=522.9,-35.7,1866.3 build=False patches=12 history=90
+hit=91 frame=3160 total=24.62 backup=0.24 brush=0.04 normals=0.07 mesh=7.47 stitch=10.39 colliderAssign=0.03 geometry=18.28 physicsSync=0.01 affected=1 sections=2
+begin hit=92 frame=3166 pos=523.0,-36.3,1866.1 build=False patches=12 history=91
+hit=92 frame=3166 total=55.13 backup=0.44 brush=0.05 normals=0.10 mesh=11.61 stitch=35.03 colliderAssign=0.04 geometry=47.32 physicsSync=0.01 affected=2 sections=4
+frame=3167 lastHit=92 frameMs=81.75
+begin hit=93 frame=3169 pos=522.9,-37.1,1866.3 build=False patches=12 history=92
+hit=93 frame=3169 total=9.35 backup=0.23 brush=0.04 normals=0.01 mesh=3.49 stitch=0.64 colliderAssign=0.01 geometry=4.32 physicsSync=0.00 affected=1 sections=1
+frame=3422 lastHit=93 caveLate=1.28
+frame=3438 lastHit=93 caveLate=8.11
+frame=3445 lastHit=93 caveLate=29.81
+frame=3446 lastHit=93 frameMs=66.66
+frame=3491 lastHit=93 caveLate=1.61
+frame=3501 lastHit=93 caveLate=1.23
+frame=3581 lastHit=93 caveLate=23.06
+frame=3599 lastHit=93 caveLate=86.70
+frame=3600 lastHit=93 frameMs=112.40
+frame=3604 lastHit=93 caveLate=109.76
+frame=3605 lastHit=93 frameMs=140.14
+frame=3618 lastHit=93 caveLate=205.04
+frame=3619 lastHit=93 frameMs=235.20
+frame=3619 lastHit=93 caveLate=50.19
+frame=3620 lastHit=93 frameMs=80.01
+frame=3626 lastHit=93 caveLate=50.00
+frame=3627 lastHit=93 frameMs=68.77
+frame=3690 lastHit=93 caveLate=21.92
+frame=3691 lastHit=93 frameMs=53.41
+begin hit=94 frame=3712 pos=530.0,-83.1,1874.3 build=False patches=12 history=93
+hit=94 frame=3712 total=337.75 backup=0.89 brush=67.41 normals=0.59 mesh=112.31 stitch=135.74 colliderAssign=0.35 geometry=252.40 physicsSync=0.01 affected=4 sections=44
+frame=3713 lastHit=94 frameMs=363.20
+frame=3713 lastHit=94 clipBoxes=8
+frame=3713 lastHit=94 caveRebuild=394.74
+frame=3713 lastHit=94 caveCheck=394.76
+frame=3713 lastHit=94 caveLate=397.42
+frame=3714 lastHit=94 frameMs=443.73
+frame=3723 lastHit=94 caveLate=25.66
+frame=3724 lastHit=94 frameMs=50.06
+frame=3754 lastHit=94 caveLate=31.83
+frame=3755 lastHit=94 frameMs=67.24
+frame=3760 lastHit=94 caveLate=107.62
+frame=3761 lastHit=94 frameMs=144.63
+frame=3770 lastHit=94 caveLate=29.60
+frame=3771 lastHit=94 frameMs=64.21
+frame=3776 lastHit=94 caveLate=89.44
+frame=3777 lastHit=94 frameMs=128.21
+frame=3813 lastHit=94 caveLate=14.27
+frame=3820 lastHit=94 caveLate=21.23
+frame=3821 lastHit=94 frameMs=55.92
+begin hit=95 frame=3836 pos=507.4,-78.5,1873.4 build=False patches=12 history=94
+hit=95 frame=3836 total=375.25 normals=0.58 mesh=125.43 stitch=126.16 colliderAssign=0.31 createPatch=65.25 backup=4.16 brush=67.49 geometry=221.63 physicsSync=0.01 sections=51 affected=5
+frame=3836 lastHit=95 clipBoxes=11
+frame=3836 lastHit=95 caveRebuild=1.43
+frame=3836 lastHit=95 caveCheck=1.46
+frame=3836 lastHit=95 clipBoxes=2
+frame=3836 lastHit=95 caveRebuild=48.06
+frame=3836 lastHit=95 caveCheck=48.08
+frame=3836 lastHit=95 clipBoxes=10
+frame=3836 lastHit=95 caveRebuild=61.85
+frame=3836 lastHit=95 caveCheck=61.88
+frame=3836 lastHit=95 caveLate=113.47
+frame=3837 lastHit=95 frameMs=530.04
+frame=3882 lastHit=95 caveLate=35.00
+frame=3883 lastHit=95 frameMs=71.49
+frame=3927 lastHit=95 caveLate=2.01
+begin hit=96 frame=3992 pos=493.0,-78.4,1874.8 build=False patches=14 history=95
+hit=96 frame=3992 total=228.18 normals=0.30 mesh=89.76 stitch=58.59 colliderAssign=0.12 createPatch=27.09 backup=1.31 brush=56.51 geometry=133.64 physicsSync=0.01 sections=37 affected=4
+frame=3993 lastHit=96 frameMs=257.09
+frame=3993 lastHit=96 clipBoxes=5
+frame=3993 lastHit=96 caveRebuild=119.29
+frame=3993 lastHit=96 caveCheck=119.31
+frame=3993 lastHit=96 caveLate=121.26
+frame=3994 lastHit=96 frameMs=155.91
+frame=4033 lastHit=96 caveLate=1.87
+frame=4039 lastHit=96 caveLate=30.54
+frame=4040 lastHit=96 frameMs=69.60
+frame=4044 lastHit=96 caveLate=1.81
+frame=4051 lastHit=96 caveLate=72.32
+frame=4052 lastHit=96 frameMs=113.87
+frame=4055 lastHit=96 caveLate=1.77
+frame=4077 lastHit=96 caveLate=2.02
+frame=4100 lastHit=96 caveLate=1.80
+frame=4107 lastHit=96 caveLate=73.11
+frame=4108 lastHit=96 frameMs=107.70
+begin hit=97 frame=4108 pos=473.2,-76.1,1880.3 build=False patches=15 history=96
+hit=97 frame=4108 total=184.03 normals=0.27 mesh=72.97 stitch=58.31 colliderAssign=0.10 createPatch=27.32 backup=0.65 brush=28.42 geometry=118.14 physicsSync=0.01 sections=30 affected=3
+frame=4109 lastHit=97 frameMs=226.30
+frame=4109 lastHit=97 clipBoxes=6
+frame=4109 lastHit=97 caveRebuild=58.40
+frame=4109 lastHit=97 caveCheck=58.42
+frame=4109 lastHit=97 caveLate=60.48
+frame=4110 lastHit=97 frameMs=102.13
+frame=4151 lastHit=97 frameMs=59.25
+frame=4325 lastHit=97 caveLate=29.08
+frame=4326 lastHit=97 frameMs=58.66
+frame=4331 lastHit=97 caveLate=30.02
+frame=4332 lastHit=97 frameMs=63.07
+frame=4370 lastHit=97 caveLate=17.47
+begin hit=98 frame=4421 pos=529.1,-75.3,1893.1 build=False patches=16 history=97
+hit=98 frame=4421 total=301.05 normals=0.46 mesh=108.95 stitch=91.04 colliderAssign=0.20 createPatch=48.95 backup=0.88 brush=61.71 geometry=176.45 physicsSync=0.01 sections=47 affected=4
+frame=4422 lastHit=98 frameMs=340.21
+frame=4422 lastHit=98 clipBoxes=12
+frame=4422 lastHit=98 caveRebuild=86.88
+frame=4422 lastHit=98 caveCheck=86.91
+frame=4422 lastHit=98 clipBoxes=2
+frame=4422 lastHit=98 caveRebuild=62.25
+frame=4422 lastHit=98 caveCheck=62.27
+frame=4422 lastHit=98 caveLate=151.55
+frame=4423 lastHit=98 frameMs=199.38
+frame=4478 lastHit=98 caveLate=28.24
+frame=4479 lastHit=98 frameMs=61.08
+frame=4484 lastHit=98 caveLate=32.80
+frame=4485 lastHit=98 frameMs=78.58
+frame=4489 lastHit=98 caveLate=35.61
+frame=4490 lastHit=98 frameMs=68.73
+begin hit=99 frame=4524 pos=523.9,-77.5,1911.6 build=False patches=18 history=98
+hit=99 frame=4524 total=163.92 normals=0.21 mesh=56.39 stitch=47.20 colliderAssign=0.11 createPatch=23.09 backup=3.49 brush=36.77 geometry=92.48 physicsSync=0.01 sections=23 affected=2
+frame=4525 lastHit=99 frameMs=196.51
+frame=4525 lastHit=99 clipBoxes=2
+frame=4525 lastHit=99 caveRebuild=80.24
+frame=4525 lastHit=99 caveCheck=80.26
+frame=4525 lastHit=99 clipBoxes=4
+frame=4525 lastHit=99 caveRebuild=65.35
+frame=4525 lastHit=99 caveCheck=65.38
+frame=4525 lastHit=99 caveLate=147.83
+frame=4526 lastHit=99 frameMs=190.20
+frame=4562 lastHit=99 caveLate=1.35
+frame=4574 lastHit=99 caveLate=16.15
+frame=4575 lastHit=99 frameMs=52.98
+begin hit=100 frame=4584 pos=529.2,-75.2,1912.5 build=False patches=19 history=99
+hit=100 frame=4584 total=221.78 normals=0.31 mesh=92.30 stitch=65.27 colliderAssign=0.21 createPatch=26.89 backup=0.84 brush=0.10 geometry=144.73 physicsSync=0.01 sections=34 affected=3
+frame=4585 lastHit=100 frameMs=263.14
+frame=4585 lastHit=100 clipBoxes=4
+frame=4585 lastHit=100 caveRebuild=50.57
+frame=4585 lastHit=100 caveCheck=50.59
+frame=4585 lastHit=100 clipBoxes=6
+frame=4585 lastHit=100 caveRebuild=39.08
+frame=4585 lastHit=100 caveCheck=39.10
+frame=4585 lastHit=100 caveLate=92.66
+frame=4586 lastHit=100 frameMs=134.50
+frame=4589 lastHit=100 caveLate=15.65
+frame=4602 lastHit=100 caveLate=20.79
+frame=4603 lastHit=100 frameMs=52.63
+frame=4608 lastHit=100 caveLate=2.21
+frame=4622 lastHit=100 caveLate=12.99
+frame=4624 lastHit=100 frameMs=53.93
+frame=4629 lastHit=100 caveLate=2.13
+frame=4646 lastHit=100 caveLate=19.98
+frame=4647 lastHit=100 frameMs=51.05
+begin hit=101 frame=4648 pos=531.9,-81.7,1928.5 build=False patches=20 history=100
+hit=101 frame=4648 total=168.01 normals=0.22 mesh=58.87 stitch=51.53 colliderAssign=0.15 createPatch=23.76 backup=0.44 brush=36.42 geometry=99.34 physicsSync=0.01 sections=24 affected=2
+frame=4649 lastHit=101 frameMs=199.56
+frame=4649 lastHit=101 clipBoxes=5
+frame=4649 lastHit=101 caveRebuild=22.78
+frame=4649 lastHit=101 caveCheck=22.81
+frame=4649 lastHit=101 clipBoxes=8
+frame=4649 lastHit=101 caveRebuild=89.54
+frame=4649 lastHit=101 caveCheck=89.57
+frame=4649 lastHit=101 caveLate=114.62
+frame=4650 lastHit=101 frameMs=151.49
+begin hit=102 frame=4673 pos=526.1,-78.6,1922.7 build=False patches=21 history=101
+hit=102 frame=4673 total=222.19 normals=0.36 mesh=87.18 stitch=73.33 colliderAssign=0.26 createPatch=22.37 backup=0.88 brush=0.14 geometry=151.36 physicsSync=0.01 sections=37 affected=4
+frame=4674 lastHit=102 frameMs=257.07
+frame=4674 lastHit=102 clipBoxes=7
+frame=4674 lastHit=102 caveRebuild=57.06
+frame=4674 lastHit=102 caveCheck=57.09
+frame=4674 lastHit=102 clipBoxes=10
+frame=4674 lastHit=102 caveRebuild=15.26
+frame=4674 lastHit=102 caveCheck=15.29
+frame=4674 lastHit=102 caveLate=74.77
+frame=4675 lastHit=102 frameMs=118.62
+frame=4700 lastHit=102 caveLate=2.33
+frame=4715 lastHit=102 caveLate=56.31
+frame=4716 lastHit=102 frameMs=96.85
+frame=4940 lastHit=102 caveLate=20.75
+frame=4941 lastHit=102 frameMs=55.66
+frame=4953 lastHit=102 caveLate=20.60
+frame=4954 lastHit=102 frameMs=55.01
+frame=4996 lastHit=102 caveLate=40.88
+frame=4997 lastHit=102 frameMs=73.80
+frame=5002 lastHit=102 caveLate=32.84
+frame=5003 lastHit=102 frameMs=66.03
+begin hit=103 frame=5005 pos=549.5,-78.0,1875.1 build=False patches=22 history=102
+hit=103 frame=5005 total=176.08 normals=0.27 mesh=66.21 stitch=48.42 colliderAssign=0.20 createPatch=35.36 backup=2.84 brush=34.26 geometry=94.41 physicsSync=0.01 sections=25 affected=2
+frame=5006 lastHit=103 frameMs=207.89
+frame=5006 lastHit=103 clipBoxes=12
+frame=5006 lastHit=103 caveRebuild=1.79
+frame=5006 lastHit=103 caveCheck=1.83
+frame=5006 lastHit=103 clipBoxes=1
+frame=5006 lastHit=103 caveRebuild=68.73
+frame=5006 lastHit=103 caveCheck=68.75
+frame=5006 lastHit=103 clipBoxes=15
+frame=5006 lastHit=103 caveRebuild=31.28
+frame=5006 lastHit=103 caveCheck=31.31
+frame=5006 lastHit=103 clipBoxes=3
+frame=5006 lastHit=103 caveRebuild=290.62
+frame=5006 lastHit=103 caveCheck=290.65
+frame=5006 lastHit=103 caveLate=395.35
+frame=5007 lastHit=103 frameMs=444.79
+frame=5015 lastHit=103 caveLate=2.27
+frame=5028 lastHit=103 caveLate=2.38
+begin hit=104 frame=5063 pos=562.9,-81.8,1874.9 build=False patches=23 history=103
+hit=104 frame=5063 total=206.96 normals=0.33 mesh=62.64 stitch=76.88 colliderAssign=0.19 createPatch=28.98 backup=0.45 brush=41.75 geometry=125.31 physicsSync=0.01 sections=25 affected=2
+frame=5064 lastHit=104 frameMs=235.53
+frame=5064 lastHit=104 clipBoxes=4
+frame=5064 lastHit=104 caveRebuild=65.85
+frame=5064 lastHit=104 caveCheck=65.88
+frame=5064 lastHit=104 clipBoxes=6
+frame=5064 lastHit=104 caveRebuild=292.84
+frame=5064 lastHit=104 caveCheck=292.87
+frame=5064 lastHit=104 caveLate=361.32
+frame=5065 lastHit=104 frameMs=409.80
+frame=5103 lastHit=104 caveLate=59.80
+frame=5104 lastHit=104 frameMs=97.01
+frame=5107 lastHit=104 caveLate=13.00
+frame=5108 lastHit=104 frameMs=52.32
+begin hit=105 frame=5115 pos=565.7,-81.6,1871.3 build=False patches=24 history=104
+hit=105 frame=5115 total=207.51 normals=0.39 mesh=70.16 stitch=73.59 colliderAssign=0.21 createPatch=28.01 backup=0.49 brush=0.06 geometry=131.78 physicsSync=0.01 sections=25 affected=2
+frame=5116 lastHit=105 frameMs=249.18
+frame=5116 lastHit=105 clipBoxes=8
+frame=5116 lastHit=105 caveRebuild=115.16
+frame=5116 lastHit=105 caveCheck=115.19
+frame=5116 lastHit=105 clipBoxes=9
+frame=5116 lastHit=105 caveRebuild=201.39
+frame=5116 lastHit=105 caveCheck=201.41
+frame=5116 lastHit=105 caveLate=319.20
+frame=5117 lastHit=105 frameMs=370.19
+frame=5117 lastHit=105 caveLate=11.32
+frame=5118 lastHit=105 frameMs=60.66
+frame=5132 lastHit=105 caveLate=2.54
+frame=5139 lastHit=105 caveLate=16.79
+frame=5140 lastHit=105 frameMs=51.43
+frame=5145 lastHit=105 caveLate=29.34
+frame=5146 lastHit=105 frameMs=64.27
+frame=5150 lastHit=105 caveLate=30.58
+frame=5151 lastHit=105 frameMs=68.67
+frame=5155 lastHit=105 caveLate=86.23
+frame=5156 lastHit=105 frameMs=130.38
+begin hit=106 frame=5165 pos=578.4,-81.2,1868.9 build=False patches=25 history=105
+hit=106 frame=5165 total=231.60 normals=0.51 mesh=65.71 stitch=99.91 colliderAssign=0.28 createPatch=29.26 backup=0.69 brush=34.84 geometry=152.16 physicsSync=0.01 sections=27 affected=3
+frame=5166 lastHit=106 frameMs=270.99
+frame=5166 lastHit=106 clipBoxes=12
+frame=5166 lastHit=106 caveRebuild=107.16
+frame=5166 lastHit=106 caveCheck=107.19
+frame=5166 lastHit=106 clipBoxes=12
+frame=5166 lastHit=106 caveRebuild=200.06
+frame=5166 lastHit=106 caveCheck=200.09
+frame=5166 lastHit=106 caveLate=310.13
+frame=5167 lastHit=106 frameMs=351.27
+frame=5174 lastHit=106 caveLate=41.02
+frame=5175 lastHit=106 frameMs=71.73
+frame=5179 lastHit=106 caveLate=17.88
+frame=5180 lastHit=106 frameMs=50.24
+frame=5193 lastHit=106 caveLate=26.16
+frame=5194 lastHit=106 frameMs=61.92
+frame=5199 lastHit=106 caveLate=41.46
+frame=5200 lastHit=106 frameMs=88.44
+frame=5204 lastHit=106 caveLate=16.73
+frame=5217 lastHit=106 caveLate=42.80
+frame=5218 lastHit=106 frameMs=80.38
+begin hit=107 frame=5218 pos=588.5,-82.1,1873.5 build=False patches=26 history=106
+hit=107 frame=5218 total=287.06 normals=0.63 mesh=88.15 stitch=128.38 colliderAssign=0.35 createPatch=28.12 backup=0.72 brush=0.08 geometry=206.23 physicsSync=0.01 sections=36 affected=3
+frame=5219 lastHit=107 frameMs=337.13
+frame=5219 lastHit=107 clipBoxes=15
+frame=5219 lastHit=107 caveRebuild=41.84
+frame=5219 lastHit=107 caveCheck=41.87
+frame=5219 lastHit=107 clipBoxes=15
+frame=5219 lastHit=107 caveRebuild=173.56
+frame=5219 lastHit=107 caveCheck=173.60
+frame=5219 lastHit=107 caveLate=252.06
+frame=5220 lastHit=107 frameMs=313.84
+frame=5234 lastHit=107 caveLate=1.19
+frame=5247 lastHit=107 caveLate=46.33
+frame=5248 lastHit=107 frameMs=87.03
+frame=5251 lastHit=107 caveLate=10.20
+frame=5252 lastHit=107 frameMs=55.30
+frame=5257 lastHit=107 caveLate=2.89
+begin hit=108 frame=5259 pos=596.3,-78.3,1877.5 build=False patches=27 history=107
+hit=108 frame=5259 total=227.99 normals=0.34 mesh=69.19 stitch=94.18 colliderAssign=0.19 createPatch=28.71 backup=0.47 brush=0.04 geometry=150.45 physicsSync=0.01 sections=25 affected=2
+frame=5260 lastHit=108 frameMs=265.76
+frame=5260 lastHit=108 clipBoxes=17
+frame=5260 lastHit=108 caveRebuild=50.42
+frame=5260 lastHit=108 caveCheck=51.34
+frame=5260 lastHit=108 clipBoxes=2
+frame=5260 lastHit=108 caveRebuild=156.41
+frame=5260 lastHit=108 caveCheck=156.44
+frame=5260 lastHit=108 caveLate=210.89
+frame=5261 lastHit=108 frameMs=261.23
+frame=5276 lastHit=108 caveLate=2.95
+frame=5283 lastHit=108 caveLate=47.02
+frame=5284 lastHit=108 frameMs=81.93
+frame=5288 lastHit=108 caveLate=52.61
+frame=5289 lastHit=108 frameMs=90.92
+frame=5299 lastHit=108 caveLate=2.93
+frame=5306 lastHit=108 caveLate=3.16
+begin hit=109 frame=5351 pos=611.0,-85.1,1874.5 build=False patches=28 history=108
+hit=109 frame=5351 total=182.40 normals=0.24 mesh=59.39 stitch=59.44 colliderAssign=0.11 createPatch=24.36 backup=0.47 brush=41.82 geometry=106.60 physicsSync=0.01 sections=23 affected=2
+frame=5352 lastHit=109 frameMs=209.57
+frame=5352 lastHit=109 clipBoxes=4
+frame=5352 lastHit=109 caveRebuild=166.75
+frame=5352 lastHit=109 caveCheck=166.78
+frame=5352 lastHit=109 caveLate=169.80
+frame=5353 lastHit=109 frameMs=211.33
+frame=5387 lastHit=109 caveLate=2.90
+frame=5393 lastHit=109 caveLate=119.69
+frame=5394 lastHit=109 frameMs=156.64
+frame=5401 lastHit=109 caveLate=44.55
+frame=5402 lastHit=109 frameMs=80.92
+frame=5407 lastHit=109 caveLate=2.85
+frame=5414 lastHit=109 caveLate=2.85
+frame=5421 lastHit=109 caveLate=150.49
+frame=5422 lastHit=109 frameMs=181.70
+begin hit=110 frame=5422 pos=623.3,-86.7,1869.2 build=False patches=29 history=109
+hit=110 frame=5422 total=281.87 normals=0.42 mesh=88.28 stitch=86.78 colliderAssign=0.19 createPatch=52.25 backup=0.71 brush=34.09 geometry=148.59 physicsSync=0.01 sections=36 affected=3
+frame=5423 lastHit=110 frameMs=323.38
+frame=5423 lastHit=110 clipBoxes=2
+frame=5423 lastHit=110 caveRebuild=114.26
+frame=5423 lastHit=110 caveCheck=114.29
+frame=5423 lastHit=110 clipBoxes=8
+frame=5423 lastHit=110 caveRebuild=190.29
+frame=5423 lastHit=110 caveCheck=190.31
+frame=5423 lastHit=110 caveLate=352.15
+frame=5424 lastHit=110 frameMs=394.13
+frame=5446 lastHit=110 caveLate=12.95
+frame=5452 lastHit=110 caveLate=3.08
+frame=5458 lastHit=110 caveLate=3.04
+frame=5465 lastHit=110 caveLate=42.46
+frame=5466 lastHit=110 frameMs=80.54
+frame=5470 lastHit=110 caveLate=3.25
+frame=5476 lastHit=110 caveLate=12.21
+begin hit=111 frame=5483 pos=629.4,-84.1,1874.3 build=False patches=31 history=110
+hit=111 frame=5483 total=254.69 normals=0.47 mesh=93.58 stitch=96.70 colliderAssign=0.34 createPatch=27.22 backup=0.70 brush=0.09 geometry=178.94 physicsSync=0.01 sections=35 affected=3
+frame=5484 lastHit=111 frameMs=291.21
+frame=5484 lastHit=111 clipBoxes=4
+frame=5484 lastHit=111 caveRebuild=44.24
+frame=5484 lastHit=111 caveCheck=44.27
+frame=5484 lastHit=111 clipBoxes=11
+frame=5484 lastHit=111 caveRebuild=111.88
+frame=5484 lastHit=111 caveCheck=111.91
+frame=5484 lastHit=111 caveLate=160.12
+frame=5485 lastHit=111 frameMs=215.34
+frame=5516 lastHit=111 caveLate=39.47
+frame=5517 lastHit=111 frameMs=72.98
+frame=5522 lastHit=111 caveLate=14.81
+frame=5528 lastHit=111 caveLate=23.72
+frame=5529 lastHit=111 frameMs=58.67
+frame=5534 lastHit=111 caveLate=77.88
+frame=5535 lastHit=111 frameMs=118.02
+frame=5538 lastHit=111 caveLate=38.84
+frame=5539 lastHit=111 frameMs=73.08
+begin hit=112 frame=5544 pos=641.6,-85.1,1872.7 build=False patches=32 history=111
+hit=112 frame=5544 total=369.36 normals=0.58 mesh=136.95 stitch=112.37 colliderAssign=0.36 createPatch=56.67 backup=1.72 brush=72.66 geometry=222.87 physicsSync=0.01 sections=50 affected=4
+frame=5544 lastHit=112 clipBoxes=6
+frame=5544 lastHit=112 caveRebuild=23.46
+frame=5544 lastHit=112 caveCheck=23.48
+frame=5544 lastHit=112 clipBoxes=15
+frame=5544 lastHit=112 caveRebuild=73.77
+frame=5544 lastHit=112 caveCheck=73.80
+frame=5544 lastHit=112 clipBoxes=4
+frame=5544 lastHit=112 caveRebuild=151.00
+frame=5544 lastHit=112 caveCheck=151.03
+frame=5544 lastHit=112 clipBoxes=2
+frame=5544 lastHit=112 caveRebuild=95.63
+frame=5544 lastHit=112 caveCheck=95.66
+frame=5544 lastHit=112 caveLate=347.46
+frame=5545 lastHit=112 frameMs=764.33
+frame=5574 lastHit=112 caveLate=80.14
+frame=5575 lastHit=112 frameMs=122.43
+frame=5576 lastHit=112 frameMs=55.79
+frame=5622 lastHit=112 caveLate=32.83
+frame=5623 lastHit=112 frameMs=78.49
+frame=5707 lastHit=112 caveLate=3.43
+frame=5741 lastHit=112 frameMs=51.63
+frame=5761 lastHit=112 caveLate=3.26
+frame=6018 lastHit=112 caveLate=3.44
+frame=6053 lastHit=112 caveLate=95.82
+frame=6054 lastHit=112 frameMs=125.13
+frame=6071 lastHit=112 caveLate=3.54
+frame=6083 lastHit=112 caveLate=21.85
+frame=6084 lastHit=112 frameMs=56.37
+frame=6095 lastHit=112 caveLate=95.07
+frame=6096 lastHit=112 frameMs=130.27
+frame=6110 lastHit=112 caveLate=36.98
+frame=6111 lastHit=112 frameMs=72.43
+frame=6180 lastHit=112 caveLate=1.03
+frame=6195 lastHit=112 caveLate=34.27
+frame=6196 lastHit=112 frameMs=73.58
+frame=6197 lastHit=112 frameMs=51.68
+frame=6198 lastHit=112 frameMs=57.74
+frame=6199 lastHit=112 caveLate=64.92
+frame=6200 lastHit=112 frameMs=116.93
+begin hit=113 frame=6221 pos=571.3,-75.4,1922.6 build=False patches=34 history=112
+hit=113 frame=6221 total=133.73 normals=0.18 mesh=36.25 stitch=45.44 colliderAssign=0.11 createPatch=28.32 backup=0.24 brush=29.72 geometry=67.84 physicsSync=0.01 sections=13 affected=1
+frame=6222 lastHit=113 frameMs=175.88
+frame=6222 lastHit=113 clipBoxes=3
+frame=6222 lastHit=113 caveRebuild=92.15
+frame=6222 lastHit=113 caveCheck=92.17
+frame=6222 lastHit=113 clipBoxes=2
+frame=6222 lastHit=113 caveRebuild=112.93
+frame=6222 lastHit=113 caveCheck=112.96
+frame=6222 lastHit=113 caveLate=208.53
+frame=6223 lastHit=113 frameMs=258.21
+begin hit=114 frame=6223 pos=572.5,-75.4,1919.1 build=False patches=35 history=113
+hit=114 frame=6223 total=186.39 normals=0.29 mesh=56.06 stitch=72.61 colliderAssign=0.20 createPatch=29.07 backup=0.49 brush=0.06 geometry=114.92 physicsSync=0.01 sections=23 affected=2
+frame=6223 lastHit=114 clipBoxes=7
+frame=6223 lastHit=114 caveRebuild=37.63
+frame=6223 lastHit=114 caveCheck=37.67
+frame=6223 lastHit=114 clipBoxes=4
+frame=6223 lastHit=114 caveRebuild=63.72
+frame=6223 lastHit=114 caveCheck=63.74
+frame=6223 lastHit=114 caveLate=105.32
+frame=6224 lastHit=114 frameMs=354.95
+begin hit=115 frame=6235 pos=576.2,-75.2,1919.1 build=False patches=36 history=114
+hit=115 frame=6235 total=342.49 normals=0.60 mesh=111.89 stitch=122.25 colliderAssign=0.37 createPatch=59.03 backup=0.93 brush=0.14 geometry=204.60 physicsSync=0.01 sections=46 affected=4
+frame=6236 lastHit=115 frameMs=395.98
+begin hit=116 frame=6236 pos=578.3,-75.3,1920.8 build=False patches=38 history=115
+hit=116 frame=6236 total=100.47 backup=3.24 brush=0.23 normals=0.10 mesh=24.42 stitch=62.43 colliderAssign=0.06 geometry=88.26 physicsSync=0.04 affected=4 sections=4
+frame=6236 lastHit=116 clipBoxes=14
+frame=6236 lastHit=116 caveRebuild=61.18
+frame=6236 lastHit=116 caveCheck=61.21
+frame=6236 lastHit=116 clipBoxes=8
+frame=6236 lastHit=116 caveRebuild=101.35
+frame=6236 lastHit=116 caveCheck=101.38
+frame=6236 lastHit=116 caveLate=166.34
+frame=6237 lastHit=116 frameMs=331.70
+frame=6238 lastHit=116 frameMs=61.54
+begin hit=117 frame=6378 pos=574.2,-76.9,1925.2 build=False patches=38 history=116
+hit=117 frame=6378 total=143.41 backup=0.46 brush=11.15 mesh=54.84 normals=0.29 stitch=63.90 colliderAssign=0.15 geometry=120.99 physicsSync=0.01 affected=2 sections=22
+frame=6379 lastHit=117 frameMs=175.07
+begin hit=118 frame=6379 pos=573.8,-77.3,1926.0 build=False patches=38 history=117
+hit=118 frame=6379 total=27.89 backup=0.48 brush=0.07 mesh=11.54 normals=0.06 stitch=8.42 colliderAssign=0.03 geometry=20.54 physicsSync=0.05 affected=2 sections=4
+frame=6380 lastHit=118 frameMs=68.92
+begin hit=119 frame=6383 pos=574.6,-77.6,1925.3 build=False patches=38 history=118
+hit=119 frame=6383 total=29.46 backup=0.49 brush=0.08 mesh=12.92 normals=0.06 stitch=8.85 colliderAssign=0.03 geometry=22.34 physicsSync=0.04 affected=2 sections=4
+frame=6384 lastHit=119 frameMs=59.44
+begin hit=120 frame=6387 pos=574.6,-78.2,1926.1 build=False patches=38 history=119
+hit=120 frame=6387 total=28.89 backup=0.47 brush=0.06 mesh=12.32 normals=0.07 stitch=8.85 colliderAssign=0.03 geometry=21.74 physicsSync=0.04 affected=2 sections=4
+frame=6388 lastHit=120 frameMs=61.14
+begin hit=121 frame=6391 pos=575.2,-78.2,1925.8 build=False patches=38 history=120
+hit=121 frame=6391 total=52.75 backup=1.64 brush=0.06 mesh=24.92 normals=0.06 stitch=18.24 colliderAssign=0.03 geometry=43.92 physicsSync=0.05 affected=2 sections=4
+frame=6392 lastHit=121 frameMs=83.15
+begin hit=122 frame=6394 pos=574.7,-79.1,1926.0 build=False patches=38 history=121
+hit=122 frame=6394 total=31.08 backup=0.49 brush=0.06 normals=0.07 mesh=13.81 stitch=9.13 colliderAssign=0.04 geometry=23.67 physicsSync=0.03 affected=2 sections=4
+frame=6395 lastHit=122 frameMs=56.87
+frame=6395 lastHit=122 clipBoxes=9
+frame=6395 lastHit=122 caveRebuild=1.53
+frame=6395 lastHit=122 caveCheck=1.56
+frame=6395 lastHit=122 caveLate=5.39
+begin hit=123 frame=6404 pos=573.8,-78.4,1924.1 build=False patches=38 history=122
+hit=123 frame=6404 total=159.90 backup=0.93 brush=12.30 normals=0.29 mesh=64.52 stitch=68.04 colliderAssign=0.23 geometry=135.63 physicsSync=0.05 affected=4 sections=26
+frame=6405 lastHit=123 frameMs=194.55
+begin hit=124 frame=6405 pos=573.3,-78.8,1924.5 build=False patches=38 history=123
+hit=124 frame=6405 total=47.88 backup=0.90 brush=0.08 normals=0.11 mesh=22.77 stitch=14.90 colliderAssign=0.07 geometry=38.81 physicsSync=0.04 affected=4 sections=8
+frame=6406 lastHit=124 frameMs=84.63
+begin hit=125 frame=6406 pos=574.2,-79.5,1925.0 build=False patches=38 history=124
+hit=125 frame=6406 total=48.89 backup=0.89 brush=0.08 normals=0.11 mesh=23.79 stitch=15.17 colliderAssign=0.07 geometry=40.08 physicsSync=0.04 affected=4 sections=8
+frame=6407 lastHit=125 frameMs=83.26
+begin hit=126 frame=6410 pos=574.6,-80.1,1926.0 build=False patches=38 history=125
+hit=126 frame=6410 total=33.77 backup=0.49 brush=0.06 normals=0.07 mesh=12.91 stitch=13.01 colliderAssign=0.04 geometry=26.63 physicsSync=0.04 affected=2 sections=4
+frame=6411 lastHit=126 frameMs=65.15
+frame=6412 lastHit=126 frameMs=50.98
+begin hit=127 frame=6413 pos=576.0,-78.2,1923.6 build=False patches=38 history=126
+hit=127 frame=6413 total=49.67 backup=1.03 brush=0.12 normals=0.11 mesh=23.25 stitch=15.35 colliderAssign=0.07 geometry=39.71 physicsSync=0.03 affected=4 sections=8
+frame=6414 lastHit=127 frameMs=75.92
+begin hit=128 frame=6417 pos=576.5,-78.5,1924.0 build=False patches=38 history=127
+hit=128 frame=6417 total=52.51 backup=0.92 brush=0.07 normals=0.14 mesh=25.79 stitch=15.99 colliderAssign=0.07 geometry=42.92 physicsSync=0.05 affected=4 sections=8
+frame=6418 lastHit=128 frameMs=79.80
+begin hit=129 frame=6421 pos=577.0,-78.4,1924.6 build=False patches=38 history=128
+hit=129 frame=6421 total=69.46 backup=0.92 brush=0.06 normals=0.11 mesh=23.67 stitch=35.77 colliderAssign=0.07 geometry=60.68 physicsSync=0.06 affected=4 sections=8
+frame=6422 lastHit=129 frameMs=96.31
+begin hit=130 frame=6423 pos=577.1,-78.5,1925.2 build=False patches=38 history=129
+hit=130 frame=6423 total=30.34 backup=0.54 brush=0.08 normals=0.08 mesh=12.97 stitch=9.37 colliderAssign=0.04 geometry=23.02 physicsSync=0.04 affected=2 sections=4
+frame=6424 lastHit=130 frameMs=60.70
+begin hit=131 frame=6427 pos=576.7,-79.1,1926.0 build=False patches=38 history=130
+hit=131 frame=6427 total=33.15 backup=0.48 brush=0.06 normals=0.08 mesh=15.00 stitch=9.78 colliderAssign=0.06 geometry=25.59 physicsSync=0.04 affected=2 sections=4
+frame=6428 lastHit=131 frameMs=61.30
+frame=6428 lastHit=131 clipBoxes=10
+frame=6428 lastHit=131 caveRebuild=1.56
+frame=6428 lastHit=131 caveCheck=1.59
+frame=6428 lastHit=131 caveLate=5.52
+begin hit=132 frame=6431 pos=575.9,-78.1,1924.7 build=False patches=38 history=131
+hit=132 frame=6431 total=47.81 backup=0.88 brush=0.06 normals=0.12 mesh=22.92 stitch=14.74 colliderAssign=0.09 geometry=38.86 physicsSync=0.04 affected=4 sections=8
+frame=6432 lastHit=132 frameMs=76.68
+begin hit=133 frame=6434 pos=575.6,-79.4,1926.1 build=False patches=38 history=132
+hit=133 frame=6434 total=47.12 backup=0.49 brush=0.08 normals=0.10 mesh=19.50 stitch=19.17 colliderAssign=0.07 geometry=39.69 physicsSync=0.06 affected=2 sections=4
+frame=6435 lastHit=133 frameMs=88.80
+begin hit=134 frame=6437 pos=575.2,-80.3,1926.3 build=False patches=38 history=133
+hit=134 frame=6437 total=30.50 backup=0.49 brush=0.07 normals=0.07 mesh=13.29 stitch=9.42 colliderAssign=0.05 geometry=23.47 physicsSync=0.04 affected=2 sections=4
+frame=6438 lastHit=134 frameMs=56.07
+frame=6526 lastHit=134 caveLate=38.53
+frame=6527 lastHit=134 frameMs=77.29
+frame=6531 lastHit=134 caveLate=311.87
+frame=6532 lastHit=134 frameMs=352.02
+frame=6535 lastHit=134 frameMs=50.06
+frame=6537 lastHit=134 caveLate=63.39
+frame=6538 lastHit=134 frameMs=105.47
+frame=6559 lastHit=134 caveLate=217.54
+frame=6560 lastHit=134 frameMs=257.45
+frame=6566 lastHit=134 caveLate=324.93
+frame=6567 lastHit=134 frameMs=364.31
+frame=6567 lastHit=134 caveLate=101.49
+frame=6568 lastHit=134 frameMs=143.98
+frame=6570 lastHit=134 caveLate=153.56
+frame=6571 lastHit=134 frameMs=185.91
+frame=6579 lastHit=134 caveLate=62.76
+frame=6580 lastHit=134 frameMs=96.85
+frame=6584 lastHit=134 caveLate=104.01
+frame=6585 lastHit=134 frameMs=133.99
+frame=6602 lastHit=134 caveLate=179.93
+frame=6603 lastHit=134 frameMs=210.45
+frame=6610 lastHit=134 caveLate=93.75
+frame=6611 lastHit=134 frameMs=125.49
+frame=6614 lastHit=134 caveLate=3.50
+frame=6621 lastHit=134 frameMs=67.75
+frame=6621 lastHit=134 caveLate=3.22
+frame=6628 lastHit=134 caveLate=3.07
+frame=6676 lastHit=134 caveLate=45.51
+frame=6677 lastHit=134 frameMs=71.25
+frame=6683 lastHit=134 caveLate=201.72
+frame=6684 lastHit=134 frameMs=230.86
+frame=6693 lastHit=134 caveLate=241.27
+frame=6694 lastHit=134 frameMs=268.19
+begin hit=135 frame=6704 pos=412.5,-86.5,1975.4 build=False patches=38 history=134
+hit=135 frame=6704 total=138.80 normals=0.15 mesh=33.71 stitch=47.00 colliderAssign=0.07 createPatch=24.79 backup=0.22 brush=37.92 geometry=68.14 physicsSync=0.01 sections=13 affected=1
+frame=6705 lastHit=135 frameMs=177.47
+frame=6705 lastHit=135 clipBoxes=1
+frame=6705 lastHit=135 caveRebuild=106.30
+frame=6705 lastHit=135 caveCheck=106.32
+frame=6705 lastHit=135 clipBoxes=1
+frame=6705 lastHit=135 caveRebuild=46.56
+frame=6705 lastHit=135 caveCheck=46.59
+frame=6705 lastHit=135 clipBoxes=2
+frame=6705 lastHit=135 caveRebuild=39.29
+frame=6705 lastHit=135 caveCheck=39.32
+frame=6705 lastHit=135 clipBoxes=2
+frame=6705 lastHit=135 caveRebuild=301.76
+frame=6705 lastHit=135 caveCheck=301.79
+frame=6705 lastHit=135 caveCheck=1.44
+frame=6705 lastHit=135 caveLate=500.37
+frame=6706 lastHit=135 frameMs=580.73
+begin hit=136 frame=6706 pos=410.3,-85.8,1975.0 build=False patches=39 history=135
+hit=136 frame=6706 total=17.44 backup=0.23 brush=0.03 normals=0.03 mesh=3.99 stitch=5.45 colliderAssign=0.01 geometry=10.84 physicsSync=0.05 affected=1 sections=1
+frame=6707 lastHit=136 frameMs=91.11
+begin hit=137 frame=6707 pos=409.7,-85.8,1975.6 build=False patches=39 history=136
+hit=137 frame=6707 total=14.94 backup=0.24 brush=0.04 normals=0.03 mesh=3.98 stitch=4.72 colliderAssign=0.01 geometry=8.97 physicsSync=0.04 affected=1 sections=1
+frame=6708 lastHit=137 frameMs=53.03
+begin hit=138 frame=6712 pos=409.1,-85.7,1976.4 build=False patches=39 history=137
+hit=138 frame=6712 total=16.23 backup=0.24 brush=0.03 normals=0.03 mesh=5.07 stitch=4.99 colliderAssign=0.02 geometry=10.33 physicsSync=0.04 affected=1 sections=1
+frame=6713 lastHit=138 frameMs=50.95
+begin hit=139 frame=6720 pos=412.6,-85.7,1980.0 build=False patches=39 history=138
+hit=139 frame=6720 total=14.76 backup=0.24 brush=0.03 normals=0.03 mesh=3.56 stitch=4.80 colliderAssign=0.03 geometry=8.71 physicsSync=0.04 affected=1 sections=1
+frame=6721 lastHit=139 frameMs=51.71
+begin hit=140 frame=6725 pos=417.8,-86.4,1979.8 build=False patches=39 history=139
+hit=140 frame=6725 total=262.53 normals=0.41 mesh=70.13 stitch=124.63 colliderAssign=0.16 createPatch=29.21 backup=0.48 brush=0.07 geometry=181.93 physicsSync=0.01 sections=26 affected=2
+frame=6726 lastHit=140 frameMs=297.94
+begin hit=141 frame=6726 pos=421.4,-88.4,1980.6 build=False patches=40 history=140
+hit=141 frame=6726 total=18.31 backup=0.25 brush=0.04 normals=0.05 mesh=3.95 stitch=7.28 colliderAssign=0.01 geometry=11.55 physicsSync=0.04 affected=1 sections=1
+frame=6726 lastHit=141 clipBoxes=4
+frame=6726 lastHit=141 caveRebuild=196.50
+frame=6726 lastHit=141 caveCheck=196.53
+frame=6726 lastHit=141 clipBoxes=4
+frame=6726 lastHit=141 caveRebuild=213.28
+frame=6726 lastHit=141 caveCheck=213.31
+frame=6726 lastHit=141 caveLate=413.47
+frame=6727 lastHit=141 frameMs=493.94
+begin hit=142 frame=6727 pos=420.5,-86.5,1976.5 build=False patches=40 history=141
+hit=142 frame=6727 total=46.81 backup=0.50 brush=0.06 normals=0.08 mesh=8.10 stitch=29.84 colliderAssign=0.03 geometry=38.53 physicsSync=0.04 affected=2 sections=2
+frame=6728 lastHit=142 frameMs=99.38
+begin hit=143 frame=6729 pos=421.8,-87.4,1976.9 build=False patches=40 history=142
+hit=143 frame=6729 total=19.78 backup=0.25 brush=0.04 normals=0.05 mesh=5.20 stitch=7.67 colliderAssign=0.02 geometry=13.22 physicsSync=0.04 affected=1 sections=1
+frame=6750 lastHit=143 frameMs=51.49
+frame=6756 lastHit=143 caveLate=26.60
+frame=6757 lastHit=143 frameMs=59.73
+frame=6774 lastHit=143 caveLate=32.35
+frame=6775 lastHit=143 frameMs=63.59
+begin hit=144 frame=6813 pos=426.0,-84.4,1986.3 build=False patches=40 history=143
+hit=144 frame=6813 total=266.07 normals=0.44 mesh=72.98 stitch=124.70 colliderAssign=0.29 createPatch=41.02 backup=2.41 brush=0.07 geometry=170.46 physicsSync=0.01 sections=25 affected=2
+frame=6814 lastHit=144 frameMs=307.05
+begin hit=145 frame=6814 pos=424.3,-83.9,1986.5 build=False patches=41 history=144
+hit=145 frame=6814 total=49.97 backup=0.48 brush=0.09 normals=0.16 mesh=13.04 stitch=26.34 colliderAssign=0.05 geometry=40.25 physicsSync=0.04 affected=2 sections=4
+frame=6814 lastHit=145 clipBoxes=7
+frame=6814 lastHit=145 caveRebuild=126.04
+frame=6814 lastHit=145 caveCheck=126.07
+frame=6814 lastHit=145 clipBoxes=6
+frame=6814 lastHit=145 caveRebuild=164.36
+frame=6814 lastHit=145 caveCheck=164.39
+frame=6814 lastHit=145 clipBoxes=3
+frame=6814 lastHit=145 caveRebuild=143.06
+frame=6814 lastHit=145 caveCheck=143.09
+frame=6814 lastHit=145 caveLate=437.81
+frame=6815 lastHit=145 frameMs=576.35
+begin hit=146 frame=6815 pos=426.8,-83.6,1986.7 build=False patches=41 history=145
+hit=146 frame=6815 total=47.07 backup=0.46 brush=0.07 normals=0.16 mesh=12.48 stitch=24.66 colliderAssign=0.05 geometry=37.95 physicsSync=0.04 affected=2 sections=4
+frame=6816 lastHit=146 frameMs=108.54
+frame=6852 lastHit=146 caveLate=34.65
+frame=6853 lastHit=146 frameMs=70.36
+begin hit=147 frame=6867 pos=440.8,-83.2,1980.4 build=False patches=41 history=146
+hit=147 frame=6867 total=248.49 normals=0.54 mesh=79.26 stitch=99.20 colliderAssign=0.23 createPatch=31.39 backup=0.46 brush=37.74 geometry=163.41 physicsSync=0.01 sections=27 affected=2
+frame=6868 lastHit=147 frameMs=289.77
+begin hit=148 frame=6868 pos=440.8,-84.3,1985.5 build=False patches=42 history=147
+hit=148 frame=6868 total=275.18 normals=0.57 mesh=100.70 stitch=102.40 colliderAssign=0.30 createPatch=31.12 backup=0.70 brush=0.07 geometry=189.17 physicsSync=0.01 sections=38 affected=3
+frame=6868 lastHit=148 clipBoxes=11
+frame=6868 lastHit=148 caveRebuild=156.50
+frame=6868 lastHit=148 caveCheck=156.53
+frame=6868 lastHit=148 clipBoxes=10
+frame=6868 lastHit=148 caveRebuild=239.96
+frame=6868 lastHit=148 caveCheck=240.00
+frame=6868 lastHit=148 clipBoxes=4
+frame=6868 lastHit=148 caveRebuild=86.71
+frame=6868 lastHit=148 caveCheck=86.74
+frame=6868 lastHit=148 caveLate=487.63
+frame=6869 lastHit=148 frameMs=832.28
+begin hit=149 frame=6869 pos=434.0,-84.7,1986.3 build=False patches=43 history=148
+hit=149 frame=6869 total=107.77 backup=0.95 brush=0.15 normals=0.31 mesh=32.17 stitch=60.39 colliderAssign=0.15 geometry=94.48 physicsSync=0.04 affected=4 sections=8
+frame=6870 lastHit=149 frameMs=182.14
+begin hit=150 frame=6881 pos=432.9,-84.0,1986.8 build=False patches=43 history=149
+hit=150 frame=6881 total=82.65 backup=0.93 brush=0.14 normals=0.30 mesh=24.35 stitch=43.47 colliderAssign=0.11 geometry=69.53 physicsSync=0.07 affected=4 sections=8
+frame=6882 lastHit=150 frameMs=116.24
+frame=6910 lastHit=150 caveLate=61.71
+frame=6911 lastHit=150 frameMs=92.61
+begin hit=151 frame=6960 pos=429.0,-84.0,1964.7 build=False patches=43 history=150
+hit=151 frame=6960 total=295.18 normals=0.53 mesh=90.64 stitch=132.29 colliderAssign=0.22 createPatch=30.74 backup=1.15 brush=38.10 geometry=209.45 physicsSync=0.01 sections=29 affected=3
+frame=6961 lastHit=151 frameMs=347.18
+begin hit=152 frame=6961 pos=430.4,-82.4,1964.9 build=False patches=44 history=151
+hit=152 frame=6961 total=325.80 normals=0.69 mesh=102.22 stitch=146.75 colliderAssign=0.38 createPatch=29.93 backup=0.98 brush=0.13 geometry=237.24 physicsSync=0.01 sections=41 affected=4
+frame=6961 lastHit=152 clipBoxes=13
+frame=6961 lastHit=152 caveRebuild=16.33
+frame=6961 lastHit=152 caveCheck=16.37
+frame=6961 lastHit=152 clipBoxes=14
+frame=6961 lastHit=152 caveRebuild=176.68
+frame=6961 lastHit=152 caveCheck=176.71
+frame=6961 lastHit=152 caveLate=197.48
+frame=6962 lastHit=152 frameMs=603.82
+begin hit=153 frame=6962 pos=436.6,-80.2,1965.7 build=False patches=45 history=152
+hit=153 frame=6962 total=114.30 backup=0.95 brush=0.09 normals=0.34 mesh=28.14 stitch=69.93 colliderAssign=0.13 geometry=99.87 physicsSync=0.04 affected=4 sections=8
+frame=6963 lastHit=153 frameMs=193.42
+begin hit=154 frame=6981 pos=437.7,-82.6,1968.6 build=False patches=45 history=153
+hit=154 frame=6981 total=41.14 backup=0.47 brush=0.07 normals=0.13 mesh=13.28 stitch=18.64 colliderAssign=0.05 geometry=32.66 physicsSync=0.04 affected=2 sections=4
+frame=6982 lastHit=154 frameMs=80.40
+frame=7089 lastHit=154 frameMs=57.02
+frame=7115 lastHit=154 frameMs=56.92
+frame=7116 lastHit=154 frameMs=54.87
+frame=7121 lastHit=154 caveLate=51.30
+frame=7122 lastHit=154 frameMs=90.07
+frame=7126 lastHit=154 clipBoxes=4
+frame=7126 lastHit=154 caveRebuild=159.91
+frame=7126 lastHit=154 caveCheck=159.95
+frame=7126 lastHit=154 caveLate=333.44
+frame=7127 lastHit=154 frameMs=365.72
+frame=7155 lastHit=154 caveLate=148.66
+frame=7156 lastHit=154 frameMs=180.25
+frame=7164 lastHit=154 caveLate=92.24
+frame=7165 lastHit=154 frameMs=130.15
+frame=7168 lastHit=154 caveLate=43.83
+frame=7169 lastHit=154 frameMs=74.62
+frame=7184 lastHit=154 caveLate=157.01
+frame=7185 lastHit=154 frameMs=189.39
+frame=7186 lastHit=154 caveLate=18.99
+frame=7206 lastHit=154 caveLate=210.02
+frame=7207 lastHit=154 frameMs=242.68
+frame=7207 lastHit=154 caveLate=63.79
+frame=7208 lastHit=154 frameMs=105.56
+frame=7213 lastHit=154 caveLate=12.90
+frame=7223 lastHit=154 caveLate=61.58
+frame=7224 lastHit=154 frameMs=90.19
+frame=7229 lastHit=154 caveLate=154.00
+frame=7230 lastHit=154 frameMs=179.76
+frame=7241 lastHit=154 caveLate=47.94
+frame=7242 lastHit=154 frameMs=74.33
+frame=7248 lastHit=154 caveLate=112.19
+frame=7249 lastHit=154 frameMs=137.59
+frame=7271 lastHit=154 caveLate=353.75
+frame=7272 lastHit=154 frameMs=380.62
+frame=7310 lastHit=154 caveLate=323.24
+frame=7311 lastHit=154 frameMs=361.05
+frame=7320 lastHit=154 caveLate=378.29
+frame=7321 lastHit=154 frameMs=412.23
+frame=7321 lastHit=154 caveLate=133.38
+frame=7322 lastHit=154 frameMs=170.33
+frame=7323 lastHit=154 caveLate=213.02
+frame=7324 lastHit=154 frameMs=245.23
+frame=7324 lastHit=154 caveLate=102.84
+frame=7325 lastHit=154 frameMs=141.19
+frame=7327 lastHit=154 caveLate=342.76
+frame=7328 lastHit=154 frameMs=374.57
+frame=7328 lastHit=154 caveLate=130.81
+frame=7329 lastHit=154 frameMs=171.58
+frame=7330 lastHit=154 caveLate=184.85
+frame=7331 lastHit=154 frameMs=217.89
+frame=7331 lastHit=154 caveLate=62.36
+frame=7332 lastHit=154 frameMs=99.26
+frame=7336 lastHit=154 caveLate=506.91
+frame=7337 lastHit=154 frameMs=541.25
+frame=7337 lastHit=154 caveLate=55.01
+frame=7338 lastHit=154 frameMs=93.13
+frame=7393 lastHit=154 caveCheck=10.19
+frame=7393 lastHit=154 caveLate=221.89
+frame=7394 lastHit=154 frameMs=255.00
+frame=7394 lastHit=154 caveLate=49.49
+frame=7395 lastHit=154 frameMs=81.93
+frame=7399 lastHit=154 caveLate=111.43
+frame=7400 lastHit=154 frameMs=141.82
+frame=7402 lastHit=154 caveLate=164.37
+frame=7403 lastHit=154 frameMs=196.39
+frame=7411 lastHit=154 caveLate=299.64
+frame=7412 lastHit=154 frameMs=336.59
+frame=7412 lastHit=154 caveLate=142.51
+frame=7413 lastHit=154 frameMs=184.77
+frame=7414 lastHit=154 caveLate=241.18
+frame=7415 lastHit=154 frameMs=274.72
+frame=7415 lastHit=154 caveLate=113.45
+frame=7416 lastHit=154 frameMs=148.70
+frame=7418 lastHit=154 caveLate=397.06
+frame=7419 lastHit=154 frameMs=431.56
+frame=7419 lastHit=154 caveLate=101.67
+frame=7420 lastHit=154 frameMs=142.31
+frame=7422 lastHit=154 caveLate=506.65
+frame=7423 lastHit=154 frameMs=540.38
+frame=7423 lastHit=154 caveLate=83.37
+frame=7424 lastHit=154 frameMs=117.65
+frame=7427 lastHit=154 caveLate=213.72
+frame=7428 lastHit=154 frameMs=244.33
+frame=7467 lastHit=154 caveLate=304.54
+frame=7468 lastHit=154 frameMs=335.21
+frame=7477 lastHit=154 caveLate=74.22
+frame=7478 lastHit=154 frameMs=107.48
+frame=7482 lastHit=154 caveLate=284.23
+frame=7483 lastHit=154 frameMs=310.05
+frame=7493 lastHit=154 caveLate=294.62
+frame=7494 lastHit=154 frameMs=328.06
+frame=7494 lastHit=154 caveLate=96.87
+frame=7495 lastHit=154 frameMs=130.10
+frame=7497 lastHit=154 caveLate=60.35
+frame=7498 lastHit=154 frameMs=98.32
+frame=7502 lastHit=154 caveLate=251.81
+frame=7503 lastHit=154 frameMs=276.90
+frame=7512 lastHit=154 caveLate=342.77
+frame=7513 lastHit=154 frameMs=371.15
+frame=7513 lastHit=154 caveLate=25.78
+frame=7514 lastHit=154 frameMs=60.13
+frame=7520 lastHit=154 caveLate=430.24
+frame=7521 lastHit=154 frameMs=462.48
+frame=7521 lastHit=154 caveLate=67.02
+frame=7522 lastHit=154 frameMs=113.29
+frame=7525 lastHit=154 caveLate=408.51
+frame=7526 lastHit=154 frameMs=440.63
+frame=7526 lastHit=154 caveLate=81.32
+frame=7527 lastHit=154 frameMs=120.33
+frame=7530 lastHit=154 caveLate=322.21
+frame=7531 lastHit=154 frameMs=352.56
+frame=7531 lastHit=154 caveLate=80.27
+frame=7532 lastHit=154 frameMs=114.06
+frame=7535 lastHit=154 caveLate=425.14
+frame=7536 lastHit=154 frameMs=458.31
+frame=7536 lastHit=154 caveLate=93.29
+frame=7537 lastHit=154 frameMs=131.25
+frame=7540 lastHit=154 caveLate=287.55
+frame=7541 lastHit=154 frameMs=317.77
+frame=7541 lastHit=154 caveLate=52.43
+frame=7542 lastHit=154 frameMs=84.40
+frame=7546 lastHit=154 caveLate=458.78
+frame=7547 lastHit=154 frameMs=489.73
+frame=7547 lastHit=154 caveLate=126.19
+frame=7548 lastHit=154 frameMs=166.80
+frame=7549 lastHit=154 caveLate=161.18
+frame=7550 lastHit=154 frameMs=195.66
+frame=7551 lastHit=154 caveLate=248.02
+frame=7552 lastHit=154 frameMs=280.28
+frame=7552 lastHit=154 caveLate=77.35
+frame=7553 lastHit=154 frameMs=115.31
+frame=7556 lastHit=154 caveLate=333.36
+frame=7557 lastHit=154 frameMs=376.93
+frame=7557 lastHit=154 caveLate=113.16
+frame=7558 lastHit=154 frameMs=151.98
+frame=7560 lastHit=154 caveLate=275.29
+frame=7561 lastHit=154 frameMs=307.53
+frame=7561 lastHit=154 caveLate=126.03
+frame=7562 lastHit=154 frameMs=159.61
+frame=7564 lastHit=154 caveLate=280.99
+frame=7565 lastHit=154 frameMs=311.51
+frame=7574 lastHit=154 caveLate=560.17
+frame=7575 lastHit=154 frameMs=591.32
+frame=7575 lastHit=154 caveLate=175.26
+frame=7576 lastHit=154 frameMs=212.33
+frame=7576 lastHit=154 caveLate=98.91
+frame=7577 lastHit=154 frameMs=134.28
+frame=7579 lastHit=154 caveLate=212.39
+frame=7580 lastHit=154 frameMs=242.84
+frame=7621 lastHit=154 frameMs=58.18
+frame=7740 lastHit=154 caveLate=87.87
+frame=7741 lastHit=154 frameMs=116.32
+frame=7756 lastHit=154 caveLate=304.26
+frame=7757 lastHit=154 frameMs=330.32
+frame=7757 lastHit=154 caveLate=30.36
+frame=7758 lastHit=154 frameMs=62.54
+frame=7764 lastHit=154 caveLate=404.41
+frame=7765 lastHit=154 frameMs=431.11
+frame=7765 lastHit=154 caveLate=52.31
+frame=7766 lastHit=154 frameMs=85.19
+frame=7771 lastHit=154 caveLate=404.23
+frame=7772 lastHit=154 frameMs=430.88
+frame=7772 lastHit=154 caveLate=36.30
+frame=7773 lastHit=154 frameMs=69.02
+frame=7779 lastHit=154 caveLate=419.53
+frame=7780 lastHit=154 frameMs=450.68
+frame=7837 lastHit=154 frameMs=52.26
+frame=7868 lastHit=154 frameMs=50.21
+frame=7979 lastHit=154 caveLate=4.87
+frame=7989 lastHit=154 caveLate=86.37
+frame=7990 lastHit=154 frameMs=111.87
+frame=7995 lastHit=154 caveLate=87.71
+frame=7996 lastHit=154 frameMs=113.92
+frame=7999 lastHit=154 caveLate=301.95
+frame=8000 lastHit=154 frameMs=347.37
+frame=8029 lastHit=154 caveLate=325.96
+frame=8030 lastHit=154 frameMs=352.25
+frame=8038 lastHit=154 caveLate=336.41
+frame=8039 lastHit=154 frameMs=367.66
+frame=8039 lastHit=154 caveLate=83.11
+frame=8040 lastHit=154 frameMs=129.79
+frame=8042 lastHit=154 caveLate=221.03
+frame=8043 lastHit=154 frameMs=257.58
+frame=8043 lastHit=154 caveLate=68.07
+frame=8044 lastHit=154 frameMs=112.43
+frame=8046 lastHit=154 frameMs=50.29
+frame=8046 lastHit=154 caveLate=183.18
+frame=8047 lastHit=154 frameMs=235.97
+frame=8047 lastHit=154 caveLate=124.74
+frame=8048 lastHit=154 frameMs=167.61
+frame=8049 lastHit=154 caveLate=127.49
+frame=8050 lastHit=154 frameMs=171.48
+frame=8051 lastHit=154 caveLate=260.33
+frame=8052 lastHit=154 frameMs=305.33
+frame=8052 lastHit=154 caveLate=113.65
+frame=8053 lastHit=154 frameMs=157.55
+frame=8055 lastHit=154 caveLate=349.33
+frame=8056 lastHit=154 frameMs=391.78
+frame=8056 lastHit=154 caveLate=34.96
+frame=8057 lastHit=154 frameMs=84.08
+frame=8060 lastHit=154 caveLate=388.02
+frame=8061 lastHit=154 frameMs=434.93
+frame=8061 lastHit=154 caveLate=56.23
+frame=8062 lastHit=154 frameMs=124.90
+frame=8064 lastHit=154 caveLate=330.72
+frame=8065 lastHit=154 frameMs=377.35
+frame=8065 lastHit=154 caveLate=90.59
+frame=8066 lastHit=154 frameMs=149.20
+frame=8068 lastHit=154 caveLate=295.85
+frame=8069 lastHit=154 frameMs=338.02
+frame=8069 lastHit=154 caveLate=47.24
+frame=8070 lastHit=154 frameMs=90.99
+frame=8073 lastHit=154 caveLate=453.09
+frame=8074 lastHit=154 frameMs=498.68
+frame=8074 lastHit=154 caveLate=156.30
+frame=8075 lastHit=154 frameMs=219.50
+frame=8075 lastHit=154 caveLate=99.23
+frame=8076 lastHit=154 frameMs=148.27
+frame=8078 lastHit=154 caveLate=292.67
+frame=8079 lastHit=154 frameMs=337.18
+frame=8079 lastHit=154 caveLate=84.76
+frame=8080 lastHit=154 frameMs=134.02
+frame=8082 lastHit=154 caveLate=386.91
+frame=8083 lastHit=154 frameMs=430.72
+frame=8083 lastHit=154 caveLate=54.61
+frame=8084 lastHit=154 frameMs=106.71
+frame=8087 lastHit=154 caveLate=209.99
+frame=8088 lastHit=154 frameMs=251.97
+frame=8088 lastHit=154 caveLate=91.83
+frame=8089 lastHit=154 frameMs=141.83
+frame=8091 lastHit=154 caveLate=306.36
+frame=8092 lastHit=154 frameMs=348.15
+frame=8092 lastHit=154 caveLate=93.01
+frame=8093 lastHit=154 frameMs=146.87
+frame=8095 lastHit=154 caveLate=213.45
+frame=8096 lastHit=154 frameMs=257.68
+frame=8096 lastHit=154 caveLate=35.95
+frame=8097 lastHit=154 frameMs=76.31
+frame=8101 lastHit=154 caveLate=292.81
+frame=8102 lastHit=154 frameMs=333.22
+frame=8102 lastHit=154 caveCheck=3.07
+frame=8102 lastHit=154 caveLate=99.53
+frame=8103 lastHit=154 frameMs=158.22
+frame=8104 lastHit=154 caveLate=161.75
+frame=8105 lastHit=154 frameMs=206.61
+frame=8105 lastHit=154 caveLate=61.71
+frame=8106 lastHit=154 frameMs=101.75
+frame=8109 lastHit=154 caveLate=367.34
+frame=8110 lastHit=154 frameMs=407.82
+frame=8110 lastHit=154 caveLate=111.70
+frame=8111 lastHit=154 frameMs=160.96
+frame=8113 lastHit=154 caveLate=341.26
+frame=8114 lastHit=154 frameMs=377.16
+frame=8114 lastHit=154 caveLate=103.28
+frame=8115 lastHit=154 frameMs=155.86
+frame=8117 lastHit=154 clipBoxes=7
+frame=8117 lastHit=154 caveRebuild=137.22
+frame=8117 lastHit=154 caveCheck=137.25
+frame=8117 lastHit=154 clipBoxes=15
+frame=8117 lastHit=154 caveRebuild=514.78
+frame=8117 lastHit=154 caveCheck=514.82
+frame=8117 lastHit=154 clipBoxes=14
+frame=8117 lastHit=154 caveRebuild=854.03
+frame=8117 lastHit=154 caveCheck=854.07
+frame=8117 lastHit=154 clipBoxes=6
+frame=8117 lastHit=154 caveRebuild=157.30
+frame=8117 lastHit=154 caveCheck=157.34
+frame=8117 lastHit=154 clipBoxes=10
+frame=8117 lastHit=154 caveRebuild=172.84
+frame=8117 lastHit=154 caveCheck=172.88
+frame=8117 lastHit=154 caveLate=2169.32
+frame=8118 lastHit=154 frameMs=2208.32
+frame=8118 lastHit=154 clipBoxes=13
+frame=8118 lastHit=154 caveRebuild=489.32
+frame=8118 lastHit=154 caveCheck=489.36
+frame=8118 lastHit=154 caveLate=627.01
+frame=8119 lastHit=154 frameMs=685.07
+frame=8119 lastHit=154 caveLate=54.25
+frame=8120 lastHit=154 frameMs=102.34
+frame=8123 lastHit=154 clipBoxes=12
+frame=8123 lastHit=154 caveRebuild=287.52
+frame=8123 lastHit=154 caveCheck=287.56
+frame=8123 lastHit=154 caveLate=404.22
+frame=8124 lastHit=154 frameMs=437.68
+frame=8149 lastHit=154 frameMs=50.76
+frame=8154 lastHit=154 frameMs=105.87
+frame=8192 lastHit=154 clipBoxes=7
+frame=8192 lastHit=154 caveRebuild=131.97
+frame=8192 lastHit=154 caveCheck=132.01
+frame=8192 lastHit=154 clipBoxes=13
+frame=8192 lastHit=154 caveRebuild=474.11
+frame=8192 lastHit=154 caveCheck=474.27
+frame=8192 lastHit=154 caveLate=779.95
+frame=8193 lastHit=154 frameMs=813.82
+frame=8193 lastHit=154 clipBoxes=12
+frame=8193 lastHit=154 caveRebuild=278.84
+frame=8193 lastHit=154 caveCheck=278.88
+frame=8193 lastHit=154 caveLate=320.71
+frame=8194 lastHit=154 frameMs=378.26
+frame=8194 lastHit=154 caveLate=12.26
+frame=8195 lastHit=154 frameMs=51.91
+frame=8201 lastHit=154 clipBoxes=10
+frame=8201 lastHit=154 caveRebuild=192.86
+frame=8201 lastHit=154 caveCheck=192.89
+frame=8201 lastHit=154 clipBoxes=4
+frame=8201 lastHit=154 caveRebuild=148.12
+frame=8201 lastHit=154 caveCheck=148.16
+frame=8201 lastHit=154 clipBoxes=6
+frame=8201 lastHit=154 caveRebuild=189.00
+frame=8201 lastHit=154 caveCheck=189.04
+frame=8201 lastHit=154 clipBoxes=14
+frame=8201 lastHit=154 caveRebuild=842.48
+frame=8201 lastHit=154 caveCheck=842.53
+frame=8201 lastHit=154 clipBoxes=14
+frame=8201 lastHit=154 caveRebuild=179.94
+frame=8201 lastHit=154 caveCheck=179.99
+frame=8201 lastHit=154 clipBoxes=1
+frame=8201 lastHit=154 caveRebuild=45.74
+frame=8201 lastHit=154 caveCheck=45.77
+frame=8201 lastHit=154 clipBoxes=15
+frame=8201 lastHit=154 caveRebuild=509.12
+frame=8201 lastHit=154 caveCheck=509.16
+frame=8201 lastHit=154 caveLate=2359.71
+frame=8202 lastHit=154 frameMs=2395.10
+frame=8209 lastHit=154 clipBoxes=15
+frame=8209 lastHit=154 caveRebuild=270.89
+frame=8209 lastHit=154 caveCheck=270.92
+frame=8209 lastHit=154 clipBoxes=15
+frame=8209 lastHit=154 caveRebuild=412.21
+frame=8209 lastHit=154 caveCheck=412.25
+frame=8209 lastHit=154 clipBoxes=10
+frame=8209 lastHit=154 caveRebuild=259.81
+frame=8209 lastHit=154 caveCheck=259.86
+frame=8209 lastHit=154 clipBoxes=2
+frame=8209 lastHit=154 caveRebuild=52.04
+frame=8209 lastHit=154 caveCheck=52.07
+frame=8209 lastHit=154 caveLate=1253.60
+frame=8210 lastHit=154 frameMs=1290.07
+frame=8210 lastHit=154 caveLate=131.97
+frame=8211 lastHit=154 frameMs=182.49
+frame=8212 lastHit=154 clipBoxes=17
+frame=8212 lastHit=154 caveRebuild=826.61
+frame=8212 lastHit=154 caveCheck=826.65
+frame=8212 lastHit=154 clipBoxes=12
+frame=8212 lastHit=154 caveRebuild=715.98
+frame=8212 lastHit=154 caveCheck=716.01
+frame=8212 lastHit=154 caveLate=1750.55
+frame=8213 lastHit=154 frameMs=1782.77
+frame=8213 lastHit=154 caveLate=73.47
+frame=8214 lastHit=154 frameMs=110.63
+frame=8217 lastHit=154 caveLate=16.04
+frame=8218 lastHit=154 frameMs=51.77
+frame=8259 lastHit=154 caveLate=38.28
+frame=8260 lastHit=154 frameMs=68.29
+frame=8265 lastHit=154 caveLate=102.00
+frame=8266 lastHit=154 frameMs=131.79
+frame=8335 lastHit=154 caveLate=55.85
+frame=8336 lastHit=154 frameMs=82.55
+frame=8341 lastHit=154 clipBoxes=4
+frame=8341 lastHit=154 caveRebuild=154.17
+frame=8341 lastHit=154 caveCheck=154.20
+frame=8341 lastHit=154 caveLate=291.12
+frame=8342 lastHit=154 frameMs=322.86
+frame=8342 lastHit=154 caveLate=20.66
+frame=8343 lastHit=154 frameMs=63.55
+frame=8347 lastHit=154 caveLate=124.78
+frame=8348 lastHit=154 frameMs=156.53
+frame=8364 lastHit=154 caveLate=27.34
+frame=8365 lastHit=154 frameMs=64.82
+frame=8377 lastHit=154 caveLate=19.75
+frame=8378 lastHit=154 frameMs=54.74
+frame=8390 lastHit=154 caveLate=44.18
+frame=8391 lastHit=154 frameMs=79.79
+frame=8420 lastHit=154 caveLate=19.12
+frame=8421 lastHit=154 frameMs=59.58
+frame=8474 lastHit=154 caveLate=25.42
+frame=8475 lastHit=154 frameMs=62.71
+frame=8498 lastHit=154 caveLate=17.98
+frame=8499 lastHit=154 frameMs=57.17
+frame=8575 lastHit=154 caveLate=29.31
+frame=8576 lastHit=154 frameMs=65.19
+frame=8608 lastHit=154 caveLate=41.87
+frame=8609 lastHit=154 frameMs=82.62
+frame=8619 lastHit=154 caveLate=78.21
+frame=8620 lastHit=154 frameMs=111.89
+frame=8623 lastHit=154 caveLate=79.03
+frame=8624 lastHit=154 frameMs=112.48
+frame=8639 lastHit=154 caveLate=9.37
+frame=8678 lastHit=154 caveLate=12.93
+frame=8699 lastHit=154 caveLate=3.18
+frame=8740 lastHit=154 caveLate=3.53
+frame=8746 lastHit=154 caveLate=20.85
+frame=8747 lastHit=154 frameMs=57.24
+frame=8776 lastHit=154 caveLate=3.17
+frame=8795 lastHit=154 caveLate=28.49
+frame=8796 lastHit=154 frameMs=61.29
+frame=8801 lastHit=154 caveLate=68.72
+frame=8802 lastHit=154 frameMs=105.26
+frame=8812 lastHit=154 caveLate=69.32
+frame=8813 lastHit=154 frameMs=105.15
+frame=8823 lastHit=154 caveLate=25.21
+frame=8824 lastHit=154 frameMs=58.96
+frame=8836 lastHit=154 caveLate=3.35
+frame=8897 lastHit=154 caveLate=38.05
+frame=8898 lastHit=154 frameMs=69.76
+frame=8908 lastHit=154 caveLate=26.50
+frame=8909 lastHit=154 frameMs=66.12
+frame=8952 lastHit=154 caveLate=37.66
+frame=8953 lastHit=154 frameMs=69.70
+frame=9056 lastHit=154 caveLate=28.56
+frame=9057 lastHit=154 frameMs=66.33
+frame=9077 lastHit=154 caveLate=36.27
+frame=9078 lastHit=154 frameMs=69.97
+frame=9091 lastHit=154 frameMs=54.47
+frame=9106 lastHit=154 caveLate=46.15
+frame=9107 lastHit=154 frameMs=83.44
+frame=9111 lastHit=154 caveLate=3.45
+frame=9118 lastHit=154 caveLate=33.09
+frame=9119 lastHit=154 frameMs=62.98
+frame=9138 lastHit=154 caveLate=3.36
+frame=9145 lastHit=154 caveLate=3.38
+frame=9166 lastHit=154 caveLate=3.48
+frame=9172 lastHit=154 caveLate=35.02
+frame=9173 lastHit=154 frameMs=73.93
+frame=9184 lastHit=154 caveLate=32.08
+frame=9185 lastHit=154 frameMs=57.81
+frame=9197 lastHit=154 caveLate=3.52
+frame=9210 lastHit=154 caveLate=3.37
+frame=9216 lastHit=154 caveLate=3.24
+frame=9231 lastHit=154 caveLate=3.21
+frame=9244 lastHit=154 caveLate=108.05
+frame=9245 lastHit=154 frameMs=151.79
+frame=9253 lastHit=154 caveLate=16.38
+frame=9254 lastHit=154 frameMs=52.25
+frame=9282 lastHit=154 caveLate=3.81
+frame=9287 lastHit=154 caveLate=25.91
+frame=9288 lastHit=154 frameMs=68.98
+frame=9318 lastHit=154 caveLate=58.43
+frame=9319 lastHit=154 frameMs=97.76
+frame=9336 lastHit=154 caveLate=3.41
+frame=9389 lastHit=154 caveLate=3.41
+frame=9395 lastHit=154 caveLate=49.45
+frame=9396 lastHit=154 frameMs=94.73
+frame=9397 lastHit=154 frameMs=67.85
+frame=9398 lastHit=154 caveLate=44.40
+frame=9399 lastHit=154 frameMs=85.95
+frame=9416 lastHit=154 caveLate=25.94
+frame=9417 lastHit=154 frameMs=63.41
+frame=9445 lastHit=154 caveLate=14.56
+frame=9446 lastHit=154 frameMs=53.17
+frame=9465 lastHit=154 caveLate=20.60
+frame=9466 lastHit=154 frameMs=57.24
+frame=9476 lastHit=154 caveLate=21.67
+frame=9477 lastHit=154 frameMs=55.22
+frame=9495 lastHit=154 caveLate=67.32
+frame=9496 lastHit=154 frameMs=106.64
+frame=9505 lastHit=154 caveLate=33.22
+frame=9506 lastHit=154 frameMs=70.04
+frame=9511 lastHit=154 caveLate=36.47
+frame=9512 lastHit=154 frameMs=73.45
+frame=9516 lastHit=154 caveLate=3.40
+frame=9522 lastHit=154 frameMs=175.25
+frame=9522 lastHit=154 caveLate=5.81
+frame=9523 lastHit=154 frameMs=70.63
+frame=9526 lastHit=154 frameMs=64.91
+frame=9526 lastHit=154 caveLate=4.05
+frame=9533 lastHit=154 frameMs=65.57
+frame=9544 lastHit=154 frameMs=60.18
+frame=9545 lastHit=154 frameMs=90.08
+frame=9546 lastHit=154 frameMs=56.17
+frame=9546 lastHit=154 caveLate=3.32
+frame=9547 lastHit=154 frameMs=59.40
+frame=9553 lastHit=154 frameMs=56.43
+frame=9554 lastHit=154 frameMs=50.06
+frame=9555 lastHit=154 frameMs=65.28
+frame=9555 lastHit=154 caveLate=21.22
+frame=9556 lastHit=154 frameMs=77.05
+frame=9558 lastHit=154 frameMs=58.19
+frame=9559 lastHit=154 caveLate=19.77
+frame=9560 lastHit=154 frameMs=66.02
+frame=9563 lastHit=154 caveLate=14.21
+frame=9564 lastHit=154 frameMs=62.25
+frame=9567 lastHit=154 frameMs=58.07
+frame=9568 lastHit=154 frameMs=59.69
+frame=9570 lastHit=154 frameMs=58.26
+frame=9571 lastHit=154 frameMs=50.20
+frame=9571 lastHit=154 caveLate=3.05
+frame=9572 lastHit=154 frameMs=54.48
+frame=9573 lastHit=154 frameMs=59.51
+frame=9574 lastHit=154 frameMs=51.43
+frame=9575 lastHit=154 caveLate=3.18
+frame=9576 lastHit=154 frameMs=53.20
+frame=9577 lastHit=154 frameMs=50.47
+frame=9578 lastHit=154 frameMs=53.95
+frame=9579 lastHit=154 frameMs=63.08
+frame=9579 lastHit=154 caveLate=2.99
+frame=9580 lastHit=154 frameMs=59.04
+frame=9584 lastHit=154 caveLate=143.98
+frame=9585 lastHit=154 frameMs=187.52
+frame=9586 lastHit=154 caveLate=66.82
+frame=9587 lastHit=154 frameMs=108.63
+frame=9652 lastHit=154 caveLate=3.11
+frame=9659 lastHit=154 caveLate=3.25
+frame=9687 lastHit=154 caveLate=107.03
+frame=9688 lastHit=154 frameMs=141.81
+frame=9696 lastHit=154 caveLate=3.27
+frame=9703 lastHit=154 caveLate=3.36
+frame=9710 lastHit=154 caveLate=3.87
+frame=9717 lastHit=154 caveLate=3.53
+frame=9745 lastHit=154 caveLate=3.58
+frame=9758 lastHit=154 caveLate=25.89
+frame=9759 lastHit=154 frameMs=69.70
+frame=9760 lastHit=154 frameMs=52.07
+frame=9761 lastHit=154 frameMs=55.75
+frame=9769 lastHit=154 caveLate=30.93
+frame=9770 lastHit=154 frameMs=74.14
+frame=9793 lastHit=154 caveLate=3.18
+frame=9800 lastHit=154 caveLate=3.12
+frame=9822 lastHit=154 caveLate=3.12
+frame=9841 lastHit=154 caveLate=61.72
+frame=9842 lastHit=154 frameMs=100.38
+frame=9845 lastHit=154 caveLate=28.22
+frame=9846 lastHit=154 frameMs=67.49
+begin hit=155 frame=9848 pos=532.8,-24.0,2071.1 build=False patches=45 history=154
+hit=155 frame=9848 total=84.93 normals=0.11 mesh=24.79 stitch=20.20 colliderAssign=0.05 createPatch=29.75 backup=0.28 brush=19.56 geometry=29.82 physicsSync=0.01 sections=11 affected=1
+frame=9849 lastHit=155 frameMs=125.22
+frame=9849 lastHit=155 clipBoxes=2
+frame=9849 lastHit=155 caveRebuild=67.05
+frame=9849 lastHit=155 caveCheck=67.08
+frame=9849 lastHit=155 caveLate=70.40
+frame=9850 lastHit=155 frameMs=111.45
+begin hit=156 frame=9877 pos=525.4,-25.9,2067.9 build=False patches=46 history=155
+hit=156 frame=9877 total=145.94 normals=0.21 mesh=48.95 stitch=55.00 colliderAssign=0.11 createPatch=50.54 backup=0.43 brush=0.05 geometry=67.78 physicsSync=0.01 sections=19 affected=2
+frame=9877 lastHit=156 clipBoxes=4
+frame=9877 lastHit=156 caveRebuild=90.21
+frame=9877 lastHit=156 caveCheck=90.24
+frame=9877 lastHit=156 caveLate=93.94
+frame=9878 lastHit=156 frameMs=280.86
+begin hit=157 frame=9936 pos=508.7,-29.6,2071.9 build=False patches=47 history=156
+hit=157 frame=9936 total=147.77 normals=0.25 mesh=49.68 stitch=46.20 colliderAssign=0.13 createPatch=34.10 backup=0.49 brush=27.14 geometry=77.93 physicsSync=0.01 sections=21 affected=2
+frame=9937 lastHit=157 frameMs=192.21
+frame=9937 lastHit=157 clipBoxes=1
+frame=9937 lastHit=157 caveRebuild=48.51
+frame=9937 lastHit=157 caveCheck=48.54
+frame=9937 lastHit=157 clipBoxes=1
+frame=9937 lastHit=157 caveRebuild=59.14
+frame=9937 lastHit=157 caveCheck=59.16
+frame=9937 lastHit=157 clipBoxes=5
+frame=9937 lastHit=157 caveRebuild=30.55
+frame=9937 lastHit=157 caveCheck=30.58
+frame=9937 lastHit=157 caveLate=142.40
+frame=9938 lastHit=157 frameMs=193.87
+frame=9939 lastHit=157 frameMs=50.53
+frame=10115 lastHit=157 caveLate=109.52
+frame=10116 lastHit=157 frameMs=163.54
+frame=10117 lastHit=157 frameMs=50.72
+frame=10117 lastHit=157 caveLate=72.71
+frame=10118 lastHit=157 frameMs=118.50
+frame=10119 lastHit=157 frameMs=56.70
+frame=10120 lastHit=157 caveLate=191.62
+frame=10121 lastHit=157 frameMs=233.78
+frame=10121 lastHit=157 caveLate=28.13
+frame=10122 lastHit=157 frameMs=75.97
+frame=10126 lastHit=157 caveLate=267.35
+frame=10127 lastHit=157 frameMs=307.58
+frame=10128 lastHit=157 frameMs=56.43
+frame=10145 lastHit=157 caveLate=28.93
+frame=10146 lastHit=157 frameMs=68.29
+frame=10150 lastHit=157 caveLate=99.96
+frame=10151 lastHit=157 frameMs=137.93
+frame=10159 lastHit=157 clipBoxes=6
+frame=10159 lastHit=157 caveRebuild=156.12
+frame=10159 lastHit=157 caveCheck=156.16
+frame=10159 lastHit=157 clipBoxes=2
+frame=10159 lastHit=157 caveRebuild=63.67
+frame=10159 lastHit=157 caveCheck=63.70
+frame=10159 lastHit=157 caveLate=331.15
+frame=10160 lastHit=157 frameMs=372.85
+frame=10160 lastHit=157 clipBoxes=4
+frame=10160 lastHit=157 caveRebuild=149.43
+frame=10160 lastHit=157 caveCheck=149.47
+frame=10160 lastHit=157 caveLate=300.00
+frame=10161 lastHit=157 frameMs=374.56
+frame=10161 lastHit=157 caveLate=2.53
+frame=10162 lastHit=157 frameMs=54.08
+frame=10181 lastHit=157 caveLate=2.09
+frame=10202 lastHit=157 clipBoxes=1
+frame=10202 lastHit=157 caveRebuild=55.98
+frame=10202 lastHit=157 caveCheck=56.02
+frame=10202 lastHit=157 caveLate=57.96
+frame=10203 lastHit=157 frameMs=89.59
+frame=10357 lastHit=157 caveLate=51.75
+frame=10358 lastHit=157 frameMs=88.47
+frame=10363 lastHit=157 caveLate=179.21
+frame=10364 lastHit=157 frameMs=209.66
+frame=10364 lastHit=157 caveLate=26.07
+frame=10365 lastHit=157 frameMs=62.03
+frame=10372 lastHit=157 caveLate=21.78
+begin hit=158 frame=10430 pos=653.0,-28.4,2025.4 build=False patches=48 history=157
+hit=158 frame=10430 total=99.97 normals=0.12 mesh=25.40 stitch=27.29 colliderAssign=0.07 createPatch=25.64 backup=0.26 brush=29.15 geometry=38.64 physicsSync=0.01 sections=10 affected=1
+frame=10431 lastHit=158 frameMs=129.06
+frame=10431 lastHit=158 clipBoxes=2
+frame=10431 lastHit=158 caveRebuild=190.82
+frame=10431 lastHit=158 caveCheck=190.85
+frame=10431 lastHit=158 clipBoxes=2
+frame=10431 lastHit=158 caveRebuild=120.01
+frame=10431 lastHit=158 caveCheck=120.04
+frame=10431 lastHit=158 caveLate=313.34
+frame=10432 lastHit=158 frameMs=360.87
+begin hit=159 frame=10455 pos=661.5,-32.4,2025.5 build=False patches=49 history=158
+hit=159 frame=10455 total=134.15 normals=0.24 mesh=41.73 stitch=47.43 colliderAssign=0.11 createPatch=24.31 backup=0.49 brush=0.04 geometry=76.62 physicsSync=0.01 sections=18 affected=2
+frame=10456 lastHit=159 frameMs=162.66
+frame=10456 lastHit=159 clipBoxes=4
+frame=10456 lastHit=159 caveRebuild=164.41
+frame=10456 lastHit=159 caveCheck=164.45
+frame=10456 lastHit=159 caveLate=166.87
+frame=10457 lastHit=159 frameMs=202.32
+frame=10487 lastHit=159 caveLate=8.49
+frame=10492 lastHit=159 caveCheck=3.11
+frame=10492 lastHit=159 caveLate=76.06
+frame=10493 lastHit=159 frameMs=126.86
+frame=10494 lastHit=159 frameMs=52.18
+frame=10500 lastHit=159 caveLate=36.69
+frame=10501 lastHit=159 frameMs=75.29
+frame=10505 lastHit=159 caveLate=64.82
+frame=10506 lastHit=159 frameMs=105.32
+frame=10508 lastHit=159 caveLate=30.12
+frame=10509 lastHit=159 frameMs=72.64
+begin hit=160 frame=10544 pos=676.1,-37.6,2029.1 build=False patches=50 history=159
+hit=160 frame=10544 total=157.80 normals=0.25 mesh=50.62 stitch=61.96 colliderAssign=0.10 createPatch=23.58 backup=0.44 brush=22.90 geometry=101.44 physicsSync=0.01 sections=18 affected=2
+frame=10545 lastHit=160 frameMs=192.61
+frame=10545 lastHit=160 clipBoxes=6
+frame=10545 lastHit=160 caveRebuild=120.58
+frame=10545 lastHit=160 caveCheck=120.62
+frame=10545 lastHit=160 caveLate=123.76
+frame=10546 lastHit=160 frameMs=163.25
+frame=10564 lastHit=160 caveLate=26.37
+frame=10565 lastHit=160 frameMs=75.73
+begin hit=161 frame=10572 pos=675.5,-36.6,2034.2 build=False patches=51 history=160
+hit=161 frame=10572 total=155.89 normals=0.32 mesh=47.50 stitch=60.09 colliderAssign=0.12 createPatch=25.38 backup=0.62 brush=0.10 geometry=95.04 physicsSync=0.01 sections=20 affected=3
+frame=10573 lastHit=161 frameMs=190.48
+frame=10573 lastHit=161 clipBoxes=8
+frame=10573 lastHit=161 caveRebuild=118.10
+frame=10573 lastHit=161 caveCheck=118.13
+frame=10573 lastHit=161 caveLate=120.98
+frame=10574 lastHit=161 frameMs=176.25
+frame=10588 lastHit=161 caveLate=23.24
+frame=10589 lastHit=161 frameMs=57.01
+frame=10605 lastHit=161 caveLate=9.79
+frame=10629 lastHit=161 caveLate=35.02
+frame=10630 lastHit=161 frameMs=73.76
+frame=10633 lastHit=161 caveLate=25.50
+frame=10634 lastHit=161 frameMs=62.26
+begin hit=162 frame=10636 pos=670.0,-27.5,2041.9 build=False patches=52 history=161
+hit=162 frame=10636 total=191.79 normals=0.30 mesh=62.41 stitch=78.82 colliderAssign=0.14 createPatch=44.54 backup=0.65 brush=0.06 geometry=111.39 physicsSync=0.01 sections=26 affected=3
+frame=10637 lastHit=162 frameMs=253.63
+frame=10637 lastHit=162 clipBoxes=10
+frame=10637 lastHit=162 caveRebuild=37.73
+frame=10637 lastHit=162 caveCheck=37.76
+frame=10637 lastHit=162 caveLate=40.73
+frame=10638 lastHit=162 frameMs=89.86
+begin hit=163 frame=10675 pos=675.3,-28.0,2050.8 build=False patches=53 history=162
+hit=163 frame=10675 total=154.64 normals=0.23 mesh=56.31 stitch=53.56 colliderAssign=0.12 createPatch=36.51 backup=2.02 brush=19.02 geometry=88.16 physicsSync=0.01 sections=19 affected=3
+frame=10676 lastHit=163 frameMs=203.19
+frame=10676 lastHit=163 clipBoxes=1
+frame=10676 lastHit=163 caveRebuild=71.20
+frame=10676 lastHit=163 caveCheck=71.23
+frame=10676 lastHit=163 clipBoxes=11
+frame=10676 lastHit=163 caveRebuild=33.05
+frame=10676 lastHit=163 caveCheck=33.08
+frame=10676 lastHit=163 caveLate=107.33
+frame=10677 lastHit=163 frameMs=156.45
+frame=10691 lastHit=163 frameMs=55.07
+frame=10748 lastHit=163 caveLate=2.91
+frame=10754 lastHit=163 caveLate=20.39
+frame=10755 lastHit=163 frameMs=57.17
+begin hit=164 frame=10758 pos=675.4,-24.7,2064.7 build=False patches=54 history=163
+hit=164 frame=10758 total=139.10 normals=0.17 mesh=37.24 stitch=59.60 colliderAssign=0.07 createPatch=27.58 backup=0.43 brush=18.99 geometry=84.17 physicsSync=0.01 sections=16 affected=2
+frame=10759 lastHit=164 frameMs=213.29
+frame=10759 lastHit=164 clipBoxes=2
+frame=10759 lastHit=164 caveRebuild=76.24
+frame=10759 lastHit=164 caveCheck=76.27
+frame=10759 lastHit=164 caveLate=79.51
+frame=10760 lastHit=164 frameMs=131.81
+frame=10776 lastHit=164 caveLate=54.85
+frame=10777 lastHit=164 frameMs=92.61
+frame=10803 lastHit=164 caveLate=39.59
+frame=10804 lastHit=164 frameMs=72.93
+frame=10808 lastHit=164 caveLate=90.30
+frame=10809 lastHit=164 frameMs=128.63
+frame=10817 lastHit=164 caveLate=26.60
+frame=10818 lastHit=164 frameMs=66.57
+frame=10830 lastHit=164 caveLate=11.46
+begin hit=165 frame=10831 pos=680.8,-28.7,2082.3 build=False patches=55 history=164
+hit=165 frame=10831 total=151.30 normals=0.17 mesh=53.86 stitch=39.96 colliderAssign=0.09 createPatch=29.82 backup=2.28 brush=30.50 geometry=81.42 physicsSync=0.01 sections=18 affected=2
+frame=10832 lastHit=165 frameMs=221.43
+frame=10832 lastHit=165 clipBoxes=4
+frame=10832 lastHit=165 caveRebuild=16.49
+frame=10832 lastHit=165 caveCheck=16.52
+frame=10832 lastHit=165 caveLate=19.75
+frame=10833 lastHit=165 frameMs=69.98
+frame=10863 lastHit=165 caveLate=30.64
+frame=10864 lastHit=165 frameMs=74.77
+frame=10865 lastHit=165 frameMs=61.37
+begin hit=166 frame=10992 pos=671.3,-23.6,2059.1 build=False patches=56 history=165
+hit=166 frame=10992 total=180.26 normals=0.25 mesh=71.97 stitch=59.78 colliderAssign=0.12 createPatch=33.81 backup=1.89 brush=0.09 geometry=112.77 physicsSync=0.01 sections=25 affected=4
+frame=10993 lastHit=166 frameMs=219.70
+frame=10993 lastHit=166 clipBoxes=5
+frame=10993 lastHit=166 caveRebuild=3.97
+frame=10993 lastHit=166 caveCheck=4.01
+frame=10993 lastHit=166 clipBoxes=12
+frame=10993 lastHit=166 caveRebuild=14.81
+frame=10993 lastHit=166 caveCheck=14.86
+frame=10993 lastHit=166 caveLate=22.53
+frame=10994 lastHit=166 frameMs=75.39
+frame=11058 lastHit=166 frameMs=51.18
+frame=11089 lastHit=166 caveLate=50.20
+frame=11090 lastHit=166 frameMs=87.31
+frame=11111 lastHit=166 caveLate=29.06
+frame=11112 lastHit=166 frameMs=67.84
+frame=11135 lastHit=166 clipBoxes=2
+frame=11135 lastHit=166 caveRebuild=67.18
+frame=11135 lastHit=166 caveCheck=67.21
+frame=11135 lastHit=166 caveLate=78.36
+frame=11136 lastHit=166 frameMs=118.84
+begin hit=167 frame=11147 pos=678.5,-32.6,2012.9 build=False patches=57 history=166
+hit=167 frame=11147 total=157.83 normals=0.20 mesh=46.16 stitch=61.51 colliderAssign=0.10 createPatch=26.31 backup=0.46 brush=29.32 geometry=93.67 physicsSync=0.01 sections=18 affected=2
+frame=11148 lastHit=167 frameMs=212.39
+frame=11148 lastHit=167 clipBoxes=14
+frame=11148 lastHit=167 caveRebuild=28.11
+frame=11148 lastHit=167 caveCheck=28.14
+frame=11148 lastHit=167 clipBoxes=2
+frame=11148 lastHit=167 caveRebuild=114.47
+frame=11148 lastHit=167 caveCheck=114.51
+frame=11148 lastHit=167 caveLate=146.29
+frame=11149 lastHit=167 frameMs=200.65
+frame=11196 lastHit=167 clipBoxes=4
+frame=11196 lastHit=167 caveRebuild=168.68
+frame=11196 lastHit=167 caveCheck=168.72
+frame=11196 lastHit=167 caveLate=194.75
+frame=11197 lastHit=167 frameMs=235.82
+begin hit=168 frame=11197 pos=664.4,-28.8,2013.8 build=False patches=58 history=167
+hit=168 frame=11197 total=177.42 normals=0.26 mesh=73.38 stitch=57.57 colliderAssign=0.14 createPatch=24.44 backup=0.65 brush=23.38 geometry=119.60 physicsSync=0.01 sections=26 affected=3
+frame=11197 lastHit=168 clipBoxes=16
+frame=11197 lastHit=168 caveRebuild=16.64
+frame=11197 lastHit=168 caveCheck=16.68
+frame=11197 lastHit=168 clipBoxes=4
+frame=11197 lastHit=168 caveRebuild=49.47
+frame=11197 lastHit=168 caveCheck=49.52
+frame=11197 lastHit=168 caveLate=69.81
+frame=11198 lastHit=168 frameMs=322.64
+frame=11199 lastHit=168 frameMs=59.48
+frame=11315 lastHit=168 caveLate=3.41
+frame=11321 lastHit=168 caveLate=3.54
+begin hit=169 frame=11363 pos=637.0,-35.3,2022.9 build=False patches=59 history=168
+hit=169 frame=11363 total=147.17 normals=0.28 mesh=43.65 stitch=56.92 colliderAssign=0.11 createPatch=24.46 backup=0.47 brush=22.95 geometry=89.06 physicsSync=0.01 sections=18 affected=2
+frame=11364 lastHit=169 frameMs=195.74
+frame=11364 lastHit=169 clipBoxes=5
+frame=11364 lastHit=169 caveRebuild=191.47
+frame=11364 lastHit=169 caveCheck=191.50
+frame=11364 lastHit=169 caveLate=194.89
+frame=11365 lastHit=169 frameMs=256.16
+frame=11372 lastHit=169 caveLate=11.08
+frame=11378 lastHit=169 caveLate=3.40
+frame=11384 lastHit=169 caveLate=22.56
+frame=11385 lastHit=169 frameMs=63.85
+frame=11388 lastHit=169 clipBoxes=6
+frame=11388 lastHit=169 caveRebuild=157.98
+frame=11388 lastHit=169 caveCheck=158.02
+frame=11388 lastHit=169 caveLate=161.59
+frame=11389 lastHit=169 frameMs=200.01
+frame=11395 lastHit=169 clipBoxes=7
+frame=11395 lastHit=169 caveRebuild=126.29
+frame=11395 lastHit=169 caveCheck=126.33
+frame=11395 lastHit=169 caveLate=160.92
+frame=11396 lastHit=169 frameMs=199.05
+frame=11397 lastHit=169 frameMs=51.50
+frame=11403 lastHit=169 clipBoxes=15
+frame=11403 lastHit=169 caveRebuild=527.36
+frame=11403 lastHit=169 caveCheck=527.40
+frame=11403 lastHit=169 caveLate=530.90
+frame=11404 lastHit=169 frameMs=572.67
+frame=11405 lastHit=169 frameMs=60.23
+frame=11413 lastHit=169 frameMs=50.31
+frame=11437 lastHit=169 caveLate=25.58
+frame=11438 lastHit=169 frameMs=59.17
+frame=11447 lastHit=169 clipBoxes=10
+frame=11447 lastHit=169 caveRebuild=187.50
+frame=11447 lastHit=169 caveCheck=187.54
+frame=11447 lastHit=169 caveLate=221.15
+frame=11448 lastHit=169 frameMs=267.26
+begin hit=170 frame=11448 pos=622.7,-30.7,2025.6 build=False patches=60 history=169
+hit=170 frame=11448 total=160.62 normals=0.27 mesh=45.96 stitch=66.32 colliderAssign=0.12 createPatch=25.37 backup=1.30 brush=25.50 geometry=98.64 physicsSync=0.01 sections=18 affected=2
+frame=11448 lastHit=170 clipBoxes=7
+frame=11448 lastHit=170 caveRebuild=69.25
+frame=11448 lastHit=170 caveCheck=69.28
+frame=11448 lastHit=170 caveLate=73.04
+frame=11449 lastHit=170 frameMs=338.68
+frame=11449 lastHit=170 caveLate=3.36
+frame=11450 lastHit=170 frameMs=71.26
+frame=11474 lastHit=170 caveLate=12.36
+frame=11475 lastHit=170 frameMs=58.15
+frame=11486 lastHit=170 caveLate=3.58
+begin hit=171 frame=11537 pos=619.2,-32.7,2014.0 build=False patches=61 history=170
+hit=171 frame=11537 total=180.61 normals=0.30 mesh=53.30 stitch=78.34 colliderAssign=0.13 createPatch=24.05 backup=1.07 brush=23.78 geometry=120.12 physicsSync=0.01 sections=20 affected=3
+frame=11538 lastHit=171 frameMs=225.65
+frame=11538 lastHit=171 clipBoxes=9
+frame=11538 lastHit=171 caveRebuild=49.10
+frame=11538 lastHit=171 caveCheck=49.14
+frame=11538 lastHit=171 clipBoxes=2
+frame=11538 lastHit=171 caveRebuild=61.30
+frame=11538 lastHit=171 caveCheck=61.34
+frame=11538 lastHit=171 caveLate=114.30
+frame=11539 lastHit=171 frameMs=167.16
+frame=11561 lastHit=171 frameMs=50.08
+begin hit=172 frame=11573 pos=630.7,-32.4,2010.9 build=False patches=62 history=171
+hit=172 frame=11573 total=200.60 normals=0.36 mesh=66.51 stitch=84.10 colliderAssign=0.15 createPatch=24.37 backup=0.63 brush=0.04 geometry=139.18 physicsSync=0.01 sections=26 affected=3
+frame=11574 lastHit=172 frameMs=250.77
+frame=11574 lastHit=172 clipBoxes=11
+frame=11574 lastHit=172 caveRebuild=78.83
+frame=11574 lastHit=172 caveCheck=78.87
+frame=11574 lastHit=172 clipBoxes=4
+frame=11574 lastHit=172 caveRebuild=30.39
+frame=11574 lastHit=172 caveCheck=30.43
+frame=11574 lastHit=172 caveLate=113.50
+frame=11575 lastHit=172 frameMs=164.92
+frame=11590 lastHit=172 clipBoxes=15
+frame=11590 lastHit=172 caveRebuild=297.72
+frame=11590 lastHit=172 caveCheck=297.75
+frame=11590 lastHit=172 caveLate=318.93
+frame=11591 lastHit=172 frameMs=363.70
+frame=11592 lastHit=172 frameMs=105.43
+frame=11593 lastHit=172 frameMs=56.92
+frame=11597 lastHit=172 frameMs=50.91
+begin hit=173 frame=11691 pos=639.4,-36.2,2025.2 build=False patches=63 history=172
+hit=173 frame=11691 total=75.45 backup=0.47 brush=0.07 normals=0.20 mesh=22.52 stitch=41.69 colliderAssign=0.06 geometry=65.35 physicsSync=0.01 affected=2 sections=4
+frame=11692 lastHit=173 frameMs=111.50
+begin hit=174 frame=11718 pos=640.7,-36.2,2025.8 build=False patches=63 history=173
+hit=174 frame=11718 total=58.56 backup=0.45 brush=0.07 normals=0.20 mesh=13.78 stitch=33.58 colliderAssign=0.06 geometry=48.32 physicsSync=0.05 affected=2 sections=4
+frame=11719 lastHit=174 frameMs=94.54
+begin hit=175 frame=11721 pos=640.7,-36.4,2024.0 build=False patches=63 history=174
+hit=175 frame=11721 total=57.53 backup=0.50 brush=0.07 normals=0.20 mesh=13.67 stitch=32.55 colliderAssign=0.06 geometry=47.19 physicsSync=0.04 affected=2 sections=4
+frame=11722 lastHit=175 frameMs=92.12
+begin hit=176 frame=11723 pos=640.6,-37.2,2024.0 build=False patches=63 history=175
+hit=176 frame=11723 total=23.23 backup=0.46 brush=0.06 normals=0.05 mesh=7.67 stitch=7.61 colliderAssign=0.03 geometry=15.81 physicsSync=0.04 affected=2 sections=2
+frame=11724 lastHit=176 frameMs=55.17
+begin hit=177 frame=11727 pos=638.5,-36.2,2023.0 build=False patches=63 history=176
+hit=177 frame=11727 total=76.69 backup=0.47 brush=0.06 normals=0.22 mesh=17.75 stitch=47.88 colliderAssign=0.06 geometry=66.69 physicsSync=0.04 affected=2 sections=4
+frame=11728 lastHit=177 frameMs=106.28
+begin hit=178 frame=11729 pos=638.2,-36.2,2023.7 build=False patches=63 history=177
+hit=178 frame=11729 total=54.83 backup=0.46 brush=0.06 normals=0.20 mesh=13.95 stitch=29.55 colliderAssign=0.07 geometry=44.48 physicsSync=0.04 affected=2 sections=4
+frame=11730 lastHit=178 frameMs=88.09
+begin hit=179 frame=11731 pos=638.1,-36.3,2024.6 build=False patches=63 history=178
+hit=179 frame=11731 total=78.63 backup=0.94 brush=0.07 normals=0.20 mesh=19.73 stitch=46.91 colliderAssign=0.09 geometry=67.75 physicsSync=0.04 affected=2 sections=4
+frame=11732 lastHit=179 frameMs=112.17
+begin hit=180 frame=11732 pos=638.3,-36.6,2025.5 build=False patches=63 history=179
+hit=180 frame=11732 total=54.89 backup=0.49 brush=0.08 normals=0.20 mesh=14.46 stitch=29.49 colliderAssign=0.06 geometry=44.86 physicsSync=0.01 affected=2 sections=4
+frame=11733 lastHit=180 frameMs=96.68
+begin hit=181 frame=11735 pos=638.7,-36.8,2026.3 build=False patches=63 history=180
+hit=181 frame=11735 total=76.26 backup=0.52 brush=0.07 normals=0.20 mesh=15.96 stitch=49.34 colliderAssign=0.06 geometry=66.21 physicsSync=0.04 affected=2 sections=4
+frame=11736 lastHit=181 frameMs=111.79
+frame=11737 lastHit=181 frameMs=59.65
+begin hit=182 frame=11737 pos=641.4,-36.2,2026.3 build=False patches=63 history=181
+hit=182 frame=11737 total=60.15 backup=0.47 brush=0.08 normals=0.20 mesh=15.70 stitch=33.39 colliderAssign=0.06 geometry=50.01 physicsSync=0.04 affected=2 sections=4
+frame=11738 lastHit=182 frameMs=108.08
+frame=11739 lastHit=182 frameMs=59.84
+begin hit=183 frame=11739 pos=642.2,-36.3,2025.4 build=False patches=63 history=182
+hit=183 frame=11739 total=53.61 backup=0.47 brush=0.07 normals=0.20 mesh=12.69 stitch=29.78 colliderAssign=0.06 geometry=43.34 physicsSync=0.04 affected=2 sections=4
+frame=11740 lastHit=183 frameMs=94.52
+frame=11802 lastHit=183 frameMs=98.06

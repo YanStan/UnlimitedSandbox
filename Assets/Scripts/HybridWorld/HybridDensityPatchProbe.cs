@@ -55,7 +55,7 @@ namespace Unlimited.HybridWorld
             public Vector2 size;
         }
         [Serializable] sealed class SavedWorld {
-            public int version = 3;
+            public int version = 4;
             public List<SavedPatch> patches = new List<SavedPatch>();
             public string scene;
             public List<SavedStrike> operations = new List<SavedStrike>();
@@ -68,6 +68,16 @@ namespace Unlimited.HybridWorld
             public int x, z, baseY, topY;
             public List<SavedColumn> columns = new List<SavedColumn>();
             public Vector3Int[] sharpCells;
+            public List<SavedSection> sections;
+            public bool[] presentColumns;
+        }
+        [Serializable] sealed class SavedSection {
+            public int y;
+            public List<SavedSectionPoint> points = new List<SavedSectionPoint>();
+        }
+        [Serializable] sealed class SavedSectionPoint {
+            public int column, order;
+            public SurfacePoint point;
         }
         string savePath;
         readonly Dictionary<Vector2Int,SavedPatch> pending = new Dictionary<Vector2Int,SavedPatch>();
@@ -80,11 +90,52 @@ namespace Unlimited.HybridWorld
         bool shuttingDown;
         bool loadFailed;
         float nextLoad;
+        readonly Dictionary<Vector2Int,float> restoreRetry = new Dictionary<Vector2Int,float>();
+        float nextRestoreDiagnostic;
         SavedPatch Capture(HybridDensityPatchProbe w) {
             var origin=WorldCoordinates.DensityOrigin(w.activeKey);
             var saved=new SavedPatch { x=(int)origin.x,z=(int)origin.z,baseY=w.activeBaseY,topY=w.activeTopY,sharpCells=w.activeField.CopySharpCells() };
-            foreach(var column in w.activeField.surfaceCache) saved.columns.Add(new SavedColumn { present=column!=null,points=column==null?null:new List<SurfacePoint>(column) });
+            var cache=w.activeField.surfaceCache;
+            saved.presentColumns=new bool[cache.Length];
+            var sections=new SortedDictionary<int,SavedSection>();
+            for(int i=0;i<cache.Length;i++) {
+                var column=cache[i]; saved.presentColumns[i]=column!=null;
+                if(column==null) continue;
+                for(int j=0;j<column.Count;j++) {
+                    var point=column[j];
+                    int y=Mathf.FloorToInt((saved.baseY+point.y)/16f);
+                    if(!sections.TryGetValue(y,out var section)) { section=new SavedSection { y=y }; sections.Add(y,section); }
+                    section.points.Add(new SavedSectionPoint { column=i,order=j,point=point });
+                }
+            }
+            saved.sections=new List<SavedSection>(sections.Values);
             return saved;
+        }
+        static List<SurfacePoint>[] DecodeColumns(SavedPatch item) {
+            const int count=576;
+            var result=new List<SurfacePoint>[count];
+            if(item.sections==null) {
+                if(item.columns==null || item.columns.Count!=count) throw new Exception("Invalid legacy columns");
+                for(int i=0;i<count;i++) { var c=item.columns[i]; result[i]=c.present?new List<SurfacePoint>(c.points ?? throw new Exception("Missing saved points")):null; }
+                return result;
+            }
+            if(item.presentColumns==null || item.presentColumns.Length!=count) throw new Exception("Invalid section column mask");
+            var ordered=new List<SavedSectionPoint>[count];
+            for(int i=0;i<count;i++) if(item.presentColumns[i]) ordered[i]=new List<SavedSectionPoint>();
+            var seen=new HashSet<int>();
+            foreach(var section in item.sections) {
+                if(section==null || section.points==null || !seen.Add(section.y)) throw new Exception("Invalid saved section");
+                foreach(var entry in section.points) {
+                    if(entry==null || entry.column<0 || entry.column>=count || ordered[entry.column]==null || Mathf.FloorToInt((item.baseY+entry.point.y)/16f)!=section.y) throw new Exception("Invalid section point");
+                    ordered[entry.column].Add(entry);
+                }
+            }
+            for(int i=0;i<count;i++) if(ordered[i]!=null) {
+                ordered[i].Sort((a,b)=>a.order.CompareTo(b.order));
+                result[i]=new List<SurfacePoint>(ordered[i].Count);
+                for(int j=0;j<ordered[i].Count;j++) { if(ordered[i][j].order!=j) throw new Exception("Missing or duplicate section point"); result[i].Add(ordered[i][j].point); }
+            }
+            return result;
         }
         void LoadIndex() {
             try {
@@ -94,9 +145,10 @@ namespace Unlimited.HybridWorld
                 savePath=Path.Combine(folder,"snapshot-v3-"+scene+".json");
                 if(!File.Exists(savePath)) return;
                 var saved=JsonUtility.FromJson<SavedWorld>(File.ReadAllText(savePath));
-                if(saved==null || saved.version!=3 || saved.scene!=scene || saved.patches==null) throw new Exception("Invalid snapshot");
+                if(saved==null || (saved.version!=3 && saved.version!=4) || saved.scene!=scene || saved.patches==null) throw new Exception("Invalid snapshot");
                 foreach(var item in saved.patches) {
-                    if(item.columns==null || item.columns.Count!=576 || item.topY<=item.baseY) throw new Exception("Invalid saved patch");
+                    if(item.topY<=item.baseY) throw new Exception("Invalid saved patch");
+                    DecodeColumns(item);
                     pending.Add(new Vector2Int(item.x,item.z),item);
                     savedCache.Add(new Vector2Int(item.x,item.z),item);
                 }
@@ -105,26 +157,49 @@ namespace Unlimited.HybridWorld
                     strikes.Add(op.position); buildStrikes.Add(op.build); shapeStrikes.Add(shape); sizeStrikes.Add(op.size);
                 }
                 Debug.Log($"[HybridLoad] Indexed {pending.Count} snapshots");
-            } catch(Exception e) { loadFailed=true; pending.Clear(); savedCache.Clear(); strikes.Clear(); buildStrikes.Clear(); shapeStrikes.Clear(); sizeStrikes.Clear(); Debug.LogError("[HybridLoad] Original save protected: "+e); }
+            } catch(Exception e) { loadFailed=true; pending.Clear(); savedCache.Clear(); strikes.Clear(); strikeIndex.Clear(); indexedStrikes=0; buildStrikes.Clear(); shapeStrikes.Clear(); sizeStrikes.Clear(); Debug.LogError("[HybridLoad] Original save protected: "+e); }
+        }
+        // A tile owns exactly 64 x 64 Density columns. Never round a hole boundary.
+        static bool TryHoleBounds(Terrain t, double x, double z, out int hx, out int hz, out int w, out int h) {
+            hx=hz=w=h=0;
+            if(!t || !t.isActiveAndEnabled || !t.terrainData || !t.drawHeightmap) return false;
+            var d=t.terrainData; var a=t.GetPosition();
+            var key=WorldCoordinates.DensityAt(new double3(x,0,z));
+            var origin=WorldCoordinates.DensityOrigin(key);
+            var tile=WorldCoordinates.TileOrigin(WorldCoordinates.TileOf(key));
+            if(x!=origin.x || z!=origin.z || a.x!=tile.x || a.z!=tile.z) return false;
+            if(d.size.x!=WorldCoordinates.TileSize || d.size.z!=WorldCoordinates.TileSize) return false;
+            int resolution=d.holesResolution;
+            // Accept metre or finer power-of-two Unity grids; reject coarse draft tiles.
+            if(resolution<WorldCoordinates.TileSize || resolution%WorldCoordinates.TileSize!=0 || d.heightmapResolution!=resolution+1) return false;
+            int cellsPerMetre=resolution/WorldCoordinates.TileSize;
+            var local=WorldCoordinates.ChunkInTile(key);
+            w=h=WorldCoordinates.DensitySize*cellsPerMetre;
+            hx=local.x*w; hz=local.y*h;
+            return hx>=0 && hz>=0 && hx+w<=resolution && hz+h<=resolution;
         }
         bool TileReady(SavedPatch item) {
-            foreach(var t in Terrain.activeTerrains) {
-                if(!t || !t.terrainData || !t.drawHeightmap) continue;
-                var a=t.GetPosition(); var d=t.terrainData;
-                if(item.x>=a.x && item.z>=a.z && item.x+16<=a.x+d.size.x && item.z+16<=a.z+d.size.z) return true;
-            } return false;
+            foreach(var t in Terrain.activeTerrains)
+                if(TryHoleBounds(t,item.x,item.z,out _,out _,out _,out _)) return true;
+            return false;
         }
         void LoadOne() {
             if(loadFailed || pending.Count==0 || Time.unscaledTime<nextLoad) return;
             nextLoad=Time.unscaledTime+0.15f;
             SavedPatch item=null;
-            foreach(var entry in pending) if(TileReady(entry.Value)) { item=entry.Value; break; }
+            foreach(var entry in pending) if(TileReady(entry.Value) && (!restoreRetry.TryGetValue(entry.Key,out float retry) || Time.unscaledTime>=retry)) { item=entry.Value; break; }
             if(item==null) return;
+            RestoreSavedPatch(item);
+        }
+        bool RestoreSavedPatch(SavedPatch item) {
+            var address=new Vector2Int(item.x,item.z);
+            if(loadFailed || !TileReady(item)) return false;
+            if(restoreRetry.TryGetValue(address,out float retry) && Time.unscaledTime<retry) return false;
             var go=new GameObject("Hybrid Patch State"); go.transform.SetParent(transform,false);
             var w=go.AddComponent<HybridDensityPatchProbe>(); w.worker=true; w.owner=this;
             w.CreatePatch(false,new Vector3(item.x+8,item.baseY,item.z+8),item);
-            if(!w.patch) { Destroy(go); nextLoad=Time.unscaledTime+2f; return; }
-            patches.Add(w); pending.Remove(new Vector2Int(item.x,item.z));
+            if(!w.patch) { Destroy(go); restoreRetry[address]=Time.unscaledTime+2f; return false; }
+            patches.Add(w); pending.Remove(address); restoreRetry.Remove(address);
             // Refresh adjacent meshes after their shared boundary becomes internal.
             foreach(var n in patches) {
                 var o=WorldCoordinates.DensityOrigin(n.activeKey);
@@ -136,6 +211,7 @@ namespace Unlimited.HybridWorld
                 catch(Exception e) { Destroy(root); foreach(var m in output) if(m) Destroy(m); Debug.LogError("[HybridLoad] Boundary refresh failed: "+e); }
             }
             Physics.SyncTransforms(); Debug.Log($"[HybridLoad] Restored patch {item.x}, {item.z}; pending {pending.Count}");
+            return true;
         }
         void PollSave() {
             if(saveTask==null || !saveTask.IsCompleted) return;
@@ -150,6 +226,7 @@ namespace Unlimited.HybridWorld
             dirtyPatches.Remove(w);
         }
         void SaveWorld(bool wait=false) {
+            using var timing = Unlimited.DigTiming.Measure("saveMain");
             if(loadFailed || string.IsNullOrEmpty(savePath)) return;
             try {
                 if(wait && saveTask!=null) { try { saveTask.GetAwaiter().GetResult(); } catch { saveDirty=true; } saveTask=null; }
@@ -166,7 +243,7 @@ namespace Unlimited.HybridWorld
                     // JsonUtility supports background serialization of detached plain data.
                     string temp=path+".tmp";
                     File.WriteAllText(temp,JsonUtility.ToJson(snapshot));
-                    if(File.Exists(path)) File.Replace(temp,path,null); else File.Move(temp,path);
+                    if(File.Exists(path)) File.Replace(temp,path,path+".bak"); else File.Move(temp,path);
                 });
                 if(wait) { saveTask.GetAwaiter().GetResult(); PollSave(); }
             } catch(Exception e) { saveDirty=true; Debug.LogError("[HybridSave] Save failed: "+e); }
@@ -181,6 +258,21 @@ namespace Unlimited.HybridWorld
         bool worker;
         HybridDensityPatchProbe owner;
         readonly List<Vector3> strikes = new List<Vector3>();
+        readonly Dictionary<Vector2Int,List<int>> strikeIndex = new Dictionary<Vector2Int,List<int>>();
+        int indexedStrikes;
+        void IndexStrikes() {
+            if (indexedStrikes > strikes.Count) { strikeIndex.Clear(); indexedStrikes=0; }
+            for (; indexedStrikes < strikes.Count; indexedStrikes++) {
+                var p=strikes[indexedStrikes]; float reach=12+sizeStrikes[indexedStrikes].x;
+                int x0=Mathf.CeilToInt((p.x-reach-8)/16), x1=Mathf.FloorToInt((p.x+reach-8)/16);
+                int z0=Mathf.CeilToInt((p.z-reach-8)/16), z1=Mathf.FloorToInt((p.z+reach-8)/16);
+                for(int x=x0;x<=x1;x++) for(int z=z0;z<=z1;z++) {
+                    var key=new Vector2Int(x,z);
+                    if(!strikeIndex.TryGetValue(key,out var list)) strikeIndex[key]=list=new List<int>();
+                    list.Add(indexedStrikes);
+                }
+            }
+        }
         DensityBrushShape brushShape = DensityBrushShape.Sphere;
         readonly List<DensityBrushShape> shapeStrikes = new List<DensityBrushShape>();
         readonly List<bool> buildStrikes = new List<bool>();
@@ -202,6 +294,25 @@ namespace Unlimited.HybridWorld
         int hx, hz, holeResolution;
         readonly List<Mesh> meshes = new List<Mesh>();
         GameObject patch;
+        // Only sections with actual replacement geometry may own cave volume.
+        GameObject cachedReplacementRoot;
+        readonly List<Bounds> cachedReplacementBounds = new List<Bounds>();
+        public void CollectCaveReplacementBounds(List<Bounds> result) {
+            if (!worker || !patch || !patch.activeInHierarchy || activeField == null) return;
+            if (cachedReplacementRoot == patch) { result.AddRange(cachedReplacementBounds); return; }
+            cachedReplacementBounds.Clear();
+            var o = WorldCoordinates.DensityOrigin(activeKey);
+            foreach (Transform child in patch.transform) {
+                const string prefix = "Density section ";
+                if (!child.name.StartsWith(prefix) || !int.TryParse(child.name.Substring(prefix.Length), out int y)) continue;
+                var collider = child.GetComponent<MeshCollider>();
+                if (!collider || !collider.enabled || !collider.sharedMesh || collider.sharedMesh.vertexCount == 0) continue;
+                var bounds = new Bounds(new Vector3((float)o.x+8, activeBaseY+y+8, (float)o.z+8), Vector3.one*16);
+                cachedReplacementBounds.Add(bounds);
+            }
+            cachedReplacementRoot = patch;
+            result.AddRange(cachedReplacementBounds);
+        }
         DensitySurfaceField activeField;
         DensityWorldConfig activeConfig;
         WorldChunkKey activeKey;
@@ -275,7 +386,7 @@ namespace Unlimited.HybridWorld
             for(int i=0;i<count;i++) {
                 var hit=hits[i]; if(hit.distance>=nearest || !hit.collider) continue;
                 var candidate=hit.collider.GetComponentInParent<Unlimited.Vegetation.TreeDamagePreview>();
-                bool valid=candidate!=null || hit.collider is TerrainCollider;
+                bool valid=candidate!=null || hit.collider is TerrainCollider || hit.collider.GetComponentInParent<Unlimited.Caves.CaveReplacementClip>() != null;
                 if(!valid) foreach(var w in patches) if(w.patch && hit.collider.transform.IsChildOf(w.patch.transform)) { valid=true; break; }
                 if(!valid) continue;
                 nearest=hit.distance; point=hit.point; tree=candidate;
@@ -289,7 +400,7 @@ namespace Unlimited.HybridWorld
         }
         void ClearPatches() {
             foreach(var w in patches) if(w) { w.Restore(); Destroy(w.gameObject); }
-            patches.Clear(); strikes.Clear(); buildStrikes.Clear(); shapeStrikes.Clear(); sizeStrikes.Clear(); safetyFrames=0;
+            patches.Clear(); strikes.Clear(); strikeIndex.Clear(); indexedStrikes=0; buildStrikes.Clear(); shapeStrikes.Clear(); sizeStrikes.Clear(); safetyFrames=0;
         }
         void CreatePatch(bool preview, Vector3? targetPoint, SavedPatch snapshot=null)
         {
@@ -306,20 +417,14 @@ namespace Unlimited.HybridWorld
                 var o = WorldCoordinates.DensityOrigin(key);
                 Terrain best = null;
                 foreach (var t in Terrain.activeTerrains) {
-                    if (!t || !t.terrainData || !t.drawHeightmap) continue;
-                    var a=t.GetPosition(); var d=t.terrainData;
-                    if (o.x<a.x || o.z<a.z || o.x+16>a.x+d.size.x || o.z+16>a.z+d.size.z) continue;
-                    if (!best || d.heightmapResolution>best.terrainData.heightmapResolution) best=t;
+                    if (!TryHoleBounds(t,o.x,o.z,out _,out _,out _,out _)) continue;
+                    if (!best || t.terrainData.heightmapResolution>best.terrainData.heightmapResolution) best=t;
                 }
-                if (!best) throw new Exception("No loaded tile contains the patch");
+                if (!best) throw new Exception("No loaded tile with compatible 16 m hole grid contains the patch");
                 terrain=best; data=best.terrainData; holeResolution=data.holesResolution;
                 var pos=best.GetPosition();
-                float sx=holeResolution/data.size.x, sz=holeResolution/data.size.z;
-                hx=Mathf.RoundToInt((float)(o.x-pos.x)*sx); hz=Mathf.RoundToInt((float)(o.z-pos.z)*sz);
-                int w=Mathf.RoundToInt(16*sx), h=Mathf.RoundToInt(16*sz);
-                if (Math.Abs(hx-(o.x-pos.x)*sx)>0.001 || Math.Abs(hz-(o.z-pos.z)*sz)>0.001 || Math.Abs(w-16*sx)>0.001 || Math.Abs(h-16*sz)>0.001) throw new Exception("Terrain hole grid does not align with 16 m patch");
+                if(!TryHoleBounds(best,o.x,o.z,out hx,out hz,out int w,out int h)) throw new Exception("Terrain hole grid changed before patch creation");
                 Debug.Log($"[HybridTerrainHole] TILE: resolution={data.heightmapResolution}, holes={holeResolution}, patch={w} x {h}");
-                if (w<=0 || h<=0 || hx<0 || hz<0 || hx+w>holeResolution || hz+h>holeResolution) throw new Exception("Invalid hole bounds");
                 var saved=data.GetHoles(hx,hz,w,h);
                 foreach(bool solid in saved) if(!solid) throw new Exception("Existing hole in test area");
                 if (!TryBuild(key, null, snapshot)) throw new Exception("Missing heights");
@@ -369,6 +474,7 @@ namespace Unlimited.HybridWorld
             return null;
         }
         void DigAcross(Vector3 p, bool build) {
+            using var timing = Unlimited.DigTiming.Strike(p, build, patches.Count, strikes.Count);
             var added=new List<HybridDensityPatchProbe>();
             var affected=new List<HybridDensityPatchProbe>();
             var backups=new List<List<SurfacePoint>[]>();
@@ -377,6 +483,8 @@ namespace Unlimited.HybridWorld
             var oldBases=new List<int>(); var oldTops=new List<int>();
             var roots=new List<GameObject>();
             var outputs=new List<List<Mesh>>();
+            var partials=new List<bool>();
+            var dirtyMin=new List<float>(); var dirtyMax=new List<float>();
             var debris = new List<Vector3>();
             Material debrisMaterial = null;
             try {
@@ -384,27 +492,56 @@ namespace Unlimited.HybridWorld
                 float reach=size.x+1f;
                 int x0=Mathf.FloorToInt((p.x-reach)/16), x1=Mathf.FloorToInt((p.x+reach)/16);
                 int z0=Mathf.FloorToInt((p.z-reach)/16), z1=Mathf.FloorToInt((p.z+reach)/16);
+                // Restore every saved column touched by the brush before starting the edit transaction.
+                for(int x=x0;x<=x1;x++) for(int z=z0;z<=z1;z++) {
+                    var address=new Vector2Int(x*16,z*16);
+                    if(!pending.TryGetValue(address,out var snapshot)) continue;
+                    if(RestoreSavedPatch(snapshot)) continue;
+                    if(Time.unscaledTime>=nextRestoreDiagnostic) {
+                        nextRestoreDiagnostic=Time.unscaledTime+5f;
+                        var details=new System.Text.StringBuilder();
+                        foreach(var t in Terrain.activeTerrains) {
+                            if(!t || !t.terrainData) continue;
+                            var a=t.GetPosition(); var d=t.terrainData;
+                            if(address.x<a.x-0.01f || address.y<a.z-0.01f || address.x>=a.x+d.size.x || address.y>=a.z+d.size.z) continue;
+                            details.Append($" tile={t.name} origin={a} size={d.size} heights={d.heightmapResolution} holes={d.holesResolution} draw={t.drawHeightmap} compatible={TryHoleBounds(t,address.x,address.y,out _,out _,out _,out _)};");
+                        }
+                        Debug.LogError($"[HybridRestore] Brush waiting at {address}; ready={TileReady(snapshot)}; candidates:{details}");
+                    }
+                    return;
+                }
                 for(int x=x0;x<=x1;x++) for(int z=z0;z<=z1;z++) {
                     var o=new double3(x*16,0,z*16);
                     if(FindPatch(o)) continue;
-                    if(pending.ContainsKey(new Vector2Int(x*16,z*16))) { nextLoad=0; throw new Exception("Saved patch awaiting restoration; retry shortly"); }
                     var go=new GameObject("Hybrid Patch State"); go.transform.SetParent(transform,false);
                     var w=go.AddComponent<HybridDensityPatchProbe>(); w.worker=true; w.owner=this;
-                    w.CreatePatch(false,new Vector3(x*16+8,p.y,z*16+8));
+                    using (Unlimited.DigTiming.Measure("createPatch")) w.CreatePatch(false,new Vector3(x*16+8,p.y,z*16+8));
                     if(!w.patch) { Destroy(go); throw new Exception("Neighbour patch unavailable"); }
                     patches.Add(w); added.Add(w);
-                    for(int i=0;i<strikes.Count;i++) w.ApplyStrike(strikes[i],buildStrikes[i],shapeStrikes[i],sizeStrikes[i]);
+                    IndexStrikes();
+                    if(strikeIndex.TryGetValue(new Vector2Int(x,z),out var history))
+                        foreach(int i in history) w.ApplyStrike(strikes[i],buildStrikes[i],shapeStrikes[i],sizeStrikes[i]);
                 }
                 foreach(var w in patches) {
                     var c=w.patch.transform.position;
                     // Rebuild neighbours too, since their boundary policy may change.
                     if(Mathf.Abs(c.x-p.x)>reach+28 || Mathf.Abs(c.z-p.z)>reach+28) continue;
+                    // New patch boundaries can change the terrain stitching policy at every height.
+                    bool boundaryChanged=false;
+                    foreach(var a in added) {
+                        var ac=a.patch.transform.position;
+                        if(Mathf.Abs(ac.x-c.x)+Mathf.Abs(ac.z-c.z)<=16.01f) { boundaryChanged=true; break; }
+                    }
+                    if(!boundaryChanged && (Mathf.Abs(p.x-c.x)>12+size.x || Mathf.Abs(p.z-c.z)>12+size.x)) continue;
+                    var backupTimer = Unlimited.DigTiming.Measure("backup");
                     var cache=w.activeField.surfaceCache;
                     var backup=new List<SurfacePoint>[cache.Length];
                     for(int i=0;i<cache.Length;i++) if(cache[i]!=null) backup[i]=new List<SurfacePoint>(cache[i]);
                     affected.Add(w); backups.Add(backup);
                     oldMasks.Add(w.activeField.CopySharpCells()); oldFields.Add(w.activeField); oldBases.Add(w.activeBaseY); oldTops.Add(w.activeTopY);
-                    w.ApplyStrike(p,build,brushShape,size);
+                    backupTimer.Dispose();
+                    Unlimited.DigTiming.Count("affected",1);
+                    using (Unlimited.DigTiming.Measure("brush")) w.ApplyStrike(p,build,brushShape,size);
                     if (!build && debrisEnabled) {
                         debrisMaterial = w.material;
                         CollectRemoved(w, backup, oldBases[oldBases.Count-1], p, size.x, debris);
@@ -412,21 +549,43 @@ namespace Unlimited.HybridWorld
                     var root=new GameObject("Hybrid Density Patch"); root.SetActive(false);
                     root.transform.SetParent(w.transform,false); root.transform.position=new Vector3(c.x,w.activeBaseY,c.z);
                     roots.Add(root); var output=new List<Mesh>(); outputs.Add(output);
-                    w.BuildGeometry(w.activeField,w.activeKey,w.activeBaseY,w.activeTopY,root,output);
+                    // Range changes may shift local coordinates or import new cave density: retain full rebuild.
+                    bool partial=!boundaryChanged && w.activeBaseY==oldBases[oldBases.Count-1] && w.activeTopY==oldTops[oldTops.Count-1];
+                    float margin=size.x*(brushShape==DensityBrushShape.Hemisphere?1.5f:1f)+4f;
+                    float lo=p.y-margin-w.activeBaseY, hi=p.y+margin-w.activeBaseY;
+                    partials.Add(partial); dirtyMin.Add(lo); dirtyMax.Add(hi);
+                    using (Unlimited.DigTiming.Measure("geometry")) w.BuildGeometry(w.activeField,w.activeKey,w.activeBaseY,w.activeTopY,root,output,partial?lo:float.NegativeInfinity,partial?hi:float.PositiveInfinity,partial);
                 }
                 for(int i=0;i<affected.Count;i++) {
                     var w=affected[i]; var old=w.patch; old.SetActive(false);
-                    w.patch=roots[i]; w.patch.SetActive(true); Destroy(old);
-                    foreach(var m in w.meshes) if(m) Destroy(m);
-                    w.meshes.Clear(); w.meshes.AddRange(outputs[i]);
+                    // Keep untouched section objects and their already cooked colliders.
+                    var retained=new HashSet<Mesh>();
+                    if(partials[i]) {
+                        var keep=new List<Transform>();
+                        foreach(Transform child in old.transform) {
+                            const string prefix="Density section ";
+                            if(child.name.StartsWith(prefix) && int.TryParse(child.name.Substring(prefix.Length),out int y) && !SectionIntersects(y,dirtyMin[i],dirtyMax[i])) keep.Add(child);
+                        }
+                        foreach(var child in keep) {
+                            child.SetParent(roots[i].transform,false);
+                            foreach(var filter in child.GetComponentsInChildren<MeshFilter>(true)) if(filter.sharedMesh) retained.Add(filter.sharedMesh);
+                        }
+                    }
+                    w.patch=roots[i]; w.cachedReplacementRoot=null; w.patch.SetActive(true); Destroy(old);
+                    foreach(var m in w.meshes) if(m && !retained.Contains(m)) Destroy(m);
+                    w.meshes.Clear(); w.meshes.AddRange(retained); w.meshes.AddRange(outputs[i]);
                 }
                 foreach(var w in affected) dirtyPatches.Add(w);
                 saveDirty=true;
-                strikes.Add(p); buildStrikes.Add(build); shapeStrikes.Add(brushShape); sizeStrikes.Add(size); Physics.SyncTransforms();
+                strikes.Add(p); buildStrikes.Add(build); shapeStrikes.Add(brushShape); sizeStrikes.Add(size); using (Unlimited.DigTiming.Measure("physicsSync")) Physics.SyncTransforms();
                 if(build) { lastBuildBrush=p; lastBuildExtent=size.x; safetyFrames=3; LiftPlayerAboveBuild(p); }
                 if (!build && debrisEnabled && debris.Count > 0) {
                     try { TriangularDigDebris.Emit(debris, p, debrisMaterial, debrisPerHit, debrisPickupDelay, debrisPickupSpeed, FindPlayerCamera()); }
                     catch(Exception effectError) { Debug.LogWarning("[DigDebris] " + effectError.Message); }
+                }
+                if (!build) {
+                    var caveWorld = FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>();
+                    if (caveWorld) caveWorld.NotifyDig(p);
                 }
                 Debug.Log($"[HybridDig] PASS: {(build ? "build" : "dig")} strike {strikes.Count}, active patches {patches.Count}");
             } catch(Exception e) {
@@ -528,7 +687,9 @@ namespace Unlimited.HybridWorld
                 next.surfaceCache[i]=copy;
             }
             next.RestoreSharpCells(old.CopySharpCells(),shift);
+            int previousBottom=activeBaseY;
             activeField=next; activeBaseY=bottom; activeTopY=top;
+            if(bottom<previousBottom) ImportCaveDensity(next,activeKey,bottom,bottom,previousBottom-1);
             Debug.Log($"[HybridDensity] Vertical range expanded: {bottom} .. {top} m");
         }
         void ApplyStrike(Vector3 p, bool build, DensityBrushShape shape, Vector2 size) {
@@ -760,14 +921,23 @@ namespace Unlimited.HybridWorld
             var input=source.vertices; var indices=source.triangles;
             var pos=terrain.GetPosition();
             float dx=data.size.x/holeResolution, dz=data.size.z/holeResolution;
-            int w=Mathf.RoundToInt(16/dx), h=Mathf.RoundToInt(16/dz);
+            int w=WorldCoordinates.DensitySize*(holeResolution/WorldCoordinates.TileSize), h=w;
             // Use the same heightmap lattice as the actual Terrain hole, in mesh-local space.
-            float minX=(float)((double)pos.x+hx*(double)data.size.x/holeResolution-(float)(origin.x+8));
-            float maxX=(float)((double)pos.x+(hx+w)*(double)data.size.x/holeResolution-(float)(origin.x+8));
-            float minZ=(float)((double)pos.z+hz*(double)data.size.z/holeResolution-(float)(origin.z+8));
-            float maxZ=(float)((double)pos.z+(hz+h)*(double)data.size.z/holeResolution-(float)(origin.z+8));
+            float minX=-WorldCoordinates.DensitySize*0.5f;
+            float maxX=WorldCoordinates.DensitySize*0.5f;
+            float minZ=minX;
+            float maxZ=maxX;
             bool On(float x,float b) => Mathf.Abs(x-b)<0.00001f;
+            // Terrain stitching belongs exclusively to the exposed heightfield surface.
+            // Cave floors and ceilings must retain their original vertical coordinates.
+            bool NearTerrainSurface(Vector3 q) {
+                float u=Mathf.Clamp01((float)((origin.x+8+q.x-pos.x)/data.size.x));
+                float v=Mathf.Clamp01((float)((origin.z+8+q.z-pos.z)/data.size.z));
+                float ground=data.GetInterpolatedHeight(u,v)+pos.y-baseY;
+                return Mathf.Abs(q.y-ground)<=1.5f;
+            }
             Vector3 Ground(Vector3 q) {
+                if(!NearTerrainSurface(q)) return q;
                 bool vertical=On(q.x,minX)||On(q.x,maxX);
                 bool horizontal=On(q.z,minZ)||On(q.z,maxZ);
                 if(!vertical&&!horizontal)return q;
@@ -803,13 +973,16 @@ namespace Unlimited.HybridWorld
                 poly=Clip(poly,0,minX,true);poly=Clip(poly,0,maxX,false);poly=Clip(poly,2,minZ,true);poly=Clip(poly,2,maxZ,false);
                 if(poly.Count<3)continue;
                 var ring=new List<Vector3>(); bool boundary=false;
+                bool surfaceTriangle=true;
+                foreach(var q in poly) if(!NearTerrainSurface(q)) { surfaceTriangle=false; break; }
                 for(int j=0;j<poly.Count;j++) {
                     var a=poly[j];var b=poly[(j+1)%poly.Count];
-                    var snapped=Ground(a);ring.Add(snapped);
+                    var snapped=surfaceTriangle?Ground(a):a;ring.Add(snapped);
                     boundary|=On(a.x,minX)||On(a.x,maxX)||On(a.z,minZ)||On(a.z,maxZ);
                     bool vertical=(On(a.x,minX)&&On(b.x,minX))||(On(a.x,maxX)&&On(b.x,maxX));
                     bool horizontal=(On(a.z,minZ)&&On(b.z,minZ))||(On(a.z,maxZ)&&On(b.z,maxZ));
                     if(!vertical&&!horizontal)continue;
+                    if(!surfaceTriangle || !NearTerrainSurface(a)||!NearTerrainSurface(b))continue;
                     if(owner && ((vertical && owner.FindPatch(origin+new double3(a.x<0?-16:16,0,0))) || (horizontal && owner.FindPatch(origin+new double3(0,0,a.z<0?-16:16))))) continue;
                     int axis=vertical?2:0;float step=vertical?dz:dx;int count=vertical?h:w;
                     float delta=b[axis]-a[axis];if(Mathf.Abs(delta)<1e-7f)continue;
@@ -828,6 +1001,7 @@ namespace Unlimited.HybridWorld
                     else if(On(a.z,maxZ)&&On(b.z,maxZ)) outward=Vector3.forward;
                     if(outward==Vector3.zero || (owner && owner.FindPatch(origin+new double3(outward.x*16,0,outward.z*16)))) continue;
                     if((a-b).sqrMagnitude<1e-10f) continue;
+                    if(!surfaceTriangle || !NearTerrainSurface(a)||!NearTerrainSurface(b)) continue;
                     // Render-only terrain-following transition, with terrain shading normals.
                     // No vertical faces; the collision mesh remains unchanged.
                     Vector2 TerrainUV(Vector3 v) => new Vector2(
@@ -906,10 +1080,12 @@ namespace Unlimited.HybridWorld
                     new SurfacePoint{y=heights[x,z]-baseY,kind=SurfaceKind.Top,realX=wx,realZ=wz}};
             }
             if(snapshot!=null) {
-                if(snapshot.columns.Count!=field.surfaceCache.Length) throw new Exception("Snapshot column count mismatch");
-                for(int i=0;i<field.surfaceCache.Length;i++) { var col=snapshot.columns[i]; field.surfaceCache[i]=col.present?new List<SurfacePoint>(col.points ?? throw new Exception("Missing saved points")):null; }
+                var decoded=DecodeColumns(snapshot);
+                if(decoded.Length!=field.surfaceCache.Length) throw new Exception("Snapshot column count mismatch");
+                for(int i=0;i<decoded.Length;i++) field.surfaceCache[i]=decoded[i];
                 field.RestoreSharpCells(snapshot.sharpCells ?? Array.Empty<Vector3Int>(),0);
             }
+            if(snapshot==null) ImportCaveDensity(field,key,baseY,baseY,topY);
             activeField=field; activeConfig=config; activeKey=key; activeBaseY=baseY; activeTopY=topY;
             if(digPoint.HasValue) {
                 var p=digPoint.Value-new Vector3((float)origin.x+8,baseY,(float)origin.z+8);
@@ -931,7 +1107,42 @@ namespace Unlimited.HybridWorld
             Debug.Log("[HybridMaterial] Density uses "+material.shader.name);
             return BuildGeometry(field,key,baseY,topY,patch,meshes);
         }
-        bool BuildGeometry(DensitySurfaceField field, WorldChunkKey key, int baseY, int topY, GameObject root, List<Mesh> output)
+        // Experimental: only seed virgin density, never overwrite saved/player-edited columns.
+        void ImportCaveDensity(DensitySurfaceField field, WorldChunkKey key, int baseY, int fromY, int toY)
+        {
+            var world=FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>();
+            if(!world || !world.experimentalImportCaveDensity || toY<=fromY) return;
+            var origin=WorldCoordinates.DensityOrigin(key);
+            int runs=0;
+            for(int x=0;x<24;x++) for(int z=0;z<24;z++) {
+                var column=field.surfaceCache[field.IDX(x,z)];
+                if(column==null || column.Count<2) continue;
+                float wx=field.GridToWorldX(x), wz=field.GridToWorldZ(z);
+                float previous=0, start=0; bool valid=false, open=false;
+                for(int y=fromY;y<=toY;y++) {
+                    var status=world.SampleWorldDensity(new Vector3((float)origin.x+8+wx,y,(float)origin.z+8+wz),out float d);
+                    if(status==Unlimited.Caves.UndergroundCaveWorld.DensityStatus.Outside) d=1;
+                    else if(status!=Unlimited.Caves.UndergroundCaveWorld.DensityStatus.Known) { valid=false; open=false; continue; }
+                    if(valid && previous>=0 && d<0) { start=y-1+Mathf.Clamp01(previous/(previous-d)); open=true; }
+                    if(valid && previous<0 && d>=0 && open) {
+                        float end=y-1+Mathf.Clamp01(previous/(previous-d));
+                        // Only subtract a fully bounded void from a virgin solid interval.
+                        for(int i=0;i+1<column.Count;i++) {
+                            var a=column[i]; var b=column[i+1];
+                            if(a.kind!=SurfaceKind.Ceiling || b.kind!=SurfaceKind.Top || start-baseY<=a.y || end-baseY>=b.y) continue;
+                            column.Insert(i+1,new SurfacePoint{y=start-baseY,kind=SurfaceKind.Top,realX=wx,realZ=wz});
+                            column.Insert(i+2,new SurfacePoint{y=end-baseY,kind=SurfaceKind.Ceiling,realX=wx,realZ=wz});
+                            runs++; break;
+                        }
+                        open=false;
+                    }
+                    previous=d; valid=true;
+                }
+            }
+            if(runs>0) Debug.Log($"[CaveDensity] live import origin={origin}; range={fromY}..{toY}; voidRuns={runs}");
+        }
+        static bool SectionIntersects(int y,float lo,float hi) => y<=hi && y+16>=lo;
+        bool BuildGeometry(DensitySurfaceField field, WorldChunkKey key, int baseY, int topY, GameObject root, List<Mesh> output, float dirtyLo=float.NegativeInfinity, float dirtyHi=float.PositiveInfinity, bool partial=false)
         {
             using var profile = Unlimited.RuntimePerformance.MeasureDensity();
             const int pad=4;
@@ -941,10 +1152,12 @@ namespace Unlimited.HybridWorld
             {
                 for(int y=16;y<topY-baseY;y+=16)
                 {
+                    if(!SectionIntersects(y,dirtyLo,dirtyHi)) continue;
                     Debug.Log($"[HybridDensityPatch] MESH: section y={y}");
-                    Mesh mesh=pipeline.BuildChunkMesh(pad-2,y,pad-2,pad+18,y+16,pad+18);
+                    Unlimited.DigTiming.Count("sections",1);
+                    Mesh mesh; using (Unlimited.DigTiming.Measure("mesh")) mesh=pipeline.BuildChunkMesh(pad-2,y,pad-2,pad+18,y+16,pad+18);
                     if(!mesh) continue;
-                    var clipped=ClipAndStitch(mesh,origin,baseY,out var seam);
+                    Mesh clipped, seam; using (Unlimited.DigTiming.Measure("stitch")) clipped=ClipAndStitch(mesh,origin,baseY,out seam);
                     Destroy(mesh);
                     mesh=clipped;
                     if(!mesh) continue;
@@ -956,7 +1169,7 @@ namespace Unlimited.HybridWorld
                         child.transform.SetParent(root.transform,false);
                         child.AddComponent<MeshFilter>().sharedMesh=mesh;
                         child.AddComponent<MeshRenderer>().sharedMaterial=material;
-                        child.AddComponent<MeshCollider>().sharedMesh=mesh;
+                        using (Unlimited.DigTiming.Measure("colliderAssign")) child.AddComponent<MeshCollider>().sharedMesh=mesh;
                         if(seam) {
                             output.Add(seam);
                             var closure=new GameObject("Visual seam closure");
@@ -967,7 +1180,7 @@ namespace Unlimited.HybridWorld
                     }
                 }
             }
-            if(vertices==0||triangles==0) throw new Exception("No surface geometry generated");
+            if(!partial && (vertices==0||triangles==0)) throw new Exception("No surface geometry generated");
             Debug.Log($"[HybridDensityPatch] PASS: 16 x 16 footprint, {sections} surface sections, {vertices} vertices, {triangles} triangles; preview mesh prepared");
             return true;
         }

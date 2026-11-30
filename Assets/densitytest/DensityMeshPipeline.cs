@@ -14,6 +14,45 @@ namespace Unlimited.DensityTest
         private readonly DensitySurfaceField field;
 
         private DensityNativeData nativeData;
+        private readonly Dictionary<Vector3Int, float[]> cubicSamples = new Dictionary<Vector3Int, float[]>();
+        private const int CubeSize = 16;
+        private const int MaxCachedCubes = 128;
+
+        private static int FloorCube(int n) => n >= 0 ? n / CubeSize : (n + 1) / CubeSize - 1;
+
+        private float[] GetCube(Vector3Int key)
+        {
+            if (cubicSamples.TryGetValue(key, out var values)) return values;
+            if (cubicSamples.Count >= MaxCachedCubes) cubicSamples.Clear();
+            using (var samples = new NativeArray<float>(CubeSize * CubeSize * CubeSize, Allocator.TempJob))
+            {
+                var job = new DensitySamplingJob { Columns = nativeData.Columns, Points = nativeData.Points,
+                    Densities = samples, WorldWidth = field.W, WorldDepth = field.D, WorldHeight = field.H,
+                    GridOrigin = new int3(key.x, key.y, key.z) * CubeSize, GridSize = new int3(CubeSize) };
+                job.Schedule(samples.Length, 64).Complete();
+                values = samples.ToArray();
+            }
+            cubicSamples.Add(key, values);
+            return values;
+        }
+
+        private void FillFromCubes(int3 origin, int3 size, NativeArray<float> target)
+        {
+            int3 end = origin + size;
+            for (int cx = FloorCube(origin.x); cx <= FloorCube(end.x - 1); cx++)
+            for (int cy = FloorCube(origin.y); cy <= FloorCube(end.y - 1); cy++)
+            for (int cz = FloorCube(origin.z); cz <= FloorCube(end.z - 1); cz++)
+            {
+                var values = GetCube(new Vector3Int(cx, cy, cz));
+                int3 b = new int3(cx, cy, cz) * CubeSize;
+                int3 lo = math.max(origin, b), hi = math.min(end, b + CubeSize);
+                for (int x = lo.x; x < hi.x; x++)
+                for (int y = lo.y; y < hi.y; y++)
+                for (int z = lo.z; z < hi.z; z++)
+                    target[((x-origin.x)*size.y+y-origin.y)*size.z+z-origin.z] =
+                        values[((x-b.x)*CubeSize+y-b.y)*CubeSize+z-b.z];
+            }
+        }
 
         public int TotalSections { get; private set; }
         public int DualSections { get; private set; }
@@ -146,25 +185,7 @@ namespace Unlimited.DensityTest
 
                 // JOB 1: Calculate density.
 
-                var samplingJob = new DensitySamplingJob
-                {
-                    Columns = nativeData.Columns,
-                    Points = nativeData.Points,
-
-                    Densities = densities,
-
-                    WorldWidth = field.W,
-                    WorldDepth = field.D,
-                    WorldHeight = field.H,
-
-                    GridOrigin = densityOrigin,
-                    GridSize = densitySize
-                };
-
-                lastHandle = samplingJob.Schedule(
-                    densityCount,
-                    64
-                );
+                FillFromCubes(densityOrigin, densitySize, densities);
 
                 // JOB 2: Surface Nets for all cells; replace only marked sharp cells.
                 bool hasSharp = false;
@@ -368,7 +389,7 @@ namespace Unlimited.DensityTest
             mesh.SetTriangles(triangles, 0);
             mesh.SetUVs(0, uvs);
 
-            mesh.RecalculateNormals();
+            using (Unlimited.DigTiming.Measure("normals")) mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
             TotalVertices += vertices.Count;
@@ -422,6 +443,7 @@ namespace Unlimited.DensityTest
 
         public void RefreshNativeData(List<DensityTouchedColumn> touched = null)
         {
+            cubicSamples.Clear();
             if (touched != null) { nativeData.RefreshColumns(field, touched); return; }
             var replacement = new DensityNativeData(
                 field,
@@ -480,6 +502,7 @@ namespace Unlimited.DensityTest
 
         public void Dispose()
         {
+            cubicSamples.Clear();
             nativeData?.Dispose();
             nativeData = null;
         }

@@ -24,8 +24,88 @@ public class PlayerController : MonoBehaviour
     public float doubleSpaceInterval = 0.3f;
     [Min(0.1f)] public float flySpeed = 12f;
     [Min(0.1f)] public float fastFlySpeed = 30f;
+    public bool noclipWhileFlying = true;
     private bool flying;
     private float lastSpaceTime = -100f;
+
+    [Header("Position persistence")]
+    public bool savePlayerPosition = true;
+    [Min(1f)] public float positionSaveInterval = 5f;
+    private string positionKey;
+    private float nextPositionSave, restoreStarted;
+    private bool restoringPosition, positionInitialized;
+    [System.Serializable]
+    private class PositionSnapshot
+    {
+        public Vector3 position;
+        public float yaw, pitch;
+        public bool flying;
+    }
+
+    private void RestorePosition()
+    {
+        var scene = gameObject.scene;
+        positionKey = "Unlimited.PlayerPosition.v1." + (string.IsNullOrEmpty(scene.path) ? scene.name : scene.path);
+        positionInitialized = true;
+        if (!savePlayerPosition || !PlayerPrefs.HasKey(positionKey)) return;
+        try
+        {
+            var state = JsonUtility.FromJson<PositionSnapshot>(PlayerPrefs.GetString(positionKey));
+            if (state == null || !Finite(state.position.x) || !Finite(state.position.y) || !Finite(state.position.z) || !Finite(state.yaw) || !Finite(state.pitch)) return;
+            controller.enabled = false;
+            transform.SetPositionAndRotation(state.position, Quaternion.Euler(0f, state.yaw, 0f));
+            cameraRotationX = Mathf.Clamp(state.pitch, -85f, 85f);
+            playerCamera.transform.localRotation = Quaternion.Euler(cameraRotationX, 0f, 0f);
+            flying = state.flying && enableCreativeFlight;
+            verticalVelocity = 0f;
+            restoringPosition = true;
+            restoreStarted = Time.unscaledTime;
+        }
+        catch (System.Exception e) { Debug.LogWarning("[PlayerPosition] Restore failed: " + e.Message); controller.enabled = true; }
+    }
+
+    private static bool Finite(float x) => !float.IsNaN(x) && !float.IsInfinity(x);
+
+    private bool WaitForRestoredWorld()
+    {
+        if (!restoringPosition) return false;
+        if (Time.unscaledTime - restoreStarted < 1f) return true;
+        Physics.SyncTransforms();
+        // The controller is disabled, so the ray cannot hit the player itself.
+        bool floorReady = Physics.Raycast(transform.position + Vector3.up * 0.25f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore);
+        if (!floorReady && !flying && Time.unscaledTime - restoreStarted < 20f) return true;
+        if (!floorReady && !flying)
+        {
+            // Never drop the player into unloaded underground geometry.
+            if (!enableCreativeFlight) return true;
+            flying = true;
+        }
+        controller.enabled = !(flying && noclipWhileFlying);
+        restoringPosition = false;
+        verticalVelocity = 0f;
+        return false;
+    }
+
+    private void SavePosition()
+    {
+        if (!savePlayerPosition || !positionInitialized || restoringPosition || !Application.isPlaying) return;
+        var p = transform.position;
+        if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) return;
+        PlayerPrefs.SetString(positionKey, JsonUtility.ToJson(new PositionSnapshot {
+            position = p, yaw = transform.eulerAngles.y, pitch = cameraRotationX, flying = flying
+        }));
+        PlayerPrefs.Save();
+    }
+
+    private void LateUpdate()
+    {
+        if (Time.unscaledTime < nextPositionSave) return;
+        nextPositionSave = Time.unscaledTime + Mathf.Max(1f, positionSaveInterval);
+        SavePosition();
+    }
+    private void OnApplicationPause(bool paused) { if (paused) SavePosition(); }
+    private void OnApplicationQuit() { SavePosition(); }
+    private void OnDisable() { SavePosition(); }
 
     private void Start()
     {
@@ -60,6 +140,7 @@ public class PlayerController : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
+        RestorePosition();
         Debug.Log("PlayerController initialized. Mobile controls: " + mobile);
     }
 
@@ -68,9 +149,20 @@ public class PlayerController : MonoBehaviour
         verticalVelocity = 0f;
     }
 
+    private bool CanResumeWalking()
+    {
+        Physics.SyncTransforms();
+        Vector3 center = transform.TransformPoint(controller.center);
+        float radius = controller.radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.z));
+        float half = Mathf.Max(0f, controller.height * Mathf.Abs(transform.lossyScale.y) * 0.5f - radius);
+        foreach (var hit in Physics.OverlapCapsule(center - transform.up * half, center + transform.up * half, radius, ~0, QueryTriggerInteraction.Ignore))
+            if (hit && hit.transform != transform && !hit.transform.IsChildOf(transform)) return false;
+        return true;
+    }
+
     private void Update()
     {
-        if (playerCamera == null) return;
+        if (playerCamera == null || WaitForRestoredWorld()) return;
 
         float lookX, lookY;
         Vector2 move;
@@ -114,7 +206,12 @@ public class PlayerController : MonoBehaviour
             {
                 if (Time.unscaledTime - lastSpaceTime <= (mobile ? Mathf.Max(0.5f, doubleSpaceInterval) : doubleSpaceInterval))
                 {
-                    flying = !flying;
+                    if (flying && noclipWhileFlying && !CanResumeWalking())
+                    {
+                        lastSpaceTime = -100f;
+                        jump = false;
+                    }
+                    else flying = !flying;
                     verticalVelocity = 0f;
                     lastSpaceTime = -100f;
                     jump = false;
@@ -135,9 +232,19 @@ public class PlayerController : MonoBehaviour
                 (keyboard != null && keyboard.spaceKey.isPressed ? 1f : 0f) - (keyboard != null && keyboard.leftShiftKey.isPressed ? 1f : 0f);
             Vector3 flyDirection = Vector3.ClampMagnitude(movement + Vector3.up * vertical, 1f);
             float speed = (mobile ? running : keyboard != null && keyboard.leftCtrlKey.isPressed) ? fastFlySpeed : flySpeed;
-            controller.Move(flyDirection * speed * Time.deltaTime);
+            if (noclipWhileFlying)
+            {
+                if (controller.enabled) controller.enabled = false;
+                transform.position += flyDirection * speed * Time.deltaTime;
+            }
+            else
+            {
+                if (!controller.enabled) controller.enabled = true;
+                controller.Move(flyDirection * speed * Time.deltaTime);
+            }
             return;
         }
+        if (!controller.enabled) controller.enabled = true;
         if (controller.isGrounded)
         {
             if (verticalVelocity < 0f) verticalVelocity = -2f;
