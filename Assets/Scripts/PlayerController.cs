@@ -32,7 +32,7 @@ public class PlayerController : MonoBehaviour
     public bool savePlayerPosition = true;
     [Min(1f)] public float positionSaveInterval = 5f;
     private string positionKey;
-    private float nextPositionSave, restoreStarted;
+    private float nextPositionSave, restoreStarted, nextFloorCheck;
     private bool restoringPosition, positionInitialized;
     [System.Serializable]
     private class PositionSnapshot
@@ -60,6 +60,7 @@ public class PlayerController : MonoBehaviour
             verticalVelocity = 0f;
             restoringPosition = true;
             restoreStarted = Time.unscaledTime;
+            nextFloorCheck = restoreStarted + 1f;
         }
         catch (System.Exception e) { Debug.LogWarning("[PlayerPosition] Restore failed: " + e.Message); controller.enabled = true; }
     }
@@ -69,10 +70,14 @@ public class PlayerController : MonoBehaviour
     private bool WaitForRestoredWorld()
     {
         if (!restoringPosition) return false;
-        if (Time.unscaledTime - restoreStarted < 1f) return true;
-        Physics.SyncTransforms();
+        if (Time.unscaledTime < nextFloorCheck) return true;
+        // Waiting for streamed collision does not require a global physics sync every rendered frame.
+        nextFloorCheck = Time.unscaledTime + 0.1f;
+        using var timing = Unlimited.DigTiming.Measure("playerFloorWait");
+        using (Unlimited.DigTiming.Measure("playerFloorSync")) Physics.SyncTransforms();
         // The controller is disabled, so the ray cannot hit the player itself.
         bool floorReady = Physics.Raycast(transform.position + Vector3.up * 0.25f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore);
+        Unlimited.DigTiming.StartupState("playerFloorReady",floorReady?1:0);
         if (!floorReady && !flying && Time.unscaledTime - restoreStarted < 20f) return true;
         if (!floorReady && !flying)
         {
@@ -82,6 +87,7 @@ public class PlayerController : MonoBehaviour
         }
         controller.enabled = !(flying && noclipWhileFlying);
         restoringPosition = false;
+        Unlimited.DigTiming.Count("playerRestoreFinished", 1);
         verticalVelocity = 0f;
         return false;
     }
@@ -162,6 +168,8 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        using var timing = Unlimited.DigTiming.Measure("playerUpdate");
+        Unlimited.DigTiming.StartupState("playerWaiting", restoringPosition ? 1 : 0);
         if (playerCamera == null || WaitForRestoredWorld()) return;
 
         float lookX, lookY;

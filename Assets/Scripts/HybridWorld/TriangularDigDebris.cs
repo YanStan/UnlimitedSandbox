@@ -4,10 +4,31 @@ using UnityEngine;
 namespace Unlimited.HybridWorld {
     public sealed class TriangularDigDebris : MonoBehaviour {
         static TriangularDigDebris instance;
-        sealed class Piece { public GameObject go; public Rigidbody body; public MeshRenderer renderer; public Collider collider; public float readyAt; public bool attracting; public float speed; public float flightStart; public Vector3 flightOrigin; public Vector3 originalScale; }
+        sealed class Piece { public GameObject go; public Rigidbody body; public MeshRenderer renderer; public Collider collider; public float readyAt; public bool attracting; public float speed; public float flightStart; public Vector3 flightOrigin; public Vector3 originalScale; public SurfaceMaterial surface; }
         readonly List<Piece> pool = new List<Piece>();
         Mesh mesh;
-        Material material;
+        sealed class SurfaceMaterial { public Material source, copy; public int active; public float lastUsed; }
+        readonly Dictionary<Material,SurfaceMaterial> surfaces=new Dictionary<Material,SurfaceMaterial>();
+        readonly List<Material> expiredSurfaces=new List<Material>();
+        SurfaceMaterial GetSurface(Material source) {
+            if(surfaces.TryGetValue(source,out var entry) && entry.source==source) { entry.lastUsed=Time.unscaledTime; return entry; }
+            var copy=new Material(source) {name="Dig debris - "+source.name};
+            if(copy.HasProperty("_HybridHoleEnabled")) copy.SetFloat("_HybridHoleEnabled",0f);
+            // A shallow hit on a transition mesh uses the surface blend; a deep hit
+            // has already been resolved to the real rock material before mutation.
+            copy.DisableKeyword("UNLIMITED_DENSITY_DEEP_ROCK");
+            if(copy.HasProperty("_DensityRockEnabled")) copy.SetFloat("_DensityRockEnabled",0f);
+            entry=new SurfaceMaterial{source=source,copy=copy,lastUsed=Time.unscaledTime}; surfaces[source]=entry; return entry;
+        }
+        void Release(Piece piece) {
+            if(piece.surface!=null){piece.surface.active--;piece.surface=null;}
+            piece.renderer.sharedMaterial=null;
+        }
+        void PruneSurfaces() {
+            expiredSurfaces.Clear();
+            foreach(var pair in surfaces) if(pair.Value.active==0 && (!pair.Value.source || Time.unscaledTime-pair.Value.lastUsed>10f)) expiredSurfaces.Add(pair.Key);
+            foreach(Material key in expiredSurfaces){Destroy(surfaces[key].copy);surfaces.Remove(key);}
+        }
         Transform target;
         CharacterController pickupController;
         bool loggedPickup;
@@ -43,7 +64,7 @@ namespace Unlimited.HybridWorld {
                 mesh.RecalculateNormals(); mesh.RecalculateBounds();
                 Debug.Log("[TriangularDebrisV2] Active: 4 triangular faces per shard");
             }
-            if (!material) { material=new Material(source); if(material.HasProperty("_HybridHoleEnabled")) material.SetFloat("_HybridHoleEnabled",0); }
+            var surface=GetSurface(source);
             var players=FindObjectsByType<CharacterController>(FindObjectsSortMode.None);
             if (camera) SetTarget(camera.transform);
             else FindTarget();
@@ -56,12 +77,14 @@ namespace Unlimited.HybridWorld {
                     var go=new GameObject("Triangular shard V2"); go.SetActive(false); go.transform.SetParent(transform,false);
                     go.layer=2; // Ignore Raycast
                     go.AddComponent<MeshFilter>().sharedMesh=mesh;
-                    var renderer=go.AddComponent<MeshRenderer>(); renderer.sharedMaterial=material;
+                    var renderer=go.AddComponent<MeshRenderer>();
                     var collider=go.AddComponent<MeshCollider>(); collider.sharedMesh=mesh; collider.convex=true;
                     var body=go.AddComponent<Rigidbody>(); body.mass=0.2f;
                     piece=new Piece {go=go,body=body,renderer=renderer,collider=collider}; pool.Add(piece);
 
                 }
+                Release(piece); piece.surface=surface; surface.active++;
+                piece.renderer.sharedMaterial=surface.copy;
                 float scale=Random.Range(.25f,.65f);
                 piece.go.transform.SetPositionAndRotation(pos,Random.rotation);
                 piece.go.transform.localScale=new Vector3(scale,scale*Random.Range(.65f,1.3f),scale*Random.Range(.7f,1.4f));
@@ -93,7 +116,9 @@ namespace Unlimited.HybridWorld {
             }
             if (Camera.main) SetTarget(Camera.main.transform);
         }
+        float nextPrune;
         void Update() {
+            if(Time.unscaledTime>=nextPrune){nextPrune=Time.unscaledTime+1f;PruneSurfaces();}
             if (!target || !target.gameObject.activeInHierarchy) {
                 if (Time.time >= nextTargetSearch) { nextTargetSearch = Time.time + 0.5f; FindTarget(); }
                 if (!target || !target.gameObject.activeInHierarchy) return;
@@ -124,9 +149,9 @@ namespace Unlimited.HybridWorld {
                 tr.position = Vector3.Lerp(piece.flightOrigin, destination, progress);
                 tr.Rotate(90f * Time.deltaTime, 140f * Time.deltaTime, 45f * Time.deltaTime, Space.Self);
                 tr.localScale = piece.originalScale;
-                if (t >= 1f) piece.go.SetActive(false);
+                if (t >= 1f) { piece.go.SetActive(false); Release(piece); }
             }
         }
-        void OnDestroy() { if(mesh) Destroy(mesh); if(material) Destroy(material); if(instance==this) instance=null; }
+        void OnDestroy() { if(mesh) Destroy(mesh); foreach(var entry in surfaces.Values) if(entry.copy) Destroy(entry.copy); surfaces.Clear(); if(instance==this) instance=null; }
     }
 }

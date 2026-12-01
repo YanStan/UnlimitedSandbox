@@ -21,6 +21,10 @@ namespace Unlimited.DensityTest
         public int count;
 
         public byte hasWallCuts;
+        // Local snapshots keep signed-distance intervals and the wall interpolation
+        // sequence separate. Ordinary/test-world snapshots retain the old layout.
+        public byte separateWallPoints;
+        public int wallStart, wallCount;
     }
 
     public sealed class DensityNativeData : IDisposable
@@ -82,6 +86,120 @@ namespace Unlimited.DensityTest
             {
                 Dispose();
                 throw;
+            }
+        }
+
+        private DensityNativeData(int w, int d, int h)
+        {
+            W = w; D = d; H = h;
+        }
+
+        // Read-only index for a single immutable mesh-generation transaction.
+        // No artificial floor/ceiling at a band boundary: retain the exact nearest
+        // solid endpoints and the original wall interpolation neighbours.
+        public sealed class WindowIndex
+        {
+            private sealed class ColumnIndex
+            {
+                public List<SurfacePoint> source;
+                public readonly List<(SurfacePoint bottom, SurfacePoint top)> intervals = new List<(SurfacePoint, SurfacePoint)>();
+                public bool sorted = true, hasWalls;
+            }
+            private readonly DensitySurfaceField field;
+            private readonly ColumnIndex[] index;
+
+            public WindowIndex(DensitySurfaceField field)
+            {
+                this.field = field;
+                index = new ColumnIndex[field.surfaceCache.Length];
+                for (int i = 0; i < index.Length; i++)
+                {
+                    var source = field.surfaceCache[i];
+                    if (source == null || source.Count == 0) continue;
+                    var entry = new ColumnIndex { source = source };
+                    index[i] = entry;
+                    SurfacePoint bottom = default;
+                    bool open = false;
+                    for (int j = 0; j < source.Count; j++)
+                    {
+                        var p = source[j];
+                        if (float.IsNaN(p.y) || float.IsInfinity(p.y) || (j > 0 && p.y < source[j-1].y)) entry.sorted = false;
+                        if (p.kind == SurfaceKind.WallCut) entry.hasWalls = true;
+                        if (p.kind == SurfaceKind.Ceiling) { bottom = p; open = true; continue; }
+                        if (p.kind != SurfaceKind.Top || !open) continue;
+                        open = false;
+                        if ((double)p.y > (double)bottom.y + 0.000001) entry.intervals.Add((bottom,p));
+                    }
+                }
+            }
+
+            private static NativeSurfacePoint Native(SurfacePoint p) => new NativeSurfacePoint
+            { y = p.y, kind = p.kind, realX = p.realX, realZ = p.realZ };
+
+            private static int FirstTopAtLeast(ColumnIndex c, double y)
+            {
+                int lo = 0, hi = c.intervals.Count;
+                while (lo < hi) { int mid = lo + (hi-lo)/2; if (c.intervals[mid].top.y < y) lo = mid+1; else hi = mid; }
+                return lo;
+            }
+            private static int FirstPoint(ColumnIndex c, double y, bool upper)
+            {
+                int lo = 0, hi = c.source.Count;
+                while (lo < hi) { int mid = lo + (hi-lo)/2; double v = c.source[mid].y; if (v < y || (upper && v == y)) lo = mid+1; else hi = mid; }
+                return lo;
+            }
+
+            public DensityNativeData Build(int minY, int maxY, Allocator allocator = Allocator.Persistent)
+            {
+                if (maxY < minY) throw new ArgumentException("Invalid density window");
+                var output = new DensityNativeData(field.W, field.D, field.H);
+                var points = new List<NativeSurfacePoint>(index.Length * 4);
+                try
+                {
+                    output.Columns = new NativeArray<NativeSurfaceColumn>(index.Length, allocator);
+                    for (int i = 0; i < index.Length; i++)
+                    {
+                        var c = index[i];
+                        if (c == null) continue;
+                        var col = new NativeSurfaceColumn { start = points.Count, hasWallCuts = (byte)(c.hasWalls ? 1 : 0) };
+                        if (!c.sorted)
+                        {
+                            // Unexpected legacy ordering: preserve the original sampler semantics.
+                            foreach (var p in c.source) points.Add(Native(p));
+                            col.count = points.Count-col.start;
+                        }
+                        else
+                        {
+                            int first = FirstTopAtLeast(c, minY);
+                            // Nearest interval below the window, every intersecting interval,
+                            // and the nearest interval above the window are sufficient.
+                            for (int j = Math.Max(0,first-1); j < c.intervals.Count; j++)
+                            {
+                                var interval = c.intervals[j];
+                                points.Add(Native(interval.bottom)); points.Add(Native(interval.top));
+                                if (interval.bottom.y > maxY) break;
+                            }
+                            col.count = points.Count-col.start;
+                            col.separateWallPoints = 1;
+                            if (c.hasWalls)
+                            {
+                                // The sampler can interpolate across a long empty gap, so retain
+                                // the immediate original points on BOTH sides, not clipped copies.
+                                int a = Math.Max(0, FirstPoint(c,minY-0.500001,false)-1);
+                                int b = Math.Min(c.source.Count, FirstPoint(c,maxY+0.500001,true)+1);
+                                col.wallStart = points.Count;
+                                for (int j = a; j < b; j++) points.Add(Native(c.source[j]));
+                                col.wallCount = points.Count-col.wallStart;
+                            }
+                        }
+                        output.Columns[i] = col;
+                    }
+                    output.Points = new NativeArray<NativeSurfacePoint>(points.Count, allocator);
+                    for (int i = 0; i < points.Count; i++) output.Points[i] = points[i];
+                    output.usedPoints = points.Count;
+                    return output;
+                }
+                catch { output.Dispose(); throw; }
             }
         }
 

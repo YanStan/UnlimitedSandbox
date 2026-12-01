@@ -15,13 +15,70 @@ struct Segment {public Vector3 a,b; public float ra,rb; public float Distance(Ve
 float Field(Vector3 p,List<Segment> segments){ var q=p-center; float d=mainHall?Ellipsoid(p,center,radii):100f; foreach(var h in halls)d=Mathf.Min(d,Ellipsoid(p,h.center,h.radii)); foreach(var s in segments)d=Mathf.Min(d,s.Distance(p)); foreach(var rock in rocks)d=Mathf.Max(d,-Ellipsoid(p,rock.center,rock.radii)); float edge=Mathf.Min(Mathf.Min(p.x,50-p.x),Mathf.Min(Mathf.Min(p.y,50-p.y),Mathf.Min(p.z,50-p.z))); float n=(Mathf.Sin(p.x*.72f+Mathf.Sin(p.z*.43f))*Mathf.Sin(p.y*.61f)+.35f*Mathf.Sin(p.z*1.7f+p.x*.9f)); d+=noise*n+detail*Mathf.Sin(p.x*3.1f+p.z)*Mathf.Sin(p.y*2.7f)*Mathf.Sin(p.z*3.3f); float boundary=10; foreach(var t in tunnels){if(t.face<0)continue;var axis=directions[t.face];var delta=p-Port(t.face);float axial=Vector3.Dot(delta,axis);if(axial>=-5)boundary=Mathf.Min(boundary,(delta-axis*axial).magnitude-PortRadius);} return Mathf.Lerp(boundary,d,Mathf.SmoothStep(0,1,Mathf.Clamp01(edge/4))); }
 [Serializable] class ModuleData { public bool mainHall; public Vector3 center,radii; public float noise,detail; public List<Tunnel> tunnels; public List<Volume> halls,rocks; }
 bool mainHall; Vector3 center,radii; float noise,detail; List<Tunnel> tunnels; List<Volume> halls,rocks;
-byte[] Bake(string json,out int air) {
+internal byte[] Bake(string json,out int air) {
 var d=JsonUtility.FromJson<ModuleData>(json); mainHall=d.mainHall;center=d.center;radii=d.radii;noise=d.noise;detail=d.detail;tunnels=d.tunnels;halls=d.halls;rocks=d.rocks;
 var seg=new List<Segment>();
 foreach(var t in tunnels){Nodes(t,out var p,out var r);for(int k=0;k<p.Count-1;k++){var prev=p[k];float radius=r[k];for(int i=1;i<=12;i++){float u=i/12f;var next=Curve(p,k,u);float nr=Mathf.Lerp(r[k],r[k+1],u);seg.Add(new Segment{a=prev,b=next,ra=radius,rb=nr});prev=next;radius=nr;}}if(t.face>=0)seg.Add(new Segment{a=p[p.Count-1],b=Port(t.face)+directions[t.face]*2,ra=PortRadius,rb=PortRadius});}
 var bytes=new byte[51*51*51*2]; int j=0;air=0;for(int z=0;z<=50;z++)for(int y=0;y<=50;y++)for(int x=0;x<=50;x++){float f=Field(new Vector3(x,y,z),seg);if(float.IsNaN(f)||float.IsInfinity(f))throw new Exception("Invalid field");int v=Mathf.Clamp(Mathf.RoundToInt(f*256),-32767,32767);if(v<0)air++;bytes[j++]=(byte)(v&255);bytes[j++]=(byte)((v>>8)&255);}return bytes;
 }
-[MenuItem("Unlimited/Caves/Bake density library")] static void Run(){
-if(EditorApplication.isPlayingOrWillChangePlaymode)return;var world=UnityEngine.Object.FindFirstObjectByType<UndergroundCaveWorld>();if(!world||world.meshes==null){Debug.LogError("[CaveDensity] Missing Underground Cave World");return;}
-var result=new TextAsset[world.meshes.Length];int ok=0;Directory.CreateDirectory("Assets/UnlimitedCaveDensity");try{for(int i=0;i<result.Length;i++){var mesh=world.meshes[i];if(!mesh)continue;string path=AssetDatabase.GetAssetPath(mesh);var asset=AssetDatabase.LoadAssetAtPath<CaveModuleAsset>(path);if(!asset||string.IsNullOrEmpty(asset.editorData)){Debug.LogWarning("[CaveDensity] No editable source: "+path);continue;}EditorUtility.DisplayProgressBar("Bake cave density",path,(float)i/result.Length);try{var bytes=new CaveDensityBaker().Bake(asset.editorData,out int air);if(air==0)throw new Exception("No air samples");string dest="Assets/UnlimitedCaveDensity/"+AssetDatabase.AssetPathToGUID(path)+".bytes";File.WriteAllBytes(dest,bytes);AssetDatabase.ImportAsset(dest,ImportAssetOptions.ForceSynchronousImport);result[i]=AssetDatabase.LoadAssetAtPath<TextAsset>(dest);if(result[i])ok++;Debug.Log($"[CaveDensity] baked {path}; air={air}; rock={132651-air}");}catch(Exception e){Debug.LogError("[CaveDensity] Bake failed: "+path+" "+e.Message);}}}finally{EditorUtility.ClearProgressBar();}Undo.RecordObject(world,"Assign cave density");world.bakedDensity=result;EditorUtility.SetDirty(world);UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(world.gameObject.scene);AssetDatabase.SaveAssets();Debug.Log($"[CaveDensity] library baked={ok}/{result.Length}; save scene");}
+[MenuItem("Unlimited/Caves/Bake density library")]
+[MenuItem("Unlimited/Caves/Repair density library (safe)")]
+static void Run(){
+ if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+ var world=UnityEngine.Object.FindFirstObjectByType<UndergroundCaveWorld>();
+ if(!world||world.meshes==null||world.meshes.Length==0){Debug.LogError("[CaveDensity] Missing Underground Cave World or empty mesh library");return;}
+ // Build all data from the exact authored asset before touching the scene or any old bake.
+ var result=new TextAsset[world.meshes.Length];
+ var payloads=new Dictionary<string,byte[]>();var keys=new string[result.Length];
+ int count=0;
+ string folder="Assets/UnlimitedCaveDensity/Repair_"+Guid.NewGuid().ToString("N");
+ try{
+  for(int i=0;i<result.Length;i++){
+   var mesh=world.meshes[i];if(!mesh)continue;
+   string path=AssetDatabase.GetAssetPath(mesh);
+   CaveModuleAsset asset=null;
+   foreach(var obj in AssetDatabase.LoadAllAssetsAtPath(path)){
+    if(obj is CaveModuleAsset candidate&&candidate.mesh==mesh){asset=candidate;break;}
+   }
+   if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(mesh,out string meshGuid,out long localId)||string.IsNullOrEmpty(meshGuid))
+    throw new Exception($"Mesh is not a persistent asset: slot={i}; mesh={mesh.name}; path={path}");
+   string key=meshGuid+"_"+localId.ToString(System.Globalization.CultureInfo.InvariantCulture);keys[i]=key;
+   if(!payloads.ContainsKey(key)){
+    EditorUtility.DisplayProgressBar("Repair cave density",$"Bake {mesh.name} ({i+1}/{result.Length})",(float)i/result.Length);
+    int air;byte[] bytes;
+    if(asset&&!string.IsNullOrWhiteSpace(asset.editorData)) {
+     bytes=new CaveDensityBaker().Bake(asset.editorData,out air);
+    } else {
+     int mask=world.masks!=null&&i<world.masks.Length?world.masks[i]:-1;
+     Debug.Log($"[CaveDensity] Mesh-only fallback: slot={i}; path={path}; mask={mask}; source={(asset?"empty editorData":"no matching CaveModuleAsset")}");
+     try { bytes=CaveMeshDensityBaker.Bake(mesh,mask,out air); }
+     catch(Exception e) { throw new Exception($"Mesh-only bake failed: slot={i}; path={path}; {e.Message}",e); }
+    }
+    if(bytes.Length!=51*51*51*2||air<=0||air>=51*51*51)throw new Exception($"Invalid bake: slot={i}; mesh={mesh.name}; air={air}");
+    payloads.Add(key,bytes);
+   }
+   count++;
+  }
+  if(count==0)throw new Exception("No modules to bake");
+  Directory.CreateDirectory(folder);
+  var imported=new Dictionary<string,TextAsset>();
+  foreach(var pair in payloads){
+   string dest=folder+"/"+pair.Key+".bytes";
+   File.WriteAllBytes(dest,pair.Value);
+   AssetDatabase.ImportAsset(dest,ImportAssetOptions.ForceSynchronousImport);
+   var baked=AssetDatabase.LoadAssetAtPath<TextAsset>(dest);
+   if(!baked)throw new Exception("Cannot import "+dest);
+   var read=baked.bytes;
+   if(read.Length!=pair.Value.Length)throw new Exception("Wrong byte count: "+dest);
+   for(int j=0;j<read.Length;j++)if(read[j]!=pair.Value[j])throw new Exception("Byte verification failed: "+dest);
+   imported.Add(pair.Key,baked);
+  }
+  for(int i=0;i<keys.Length;i++)if(keys[i]!=null)result[i]=imported[keys[i]];
+  Undo.RecordObject(world,"Repair cave density library");
+  world.bakedDensity=result;EditorUtility.SetDirty(world);
+  UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(world.gameObject.scene);
+  Debug.Log($"[CaveDensity] REPAIR PASS: {count} mesh slots, {payloads.Count} unique bakes. Old bake assets untouched. Save scene (Ctrl+S).");
+ }catch(Exception e){Debug.LogError("[CaveDensity] REPAIR FAILED: "+e+". Previous scene assignments and bake assets were kept.");}
+ finally{EditorUtility.ClearProgressBar();}
+}
 }}

@@ -3,6 +3,10 @@ Shader "Unlimited/TriplanarGrass"
 {
     Properties
     {
+        [HideInInspector] _DensityRockEnabled ("Density deep rock", Float) = 0
+        [HideInInspector] _DensityRockDepth ("Density rock depth (m)", Float) = 10
+        [HideInInspector] _DensityRockScale ("Density rock scale", Float) = 1
+        [HideInInspector] _DensityRockBrightness ("Density rock brightness", Float) = 1
         [HideInInspector] _HybridHoleEnabled ("Hybrid holes", Float) = 0
         [HideInInspector] _HybridHoleRect ("Hybrid rect", Vector) = (0,0,1,1)
         [HideInInspector] _HybridHoleResolution ("Hybrid resolution", Float) = 1
@@ -39,14 +43,28 @@ Shader "Unlimited/TriplanarGrass"
 
             TEXTURE2D(_HybridHoleTexture);
             CBUFFER_START(UnityPerMaterial)
+                float _DensityRockEnabled;
+                float _DensityRockDepth;
+                float _DensityRockScale;
+                float _DensityRockBrightness;
                 float _HybridHoleEnabled;
                 float4 _HybridHoleRect;
                 float _HybridHoleResolution;
             CBUFFER_END
+            #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+            TEXTURE2D(_UnlimitedRockBaked); SAMPLER(sampler_UnlimitedRockBaked);
+            float _UnlimitedSurfaceBakeReady;
+            #include "../DensityDeepRock.hlsl"
+            #endif
+            #pragma multi_compile_fog
+            #pragma multi_compile_local _ UNLIMITED_DENSITY_DEEP_ROCK
             struct Attributes
             {
                 float3 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                float2 densityDepth : TEXCOORD1;
+                #endif
             };
 
             struct Varyings
@@ -54,6 +72,10 @@ Shader "Unlimited/TriplanarGrass"
                 float4 positionCS : SV_POSITION;
                 float3 worldPos : TEXCOORD0;
                 float3 worldNormal : TEXCOORD1;
+                #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                float2 densityDepth : TEXCOORD2;
+                #endif
+                half fogFactor : TEXCOORD3;
             };
 
             float hash31(float3 p)
@@ -100,6 +122,10 @@ Shader "Unlimited/TriplanarGrass"
 
                 output.positionCS = pos.positionCS;
                 output.worldPos = pos.positionWS;
+                #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                output.densityDepth = input.densityDepth;
+                #endif
+                output.fogFactor = ComputeFogFactor(pos.positionCS.z);
 
                 output.worldNormal =
                     TransformObjectToWorldNormal(input.normalOS);
@@ -116,6 +142,14 @@ Shader "Unlimited/TriplanarGrass"
                     int2 pixel = (int2)clamp(floor(uv * _HybridHoleResolution), 0, _HybridHoleResolution - 1);
                     clip(LOAD_TEXTURE2D(_HybridHoleTexture, pixel).r - 0.5);
                 }
+
+                #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                UNITY_BRANCH
+                if (_DensityRockEnabled > 0.5 && input.densityDepth.y > 0.5 && input.densityDepth.x >= _DensityRockDepth) {
+                    float3 deepRock=UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness);
+                    return half4(UnlimitedBrushHighlight(MixFog(deepRock,input.fogFactor),P),1);
+                }
+                #endif
 
                 // Triplanar weights.
                 float3 weights = pow(abs(N), float3(4.0, 4.0, 4.0));

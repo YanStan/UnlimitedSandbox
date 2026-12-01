@@ -14,6 +14,8 @@ namespace Unlimited.DensityTest
         private readonly DensitySurfaceField field;
 
         private DensityNativeData nativeData;
+        private readonly bool localSections;
+        private DensityNativeData.WindowIndex windowIndex;
         private readonly Dictionary<Vector3Int, float[]> cubicSamples = new Dictionary<Vector3Int, float[]>();
         private const int CubeSize = 16;
         private const int MaxCachedCubes = 128;
@@ -77,14 +79,12 @@ namespace Unlimited.DensityTest
         }
 
         public DensityMeshPipeline(
-            DensitySurfaceField field)
+            DensitySurfaceField field, bool localSections = false)
         {
             this.field = field;
-
-            nativeData = new DensityNativeData(
-                field,
-                Allocator.Persistent
-            );
+            this.localSections = localSections;
+            if (localSections) windowIndex = new DensityNativeData.WindowIndex(field);
+            else nativeData = new DensityNativeData(field, Allocator.Persistent);
         }
 
         public Mesh BuildChunkMesh(
@@ -185,7 +185,20 @@ namespace Unlimited.DensityTest
 
                 // JOB 1: Calculate density.
 
-                FillFromCubes(densityOrigin, densitySize, densities);
+                if (localSections)
+                {
+                    // GetCube evaluates complete aligned 16^3 cubes, so include their
+                    // full Y extent, not merely the face window. Cached values remain
+                    // valid across overlapping sections of the same immutable field.
+                    int minY = FloorCube(densityOrigin.y) * CubeSize;
+                    int maxY = FloorCube(densityOrigin.y + densitySize.y - 1) * CubeSize + CubeSize - 1;
+                    using (Unlimited.DigTiming.Measure("sectionNative"))
+                        nativeData = windowIndex.Build(minY, maxY);
+                    Unlimited.DigTiming.Count("sectionNativePoints",nativeData.Points.Length);
+                    try { FillFromCubes(densityOrigin, densitySize, densities); }
+                    finally { nativeData.Dispose(); nativeData = null; }
+                }
+                else FillFromCubes(densityOrigin, densitySize, densities);
 
                 // JOB 2: Surface Nets for all cells; replace only marked sharp cells.
                 bool hasSharp = false;
@@ -444,6 +457,7 @@ namespace Unlimited.DensityTest
         public void RefreshNativeData(List<DensityTouchedColumn> touched = null)
         {
             cubicSamples.Clear();
+            if (localSections) { windowIndex = new DensityNativeData.WindowIndex(field); return; }
             if (touched != null) { nativeData.RefreshColumns(field, touched); return; }
             var replacement = new DensityNativeData(
                 field,
@@ -505,6 +519,7 @@ namespace Unlimited.DensityTest
             cubicSamples.Clear();
             nativeData?.Dispose();
             nativeData = null;
+            windowIndex = null;
         }
     }
 }

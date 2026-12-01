@@ -79,7 +79,7 @@ public sealed class RuntimePerformance : MonoBehaviour {
         b.AppendLine($"Terrain tiles: {Terrain.activeTerrains.Length} | Density patches: {HybridDensityPatchProbe.ActivePatchCount} | modified tiles: {HybridDensityPatchProbe.ActiveTileCount}");
         b.AppendLine($"Density mesh CPU: {densityMs/n:F3} ms/frame | {densityCalls} builds / window"); densityMs=0;densityCalls=0;
         b.AppendLine($"Trees LOD0/1/2/3/impostor/culled: {string.Join("/",lod)}");
-        b.AppendLine($"Test: terrainOff={hideTerrain} densityOff={hideDensity} treesOff={hideTrees} shadowsOff={hideShadows}"); b.AppendLine(ForestMetrics.Report(n)); report=b.ToString();
+        b.AppendLine($"Test: terrainOff={hideTerrain} densityOff={hideDensity} treesOff={hideTrees} shadowsOff={hideShadows}"); b.AppendLine(ForestMetrics.Report(n)); report=b.ToString(); DigTiming.StartupNote(report);
         if(recording&&writer!=null)try{writer.WriteLine(DateTime.UtcNow.ToString("O")+"\n"+report);writer.Flush();}catch(Exception e){StopRecording();path=e.Message;}
         n=0;sum=0;elapsed=0;gpu=0;gpuN=0;
     }

@@ -26,6 +26,8 @@ Shader "Unlimited/Rock V13"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
+            TEXTURE2D(_UnlimitedRockBaked); SAMPLER(sampler_UnlimitedRockBaked);
+            float _UnlimitedSurfaceBakeReady;
             CBUFFER_START(UnityPerMaterial)
                 float _WorldScale;
                 float _Brightness;
@@ -124,8 +126,17 @@ Shader "Unlimited/Rock V13"
 
             half4 Frag(Varyings i) : SV_Target
             {
-                float3 color = RockColor(i.positionWS) * _Brightness;
                 float3 N = normalize(i.normalWS);
+                float3 color;
+                UNITY_BRANCH
+                if (_UnlimitedSurfaceBakeReady > 0.5) {
+                    float3 w=abs(N); w*=w; w/=max(dot(w,float3(1,1,1)),0.0001);
+                    float3 q=i.positionWS*(_WorldScale*0.5);
+                    color=SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.yz).rgb*w.x
+                         +SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xz).rgb*w.y
+                         +SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xy).rgb*w.z;
+                } else color=RockColor(i.positionWS);
+                color*=_Brightness;
                 Light mainLight = GetMainLight();
                 float3 L = normalize(mainLight.direction);
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));

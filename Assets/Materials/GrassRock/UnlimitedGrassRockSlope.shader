@@ -6,6 +6,10 @@ Shader "Unlimited/Grass Rock Slope Blend"
         [HideInInspector] _HybridHoleRect ("Hybrid rect", Vector) = (0,0,1,1)
         [HideInInspector] _HybridHoleResolution ("Hybrid resolution", Float) = 1
         [HideInInspector] _HybridHoleTexture ("Hybrid holes texture", 2D) = "white" {}
+        [HideInInspector] _DensityRockEnabled ("Density deep rock", Float) = 0
+        [HideInInspector] _DensityRockDepth ("Density rock depth (m)", Float) = 10
+        [HideInInspector] _DensityRockScale ("Density rock scale", Float) = 1
+        [HideInInspector] _DensityRockBrightness ("Density rock brightness", Float) = 1
         _RockStart ("Rock Starts At Slope Degrees", Range(0,89)) = 30
         _RockEnd ("Full Rock At Slope Degrees", Range(1,90)) = 55
         _TransitionNoise ("Boundary Irregularity Degrees", Range(0,20)) = 4
@@ -30,6 +34,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile_local _ UNLIMITED_DENSITY_DEEP_ROCK
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_HybridHoleTexture);
@@ -40,6 +45,10 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 float _HybridHoleEnabled;
                 float4 _HybridHoleRect;
                 float _HybridHoleResolution;
+                float _DensityRockEnabled;
+                float _DensityRockDepth;
+                float _DensityRockScale;
+                float _DensityRockBrightness;
                 float _RockStart;
                 float _RockEnd;
                 float _TransitionNoise;
@@ -49,8 +58,16 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 float _FarStart;
                 float _FarEnd;
             CBUFFER_END
-            struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 worldPos : TEXCOORD0; float3 worldNormal : TEXCOORD1; half fogFactor : TEXCOORD2; };
+            struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL;
+            #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                float2 densityDepth : TEXCOORD1;
+            #endif
+            };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 worldPos : TEXCOORD0; float3 worldNormal : TEXCOORD1; half fogFactor : TEXCOORD2;
+            #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                float2 densityDepth : TEXCOORD3;
+            #endif
+            };
             Varyings Vert(Attributes v)
             {
                 Varyings o;
@@ -59,6 +76,9 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 o.worldPos = p.positionWS;
                 o.worldNormal = TransformObjectToWorldNormal(v.normalOS);
                 o.fogFactor = ComputeFogFactor(p.positionCS.z);
+                #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                o.densityDepth = v.densityDepth;
+                #endif
                 return o;
             }
             float hash31(float3 p)
@@ -97,75 +117,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
             }
 
 
-            float RockHash(float3 p)
-            {
-                p = frac(p * 0.3183099 + float3(0.1, 0.2, 0.3));
-                p *= 17.0;
-                return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
-            }
-
-            float RockNoise(float3 x)
-            {
-                float3 i = floor(x);
-                float3 f = frac(x);
-                f = f * f * (3.0 - 2.0 * f);
-                float n000 = RockHash(i + float3(0,0,0));
-                float n100 = RockHash(i + float3(1,0,0));
-                float n010 = RockHash(i + float3(0,1,0));
-                float n110 = RockHash(i + float3(1,1,0));
-                float n001 = RockHash(i + float3(0,0,1));
-                float n101 = RockHash(i + float3(1,0,1));
-                float n011 = RockHash(i + float3(0,1,1));
-                float n111 = RockHash(i + float3(1,1,1));
-                float x00 = lerp(n000, n100, f.x);
-                float x10 = lerp(n010, n110, f.x);
-                float x01 = lerp(n001, n101, f.x);
-                float x11 = lerp(n011, n111, f.x);
-                return lerp(lerp(x00, x10, f.y), lerp(x01, x11, f.y), f.z);
-            }
-
-            float3 RockColor(float3 worldPos)
-            {
-                float3 p = worldPos * (4.0 * _WorldScale);
-                float3 warp = float3(
-                    RockNoise(p * 0.8 + float3(2.1, 7.3, 1.4)),
-                    RockNoise(p * 0.8 + float3(8.2, 1.6, 4.7)),
-                    RockNoise(p * 0.8 + float3(3.5, 5.1, 9.2)));
-                float3 q = p + (warp - 0.5) * 0.44;
-                float grainLarge = RockNoise(q * 9.0);
-                float grainMedium = RockNoise(q * 23.0);
-                float grainSmall = RockNoise(q * 53.0);
-                float grainMicro = RockNoise(q * 105.0);
-                float flecks = RockNoise(q * 39.0 + float3(5.2, 2.4, 8.1));
-                float quartz = RockNoise(q * 67.0 + float3(12.1, 4.7, 2.8));
-                float darkFlecks = 1.0 - smoothstep(0.12, 0.31, flecks);
-                float brightFlecks = smoothstep(0.69, 0.87, flecks);
-                float quartzSpots = smoothstep(0.77, 0.91, quartz);
-                float3 charcoal = float3(0.19, 0.19, 0.18);
-                float3 mediumGray = float3(0.34, 0.33, 0.30);
-                float3 warmGray = float3(0.43, 0.405, 0.36);
-                float3 paleGrain = float3(0.62, 0.59, 0.52);
-                float3 color = lerp(charcoal, mediumGray, grainLarge);
-                color = lerp(color, warmGray, grainMedium * 0.38);
-                float3 macroP = worldPos * (2.8 * _WorldScale);
-                float macroA = RockNoise(macroP + float3(3.7, 8.2, 1.4));
-                float macroB = RockNoise(worldPos * (5.2 * _WorldScale) + float3(8.1, 2.6, 5.3));
-                float macroC = RockNoise(worldPos * (8.0 * _WorldScale) + float3(1.9, 6.4, 9.1));
-                float mineralA = RockNoise(worldPos * (7.0 * _WorldScale) + float3(4.3, 9.1, 2.7));
-                float mineralB = RockNoise(worldPos * (11.0 * _WorldScale) + float3(7.4, 2.8, 6.1));
-                float macroTone = (macroA - 0.5) * 0.105 + (macroB - 0.5) * 0.045 + (macroC - 0.5) * 0.018;
-                float mineralTone = (mineralA - 0.5) * 0.055 + (mineralB - 0.5) * 0.025;
-                color += float3(macroTone * 0.90 + mineralTone,
-                                macroTone * 0.82 + mineralTone * 0.94,
-                                macroTone * 0.68 + mineralTone * 0.82);
-                color *= 0.79 + grainSmall * 0.43;
-                color *= 0.91 + grainMicro * 0.18;
-                color = lerp(color, float3(0.105, 0.105, 0.10), darkFlecks * 0.48);
-                color = lerp(color, float3(0.56, 0.54, 0.48), brightFlecks * 0.38);
-                color = lerp(color, paleGrain, quartzSpots * 0.42);
-                return color;
-            }
-
+            #include "../DensityDeepRock.hlsl"
 
             float FilteredGrassNoise(float3 p, float frequency, float footprint, float average)
             {
@@ -260,6 +212,13 @@ Shader "Unlimited/Grass Rock Slope Blend"
                     clip(LOAD_TEXTURE2D(_HybridHoleTexture, pixel).r - 0.5);
                 }
                 float3 N = normalize(input.worldNormal);
+                #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                UNITY_BRANCH
+                if (_DensityRockEnabled > 0.5 && input.densityDepth.y > 0.5 && input.densityDepth.x >= _DensityRockDepth) {
+                    float3 deepRock=UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness);
+                    return half4(UnlimitedBrushHighlight(MixFog(deepRock,input.fogFactor),P),1);
+                }
+                #endif
                 float3 delta = GetCameraPositionWS() - P;
                 float startAngle = min(_RockStart, _RockEnd - 0.1);
                 float endAngle = max(startAngle + 0.1, _RockEnd);
@@ -296,7 +255,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
                         float3 weights = abs(N); weights *= weights; weights /= max(dot(weights,float3(1,1,1)),0.0001);
                         float3 q=P*(_WorldScale*0.5);
                         rockColor = SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.yz).rgb*weights.x + SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xz).rgb*weights.y + SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xy).rgb*weights.z;
-                    } else rockColor=RockColor(P);
+                    } else rockColor=RockColor(P,_WorldScale);
                     rockLit = rockColor*_RockBrightness*(0.32+0.68*diffuse)*(0.32+0.68*saturate(N.y)) + (pow(nh,75.0)*0.009).xxx;
                 }
                 return half4(UnlimitedBrushHighlight(MixFog(lerp(grassLit,rockLit,w),input.fogFactor),input.worldPos),1);

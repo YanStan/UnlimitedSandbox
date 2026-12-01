@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unlimited.HybridWorld;
 
 namespace Unlimited.DensityTest
 {
@@ -27,7 +28,227 @@ namespace Unlimited.DensityTest
         public readonly int D;
         public readonly int H;
 
-        public readonly List<SurfacePoint>[] surfaceCache;
+        // Committed column lists are immutable. The legacy array is a shallow
+        // transaction view; local brushes replace lists rather than editing them.
+        // Cube entries reference exact runs of those same lists, not copied points.
+        private List<SurfacePoint>[] workingColumns;
+        private CubicPointStore cubicStore;
+        public List<SurfacePoint>[] surfaceCache
+        {
+            get
+            {
+                if (workingColumns == null)
+                {
+                    using var timing = Unlimited.DigTiming.Measure("cubicOpen");
+                    workingColumns = cubicStore.Open();
+                }
+                return workingColumns;
+            }
+        }
+        public bool HasOpenCubicView => workingColumns != null;
+        public int StoredCubicBlocks => cubicStore?.Count ?? 0;
+
+        // Snapshot of references only. All hybrid writes must replace the affected
+        // list (BrushColumnWindow) or explicitly detach it (CopyWritableColumn).
+        public List<SurfacePoint>[] SnapshotColumnReferences()
+        {
+            return (List<SurfacePoint>[])surfaceCache.Clone();
+        }
+
+        public List<SurfacePoint> CopyWritableColumn(int index)
+        {
+            var columns = surfaceCache;
+            var source = columns[index];
+            if (source == null) return null;
+            var copy = new List<SurfacePoint>(source);
+            columns[index] = copy;
+            return copy;
+        }
+
+        // Must only be called when all brush/mesh jobs and list users have finished.
+        public void CommitCubicStorage(WorldChunkKey footprint, int baseY, int padding)
+        {
+            if (workingColumns == null) return;
+            if (cubicStore == null || !cubicStore.Matches(footprint, baseY, padding))
+                cubicStore = new CubicPointStore(workingColumns.Length, D, footprint, baseY, padding);
+            cubicStore.Commit(workingColumns);
+            workingColumns = null;
+        }
+
+        // Only for a view that was opened for reading and has not been modified.
+        public void ReleaseCubicReadView()
+        {
+            if (cubicStore != null) workingColumns = null;
+        }
+
+        private sealed class CubicPointStore
+        {
+            private struct Run
+            {
+                public int start, count;
+            }
+            // Multiple runs in one cube are allowed: old saves can contain
+            // coincident points and non-monotonic legacy order.
+            private readonly Dictionary<WorldChunkKey, Dictionary<int, List<Run>>> blocks =
+                new Dictionary<WorldChunkKey, Dictionary<int, List<Run>>>();
+            private readonly List<WorldChunkKey>[] columnKeys;
+            private readonly List<SurfacePoint>[] committed;
+            private readonly int depth, baseY, padding;
+            private readonly WorldChunkKey footprint;
+            private readonly long ox, oz;
+            public int Count => blocks.Count;
+
+            public CubicPointStore(int count, int depth, WorldChunkKey footprint, int baseY, int padding)
+            {
+                this.depth = depth; this.footprint = footprint;
+                this.baseY = baseY; this.padding = padding;
+                ox = checked(footprint.X * 16 - padding);
+                oz = checked(footprint.Z * 16 - padding);
+                committed = new List<SurfacePoint>[count];
+                columnKeys = new List<WorldChunkKey>[count];
+            }
+
+            public bool Matches(WorldChunkKey key, int y, int pad) =>
+                footprint.Equals(key) && baseY == y && padding == pad;
+
+            private long Band(SurfacePoint p) => checked((long)Math.Floor(((double)baseY + p.y) / 16d));
+
+            public void Commit(List<SurfacePoint>[] columns)
+            {
+                int changed = 0, points = 0;
+                for (int i = 0; i < columns.Length; i++)
+                {
+                    var c = columns[i];
+                    if (ReferenceEquals(committed[i], c)) continue;
+                    changed++;
+                    // Prepare the replacement index before modifying existing entries.
+                    var next = new Dictionary<WorldChunkKey, List<Run>>();
+                    if (c != null && c.Count != 0)
+                    {
+                        points += c.Count;
+                        long x = WorldCoordinates.FloorDiv(checked(ox + i / depth), 16);
+                        long z = WorldCoordinates.FloorDiv(checked(oz + i % depth), 16);
+                        for (int j = 0; j < c.Count;)
+                        {
+                            int first = j;
+                            long y = Band(c[j++]);
+                            while (j < c.Count && Band(c[j]) == y) j++;
+                            var key = new WorldChunkKey(x, y, z);
+                            if (!next.TryGetValue(key, out var runs)) next.Add(key, runs = new List<Run>());
+                            runs.Add(new Run { start = first, count = j - first });
+                        }
+                    }
+                    var oldKeys = columnKeys[i];
+                    if (oldKeys != null)
+                        foreach (var key in oldKeys)
+                        {
+                            var entries = blocks[key];
+                            entries.Remove(i);
+                            if (entries.Count == 0) blocks.Remove(key);
+                        }
+                    var keys = new List<WorldChunkKey>(next.Count);
+                    foreach (var pair in next)
+                    {
+                        if (!blocks.TryGetValue(pair.Key, out var entries))
+                            blocks.Add(pair.Key, entries = new Dictionary<int, List<Run>>());
+                        entries.Add(i, pair.Value);
+                        keys.Add(pair.Key);
+                    }
+                    columnKeys[i] = keys;
+                    committed[i] = c;
+                }
+                Unlimited.DigTiming.Count("cubicChangedColumns", changed);
+                Unlimited.DigTiming.Count("cubicIndexedPoints", points);
+            }
+
+            // Only 576 references for a hybrid footprint, regardless of depth.
+            public List<SurfacePoint>[] Open() => (List<SurfacePoint>[])committed.Clone();
+        }
+
+        // Local compatibility view for a single brush column. Real solid endpoints
+        // are included when an interval crosses the window; no fake caps are added.
+        // The untouched prefix/suffix stay in the owning field and are never sanitized.
+        public BrushColumnWindow OpenBrushColumn(int index, float bottom, float top,
+            DensityWorldConfig config, bool local)
+        {
+            return new BrushColumnWindow(this, index, bottom, top, config, local);
+        }
+
+        public sealed class BrushColumnWindow : IDisposable
+        {
+            private readonly List<SurfacePoint>[] columns;
+            private readonly int index, start, count;
+            private readonly List<SurfacePoint> original;
+            private readonly bool local;
+            private bool committed;
+
+            internal BrushColumnWindow(DensitySurfaceField field, int index, float bottom,
+                float top, DensityWorldConfig config, bool local)
+            {
+                this.index = index; this.local = local;
+                if (!local) return;
+                columns = field.surfaceCache;
+                original = columns[index];
+                if (original == null) return;
+                // Include the existing brush cleanup tolerance and wall-cut matching halo.
+                float pad = Mathf.Max(1f, config.minSolidIntervalHeight + config.mergeGapEps + config.wallCutEpsY + 0.25f);
+                int first = Bound(original, bottom - pad, false);
+                int last = Bound(original, top + pad, true);
+                // If the low boundary cuts a solid interval, include its true bottom.
+                for (int i = first - 1; i >= 0; --i)
+                {
+                    if (original[i].kind == SurfaceKind.WallCut) continue;
+                    if (original[i].kind == SurfaceKind.Ceiling) first = i;
+                    break;
+                }
+                // If the high boundary cuts a solid interval, include its true top.
+                for (int i = last; i < original.Count; ++i)
+                {
+                    if (original[i].kind == SurfaceKind.WallCut) continue;
+                    if (original[i].kind == SurfaceKind.Top) last = i + 1;
+                    break;
+                }
+                start = first; count = last - first;
+                columns[index] = original.GetRange(start, count);
+                Unlimited.DigTiming.Count("brushSourcePoints", original.Count);
+                Unlimited.DigTiming.Count("brushWindowPoints", count);
+                Unlimited.DigTiming.Count("brushLocalColumns", 1);
+            }
+
+            private static int Bound(List<SurfacePoint> source, float y, bool upper)
+            {
+                int lo = 0, hi = source.Count;
+                while (lo < hi)
+                {
+                    int mid = lo + (hi - lo) / 2;
+                    float v = source[mid].y;
+                    if (v < y || (upper && v == y)) lo = mid + 1; else hi = mid;
+                }
+                return lo;
+            }
+
+            public void Commit()
+            {
+                if (!local || committed) return;
+                var replacement = columns[index];
+                if (original != null)
+                {
+                    // Build the replacement before publishing it. No temporary view can
+                    // leak into the mesher, save system or exception rollback.
+                    var merged = new List<SurfacePoint>(original.Count - count + (replacement?.Count ?? 0));
+                    for (int i = 0; i < start; ++i) merged.Add(original[i]);
+                    if (replacement != null) merged.AddRange(replacement);
+                    for (int i = start + count; i < original.Count; ++i) merged.Add(original[i]);
+                    columns[index] = merged;
+                }
+                committed = true;
+            }
+
+            public void Dispose()
+            {
+                if (local && !committed) columns[index] = original;
+            }
+        }
 
         private readonly HashSet<Vector3Int> sharpCells = new HashSet<Vector3Int>();
 
@@ -83,7 +304,7 @@ namespace Unlimited.DensityTest
 
             noise = new DensityNoise(config.seed);
 
-            surfaceCache = new List<SurfacePoint>[W * D];
+            workingColumns = new List<SurfacePoint>[W * D];
             baseTerrainTop = new short[W * D];
         }
 

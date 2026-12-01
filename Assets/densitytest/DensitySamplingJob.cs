@@ -161,7 +161,9 @@ namespace Unlimited.DensityTest
             NativeSurfaceColumn column =
                 Columns[IDX(x, z)];
 
-            if (column.count == 0 ||
+            int start = column.separateWallPoints != 0 ? column.wallStart : column.start;
+            int count = column.separateWallPoints != 0 ? column.wallCount : column.count;
+            if (count == 0 ||
                 column.hasWallCuts == 0)
             {
                 return false;
@@ -170,13 +172,13 @@ namespace Unlimited.DensityTest
             double centerX = GridToWorldX(x);
             double centerZ = GridToWorldZ(z);
 
-            for (int i = 0; i < column.count - 1; i++)
+            for (int i = 0; i < count - 1; i++)
             {
                 NativeSurfacePoint a =
-                    Points[column.start + i];
+                    Points[start + i];
 
                 NativeSurfacePoint b =
-                    Points[column.start + i + 1];
+                    Points[start + i + 1];
 
                 if (y < a.y - EPS ||
                     y > b.y + EPS)
@@ -208,10 +210,10 @@ namespace Unlimited.DensityTest
                 return true;
             }
 
-            for (int i = 0; i < column.count; i++)
+            for (int i = 0; i < count; i++)
             {
                 NativeSurfacePoint point =
-                    Points[column.start + i];
+                    Points[start + i];
 
                 if (math.abs(y - point.y) <= 0.5 + EPS)
                 {

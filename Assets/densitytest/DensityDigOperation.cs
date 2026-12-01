@@ -42,13 +42,15 @@ namespace Unlimited.DensityTest
         private readonly DensitySurfaceField field;
 
         private readonly DensityWorldConfig config;
+        private readonly bool localBrush;
 
         public DensityDigOperation(
             DensitySurfaceField field,
-            DensityWorldConfig config)
+            DensityWorldConfig config, bool localBrush = false)
         {
             this.field = field;
             this.config = config;
+            this.localBrush = localBrush;
         }
 
         public DensityDigResult BuildSphere(Vector3 center, float radius)
@@ -93,6 +95,7 @@ namespace Unlimited.DensityTest
                 float top = field.ClampY(box.center.y + halfY);
                 if (top <= bottom + Epsilon) continue;
                 int index = field.IDX(x, z);
+                using var edit = field.OpenBrushColumn(index, bottom, top, config, localBrush);
                 var column = field.surfaceCache[index];
                 var old = DensitySolidIntervals.ColumnToIntervals(column);
                 var merged = DensitySolidIntervals.UnionSpan(old, bottom, top);
@@ -112,6 +115,7 @@ namespace Unlimited.DensityTest
                 }
                 column.AddRange(walls);
                 DensityWallCuts.SortColumn(column);
+                edit.Commit();
                 result.TouchedColumns.Add(new DensityTouchedColumn(x, z, bottom, top));
             }
             return result;
@@ -138,9 +142,6 @@ namespace Unlimited.DensityTest
                 float cz = field.GridToWorldZ(z);
                 if (cx < min.x || cx >= max.x || cz < min.z || cz >= max.z)
                     continue;
-                var column = field.surfaceCache[field.IDX(x, z)];
-                if (column == null || column.Count == 0) continue;
-                var old = DensitySolidIntervals.ColumnToIntervals(column);
                 float cutBottom = bottom;
                 float cutTop = top;
                 if (rounding > 0f)
@@ -155,6 +156,10 @@ namespace Unlimited.DensityTest
                     cutTop = field.ClampY(box.center.y + halfY);
                 }
                 if (cutTop <= cutBottom + Epsilon) continue;
+                using var edit = field.OpenBrushColumn(field.IDX(x,z), cutBottom, cutTop, config, localBrush);
+                var column = field.surfaceCache[field.IDX(x,z)];
+                if (column == null || column.Count == 0) continue;
+                var old = DensitySolidIntervals.ColumnToIntervals(column);
                 var carved = DensitySolidIntervals.SubtractSpanFromIntervals(old, cutBottom, cutTop);
                 if (!DensitySolidIntervals.IntervalsDiffer(old, carved)) continue;
                 // Keep prior wall samples outside the new cut. Do not sanitize:
@@ -171,9 +176,17 @@ namespace Unlimited.DensityTest
                 }
                 column.AddRange(walls);
                 DensityWallCuts.SortColumn(column);
+                edit.Commit();
                 result.TouchedColumns.Add(new DensityTouchedColumn(x, z, bottom, top));
             }
             return result;
+        }
+
+        private static bool SolidIn(List<DensitySolidInterval> intervals, float y)
+        {
+            foreach (var span in intervals)
+                if (y > span.bottom && y < span.top) return true;
+            return false;
         }
 
         public DensityDigResult DigSphere(
@@ -238,22 +251,6 @@ namespace Unlimited.DensityTest
 
                     int index = field.IDX(x, z);
 
-                    List<SurfacePoint> column =
-                        field.surfaceCache[index];
-
-                    if (column == null ||
-                        column.Count == 0)
-                    {
-                        continue;
-                    }
-
-                    var existingIntervals =
-                        DensitySolidIntervals
-                            .ColumnToIntervals(column);
-
-                    if (existingIntervals.Count == 0)
-                        continue;
-
                     float maxVerticalCut =
                         Mathf.Sqrt(
                             Mathf.Max(
@@ -275,6 +272,23 @@ namespace Unlimited.DensityTest
                     );
 
                     if (cutTop <= cutBottom + Epsilon)
+                        continue;
+
+                    using var edit = field.OpenBrushColumn(index, cutBottom, cutTop, config, localBrush);
+                    List<SurfacePoint> column =
+                        field.surfaceCache[index];
+
+                    if (column == null ||
+                        column.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var existingIntervals =
+                        DensitySolidIntervals
+                            .ColumnToIntervals(column);
+
+                    if (existingIntervals.Count == 0)
                         continue;
 
                     var carvedIntervals =
@@ -302,6 +316,11 @@ namespace Unlimited.DensityTest
                         continue;
                     }
 
+                    // The original sphere cleared every wall sample in a column.
+                    // Preserve samples outside the cut if their solid/void state is unchanged.
+                    var keptWalls = localBrush ? column.FindAll(q => q.kind == SurfaceKind.WallCut &&
+                        (q.y < cutBottom || q.y > cutTop) &&
+                        SolidIn(existingIntervals,q.y) == SolidIn(carvedIntervals,q.y)) : null;
                     column.Clear();
 
                     foreach (DensitySolidInterval interval
@@ -357,7 +376,9 @@ namespace Unlimited.DensityTest
                             );
                     }
 
+                    if (keptWalls != null) column.AddRange(keptWalls);
                     DensityWallCuts.SortColumn(column);
+                    edit.Commit();
 
                     result.TouchedColumns.Add(
                         new DensityTouchedColumn(
