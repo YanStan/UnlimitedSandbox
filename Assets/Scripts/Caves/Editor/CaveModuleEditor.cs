@@ -143,7 +143,8 @@ namespace Unlimited.Caves.Editor
             var asset=path!=null?ScriptableObject.CreateInstance<CaveModuleAsset>():currentModule;
             if(path!=null)AssetDatabase.CreateAsset(asset,path);
             if(asset.mesh==null){asset.mesh=new Mesh{name="Cave Mesh"};AssetDatabase.AddObjectToAsset(asset.mesh,asset);}
-            EditorUtility.CopySerialized(baked,asset.mesh);asset.mesh.name="Cave Mesh";
+            string savedMeshName=asset.mesh.name;
+            EditorUtility.CopySerialized(baked,asset.mesh);asset.mesh.name=savedMeshName.StartsWith("Expansion_",System.StringComparison.Ordinal)?savedMeshName:"Cave Mesh";
             asset.editorData=meshOnly?"":Snapshot();asset.portMask=meshOnly?importedPorts:0;if(!meshOnly)foreach(var t in tunnels)if(t.face>=0 && t.face<6)asset.portMask|=1<<t.face;
             EditorUtility.SetDirty(asset.mesh);EditorUtility.SetDirty(asset);AssetDatabase.SaveAssets();string savedPath=AssetDatabase.GetAssetPath(asset);AssetDatabase.ImportAsset(savedPath,ImportAssetOptions.ForceSynchronousImport);currentModule=librarySelection=AssetDatabase.LoadAssetAtPath<CaveModuleAsset>(savedPath);if(currentModule==null || currentModule.mesh==null || (!meshOnly && string.IsNullOrEmpty(currentModule.editorData))){Debug.LogError("[CaveModule] Cannot reload saved asset: "+savedPath);return false;}Debug.Log("[CaveModule] Saved "+savedPath);return true;
         }

@@ -46,6 +46,10 @@ public class PlayerController : MonoBehaviour
     {
         var scene = gameObject.scene;
         positionKey = "Unlimited.PlayerPosition.v1." + (string.IsNullOrEmpty(scene.path) ? scene.name : scene.path);
+        // A V7 underground spawn can now be inside solid rock. Preserve the
+        // old position and use the scene spawn for the new graph's first run.
+        if (FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>())
+            positionKey += "." + Unlimited.Caves.UndergroundCaveWorld.ConnectedTopologyVersion;
         positionInitialized = true;
         if (!savePlayerPosition || !PlayerPrefs.HasKey(positionKey)) return;
         try

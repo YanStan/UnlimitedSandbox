@@ -3,7 +3,7 @@ using UnityEngine;
 using Unity.Mathematics;
 using Unlimited.HybridWorld;
 namespace Unlimited.Caves {
-public sealed class UndergroundCaveWorld : MonoBehaviour {
+public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  public Transform player; public Material material; public Mesh[] meshes; public int[] masks; public int seed=12345; public float roofClearance=10, loadRadius=150, unloadRadius=200; public int maxLoadsPerFrame=4; public bool debugForce; public float debugDepth=100;
  static readonly Vector3Int[] D={Vector3Int.right,Vector3Int.left,Vector3Int.up,Vector3Int.down,new Vector3Int(0,0,1),new Vector3Int(0,0,-1)};
  struct Variant {public Mesh mesh; public Quaternion rotation; public int mask;}
@@ -13,7 +13,43 @@ public sealed class UndergroundCaveWorld : MonoBehaviour {
  public int ActiveColliders { get { int count=0; foreach(var go in active.Values) { if(!go || !go.activeInHierarchy) continue; var col=go.GetComponent<MeshCollider>(); if(col && col.enabled && col.sharedMesh) count++; } return count; } }
  public string StreamingStatus { get; private set; } = "Waiting for Play Mode";
  static int Face(Vector3 v){int best=0;for(int i=1;i<6;i++)if(Vector3.Dot(v,D[i])>Vector3.Dot(v,D[best]))best=i;return best;}
- void Awake(){ResolveCaveRockMaterial();LoadBakedDensity();for(int i=0;i<64;i++)variants[i]=new List<Variant>();if(meshes==null||masks==null)return;for(int i=0;i<Mathf.Min(meshes.Length,masks.Length);i++){if(!meshes[i])continue;foreach(var f in D)foreach(var u in D){if(Vector3.Dot(f,u)!=0)continue;var q=Quaternion.LookRotation(f,u);int m=0;for(int k=0;k<6;k++)if((masks[i]&(1<<k))!=0)m|=1<<Face(q*D[k]);variants[m].Add(new Variant{mesh=meshes[i],rotation=q,mask=m});}}}
+ // Dedicated entrances never participate in ordinary underground cell selection.
+ internal const string EntranceExpansionPrefix="Expansion_Entrance_", BranchExpansionPrefix="Expansion_Branch_";
+ internal static bool IsExpansionEntrance(Mesh m)=>m&&m.name.StartsWith(EntranceExpansionPrefix,System.StringComparison.Ordinal);
+ internal static bool IsExpansionBranch(Mesh m)=>m&&m.name.StartsWith(BranchExpansionPrefix,System.StringComparison.Ordinal);
+ public bool HasExpandedCaveLibrary { get { if(meshes!=null)foreach(var m in meshes)if(IsExpansionEntrance(m)||IsExpansionBranch(m))return true;return false; } }
+ readonly List<Variant>[] expandedVariants=new List<Variant>[64];
+ readonly List<Variant> dedicatedEntranceVariants=new List<Variant>();
+ void Awake(){
+  ResolveCaveRockMaterial();LoadBakedDensity();
+  for(int i=0;i<64;i++){variants[i]=new List<Variant>();expandedVariants[i]=new List<Variant>();}
+  if(meshes==null||masks==null)return;
+  int entryCount=0,branchCount=0;
+  for(int i=0;i<Mathf.Min(meshes.Length,masks.Length);i++){
+   var mesh=meshes[i];if(!mesh)continue;
+   bool entrance=IsExpansionEntrance(mesh),branch=IsExpansionBranch(mesh);
+   if(entrance||branch){
+    if(!densityCache.ContainsKey(mesh)){Debug.LogError("[CaveExpansion] Missing bake for "+mesh.name+"; excluded from generation.",this);continue;}
+    if(entrance)entryCount++;else branchCount++;
+   }
+   foreach(var f in D)foreach(var u in D){
+    if(Vector3.Dot(f,u)!=0)continue;
+    // Keep the authored top facing the surface; allow four yaw rotations only.
+    if(entrance&&u!=Vector3Int.up)continue;
+    var q=Quaternion.LookRotation(f,u);int m=0;
+    for(int k=0;k<6;k++)if((masks[i]&(1<<k))!=0)m|=1<<Face(q*D[k]);
+    var v=new Variant{mesh=mesh,rotation=q,mask=m};
+    if(entrance){if((m&12)==12)dedicatedEntranceVariants.Add(v);}
+    else if(branch)expandedVariants[m].Add(v);
+    else variants[m].Add(v);
+   }
+  }
+  var absent=new List<int>();
+  for(int m=1;m<64;m++)if(variants[m].Count==0&&expandedVariants[m].Count==0)absent.Add(m);
+  if(absent.Count>0)Debug.LogError("[CaveGraph V8] Missing exact port masks: "+string.Join(",",absent)+". A complete library is required for guaranteed connectivity.",this);
+  else Debug.Log("[CaveGraph V8] All 63 nonempty port masks available. Connected shafts, repeating backbone and seeded loops enabled.",this);
+  if(entryCount+branchCount>0)Debug.Log($"[CaveExpansion] Active library: {entryCount} entrance designs, {branchCount} branch designs. Connected V8 topology enabled.",this);
+ }
  // The authored cave surface and its port seams share a rock-only material.
  // Keep a custom Rock V13 assignment, but never inherit the terrain slope blend.
  void ResolveCaveRockMaterial(){
@@ -137,8 +173,11 @@ public sealed class UndergroundCaveWorld : MonoBehaviour {
  if(variants[0]==null)return DensityStatus.Unloaded;
  bool previous=terrainMissing; terrainMissing=false; int m=Mask(c); bool missing=terrainMissing; terrainMissing=previous;
  if(missing)return DensityStatus.Unloaded;
- if(m==0||variants[m].Count==0){if(densityOutside.Count>=32768)densityOutside.Clear();densityOutside.Add(c);return DensityStatus.Outside;}
- v=variants[m][(int)(Hash(c,9)%(uint)variants[m].Count)];
+ if(m==0||(variants[m].Count==0&&expandedVariants[m].Count==0)){if(densityOutside.Count>=32768)densityOutside.Clear();densityOutside.Add(c);return DensityStatus.Outside;}
+ // Retain the old selection for half of eligible cells. New branches only
+ // replace a cell with the exact same rotated port mask; no dangling links.
+ var pool=expandedVariants[m].Count>0&&(variants[m].Count==0||Hash(c,19391)%100u<50u)?expandedVariants[m]:variants[m];
+ v=pool[(int)(Hash(c,9)%(uint)pool.Count)];
  if(densityPlacement.Count>=32768)densityPlacement.Clear();densityPlacement[c]=v;return DensityStatus.Known;
  }
  [ContextMenu("Audit cave column conversion")]
@@ -181,12 +220,103 @@ public sealed class UndergroundCaveWorld : MonoBehaviour {
  Debug.Log($"[CaveDensity] origin={origin}; air={air}; rock={rock}; unknown={unknown}; outside={outside}; unloaded={unloaded}; unreadable={unreadable}; unbaked={unbaked}; total={air+rock+unknown+outside+unloaded+unreadable+unbaked}");
  }
  bool terrainMissing;
- bool Safe(Vector3Int c){Vector3 p=(Vector3)c*50;for(int x=0;x<=2;x++)for(int z=0;z<=2;z++){if(!TerrainHeightSource.TrySample(new double3(p.x+x*25,0,p.z+z*25),double3.zero,out float h)){terrainMissing=true;return false;}if(h<p.y+50+roofClearance)return false;}return true;}
- bool Edge(Vector3Int c,int f){var n=c+D[f];var a=(f%2==0)?c:n;return Hash(a,f/2)%100<(f/2==1?12u:32u)&&Safe(n);}
- int Mask(Vector3Int c){if(!Safe(c))return 0;int m=0;for(int f=0;f<6;f++)if(Edge(c,f))m|=1<<f;return m;}
+ // V8: deterministic connected topology. Every shaft reaches all lower safe
+ // levels. On every third level the entire horizontal backbone is enabled.
+ // Other levels have hashed corridors, side loops and extra vertical links.
+ // No flood fill of the infinite world, no dependence on streaming order.
+ internal const string ConnectedTopologyVersion = "connected-v8";
+ const uint SideCorridorChance = 65u, SideLoopChance = 45u, ExtraVerticalChance = 65u;
+ int topologyFrame = -1;
+ Terrain[] topologyTerrains;
+ readonly Dictionary<Vector2Int,float> topologyGround = new Dictionary<Vector2Int,float>();
+ readonly Dictionary<Vector3Int,int> horizontalTopology = new Dictionary<Vector3Int,int>();
+ void BeginTopologyFrame(){
+  int frame=Time.frameCount;
+  if(topologyFrame==frame)return;
+  topologyFrame=frame;topologyTerrains=Terrain.activeTerrains;
+  topologyGround.Clear();horizontalTopology.Clear();
+ }
+ bool Safe(Vector3Int c){
+  BeginTopologyFrame();var key=new Vector2Int(c.x,c.z);
+  if(!topologyGround.TryGetValue(key,out float ground)){
+   ground=float.PositiveInfinity;
+   // Use the same final-resolution height source as the surface entrance
+   // planner. Draft/absent tiles must not permanently alter graph topology.
+   for(int x=0;x<=2;x++)for(int z=0;z<=2;z++){
+    if(!TryEntranceHeight(topologyTerrains,c.x*50f+x*25f,c.z*50f+z*25f,out float h)){
+     topologyGround[key]=float.NaN;terrainMissing=true;return false;
+    }
+    ground=Mathf.Min(ground,h);
+   }
+   topologyGround[key]=ground;
+  }
+  if(float.IsNaN(ground)){terrainMissing=true;return false;}
+  return ground>=c.y*50f+50f+roofClearance;
+ }
+ bool ShaftX(int x)=>((x^seed)&1)==0;
+ bool ShaftZ(int z)=>((z^(seed>>1))&1)==0;
+ bool IsShaft(Vector3Int c)=>ShaftX(c.x)&&ShaftZ(c.z);
+ bool BackboneLevel(int y)=>((y%3+3)%3)==(int)((uint)seed%3u);
+ // A midpoint lies exactly between two shafts. Only open a complete
+ // two-edge corridor when *all* of its cells have adequate rock cover.
+ bool CorridorOpen(Vector3Int mid){
+  bool sx=ShaftX(mid.x),sz=ShaftZ(mid.z);
+  if(sx==sz)return false;
+  int axis=sx?2:0;
+  if(!BackboneLevel(mid.y)&&Hash(mid,20410+axis)%100u>=SideCorridorChance)return false;
+  var step=D[axis*2];
+  return Safe(mid)&&Safe(mid-step)&&Safe(mid+step);
+ }
+ bool SideLoop(Vector3Int mid,Vector3Int pocket){
+  int axis=mid.x!=pocket.x?0:2;
+  var lower=axis==0?(mid.x<pocket.x?mid:pocket):(mid.z<pocket.z?mid:pocket);
+  return Hash(lower,20500+axis)%100u<SideLoopChance&&CorridorOpen(mid)&&Safe(pocket);
+ }
+ int ComputeHorizontalMask(Vector3Int c){
+  if(!Safe(c))return 0;
+  bool sx=ShaftX(c.x),sz=ShaftZ(c.z);int m=0;
+  if(sx&&sz){
+   for(int f=0;f<6;f++)if(f!=2&&f!=3&&CorridorOpen(c+D[f]))m|=1<<f;
+  }else if(sx||sz){
+   if(!CorridorOpen(c))return 0;
+   // The two primary links connect to the neighbouring vertical shafts.
+   m=sx?48:3;
+   int side=sx?0:4;
+   for(int f=side;f<=side+1;f++)if(SideLoop(c,c+D[f]))m|=1<<f;
+  }else{
+   // An extra cell can never form a standalone pocket: each of its links
+   // attaches to a complete, already connected horizontal corridor.
+   for(int f=0;f<6;f++)if(f!=2&&f!=3&&SideLoop(c+D[f],c))m|=1<<f;
+  }
+  return m;
+ }
+ int HorizontalMask(Vector3Int c){
+  BeginTopologyFrame();
+  if(horizontalTopology.TryGetValue(c,out int cached))return cached;
+  bool previous=terrainMissing;terrainMissing=false;
+  int m=ComputeHorizontalMask(c);bool missing=terrainMissing;
+  terrainMissing=previous||missing;
+  if(!missing)horizontalTopology[c]=m;
+  return m;
+ }
+ int Mask(Vector3Int c){
+  if(!Safe(c))return 0;
+  int m=HorizontalMask(c);
+  bool shaft=IsShaft(c);
+  if(!shaft&&m==0)return 0;
+  for(int f=2;f<=3;f++){
+   var n=c+D[f];
+   if(shaft){if(Safe(n))m|=1<<f;continue;}
+   // Optional vertical links may join only two already connected cells.
+   // Hash the lower endpoint, so both sides always agree about the port.
+   var lower=f==2?c:n;
+   if(Hash(lower,20601)%100u<ExtraVerticalChance&&HorizontalMask(n)!=0)m|=1<<f;
+  }
+  return m;
+ }
  void Update(){using var timing=Unlimited.DigTiming.Measure("caveUpdate");Unlimited.DigTiming.StartupState("caveActive",active.Count);Unlimited.DigTiming.StartupState("cavePending",wanted.Count);if(!player){var p=FindFirstObjectByType<global::PlayerController>();if(p)player=p.transform;}if(!player||!material){StreamingStatus=!player?"Waiting for player":"Missing material";return;}Vector3 pos=player.position;bool below=TerrainHeightSource.TrySample(new double3(pos.x,0,pos.z),double3.zero,out float h)&&pos.y<h-2; if(lastDebug!=debugForce||lastDepth!=debugDepth){Clear();lastDebug=debugForce;lastDepth=debugDepth;}if(debugForce)pos.y-=debugDepth;
  Unlimited.DigTiming.StartupState("underground",below?1:0);
- bool prewarm=!below&&!debugForce&&Time.unscaledTime<prewarmUntil; if(prewarm)pos=prewarmPosition; float radius=prewarm?Mathf.Min(loadRadius,Mathf.Max(0,digPrewarmRadius)):loadRadius; if(!below&&!debugForce&&!prewarm){Clear();StreamingStatus="Inactive (above ground or terrain unavailable)";return;}StreamingStatus=debugForce?"Debug Force":prewarm?"Dig prewarm":"Underground";if(Time.unscaledTime>=next){using var scanTiming=Unlimited.DigTiming.Measure("caveScan");next=Time.unscaledTime+.1f;wanted.Clear();remove.Clear();forget.Clear();foreach(var pair in retry)if(pair.Value<=Time.unscaledTime||Vector3.Distance((Vector3)pair.Key*50+Vector3.one*25,pos)>unloadRadius)forget.Add(pair.Key);foreach(var c in forget)retry.Remove(c);forget.Clear();foreach(var c in rejected)if(Vector3.Distance((Vector3)c*50+Vector3.one*25,pos)>unloadRadius)forget.Add(c);foreach(var c in forget)rejected.Remove(c);foreach(var pair in active)if(Vector3.Distance((Vector3)pair.Key*50+Vector3.one*25,pos)>unloadRadius)remove.Add(pair.Key);foreach(var c in remove){active[c].SetActive(false);Destroy(active[c]);active.Remove(c); dirtyModules.Add(c); clipTopologyDirty=true;}var center=Vector3Int.FloorToInt(pos/50);int r=Mathf.CeilToInt(radius/50)+1;for(int x=-r;x<=r;x++)for(int y=-r;y<=r;y++)for(int z=-r;z<=r;z++){var c=center+new Vector3Int(x,y,z);if(!active.ContainsKey(c)&&!rejected.Contains(c)&&!retry.ContainsKey(c)&&Vector3.Distance((Vector3)c*50+Vector3.one*25,pos)<=radius)wanted.Add(c);}wanted.Sort((a,b)=>((Vector3)a*50+Vector3.one*25-pos).sqrMagnitude.CompareTo(((Vector3)b*50+Vector3.one*25-pos).sqrMagnitude));}
+ bool prewarm=!below&&!debugForce&&Time.unscaledTime<prewarmUntil; if(prewarm)pos=prewarmPosition; bool entranceWarm=false; if(!below&&!debugForce&&!prewarm&&TryEntrancePrewarm(pos,out var entranceTarget)){entranceWarm=true;pos=entranceTarget;} float radius=entranceWarm?Mathf.Min(loadRadius,75f):prewarm?Mathf.Min(loadRadius,Mathf.Max(0,digPrewarmRadius)):loadRadius; if(!below&&!debugForce&&!prewarm&&!entranceWarm){Clear();StreamingStatus="Inactive (above ground or terrain unavailable)";return;}StreamingStatus=debugForce?"Debug Force":entranceWarm?"Entrance prewarm":prewarm?"Dig prewarm":"Underground";if(Time.unscaledTime>=next){using var scanTiming=Unlimited.DigTiming.Measure("caveScan");next=Time.unscaledTime+.1f;wanted.Clear();remove.Clear();forget.Clear();foreach(var pair in retry)if(pair.Value<=Time.unscaledTime||Vector3.Distance((Vector3)pair.Key*50+Vector3.one*25,pos)>unloadRadius)forget.Add(pair.Key);foreach(var c in forget)retry.Remove(c);forget.Clear();foreach(var c in rejected)if(Vector3.Distance((Vector3)c*50+Vector3.one*25,pos)>unloadRadius)forget.Add(c);foreach(var c in forget)rejected.Remove(c);foreach(var pair in active)if(Vector3.Distance((Vector3)pair.Key*50+Vector3.one*25,pos)>unloadRadius)remove.Add(pair.Key);foreach(var c in remove){active[c].SetActive(false);Destroy(active[c]);active.Remove(c); dirtyModules.Add(c); clipTopologyDirty=true;}var center=Vector3Int.FloorToInt(pos/50);int r=Mathf.CeilToInt(radius/50)+1;for(int x=-r;x<=r;x++)for(int y=-r;y<=r;y++)for(int z=-r;z<=r;z++){var c=center+new Vector3Int(x,y,z);if(!active.ContainsKey(c)&&!rejected.Contains(c)&&!retry.ContainsKey(c)&&Vector3.Distance((Vector3)c*50+Vector3.one*25,pos)<=radius)wanted.Add(c);}wanted.Sort((a,b)=>((Vector3)a*50+Vector3.one*25-pos).sqrMagnitude.CompareTo(((Vector3)b*50+Vector3.one*25-pos).sqrMagnitude));}
  for(int i=0;i<Mathf.Max(1,maxLoadsPerFrame)&&wanted.Count>0;i++){var c=wanted[0];wanted.RemoveAt(0);Variant v; DensityStatus state; using(Unlimited.DigTiming.Measure("caveResolve")) state=ResolveDensityCell(c,out v);if(state==DensityStatus.Unloaded){retry[c]=Time.unscaledTime+5f;continue;}if(state==DensityStatus.Outside){rejected.Add(c);continue;}if(active.ContainsKey(c))continue;using var createTiming=Unlimited.DigTiming.Measure("caveModuleCreate");var go=new GameObject("Underground "+c);go.transform.SetParent(transform,false);go.transform.SetPositionAndRotation((Vector3)c*50+Vector3.one*25-v.rotation*(Vector3.one*25),v.rotation);go.AddComponent<MeshFilter>().sharedMesh=v.mesh;go.AddComponent<MeshRenderer>().sharedMaterial=material;using(Unlimited.DigTiming.Measure("caveModuleCollider")) go.AddComponent<MeshCollider>().sharedMesh=v.mesh;Unlimited.DigTiming.Count("caveModulesCreated",1);active.Add(c,go); dirtyModules.Add(c); clipTopologyDirty=true;go.AddComponent<CaveReplacementClip>().Initialize(v.mesh);}if(Time.unscaledTime>=report){report=Time.unscaledTime+5;Debug.Log($"[UndergroundCaves] active={active.Count}; pending={wanted.Count}; debug={debugForce}");}}
  float nextClip;
  readonly CavePortSeams seams = new CavePortSeams();

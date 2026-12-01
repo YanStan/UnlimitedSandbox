@@ -6,6 +6,42 @@ public sealed class CaveDensityAudit : EditorWindow {
  const int N=51, Count=N*N*N;
  [MenuItem("Unlimited/Caves/Audit density library")]
  static void Open(){GetWindow<CaveDensityAudit>("Cave Density Audit");}
+ // Editor-only: never add flood-fill cost to the game's startup or digging.
+ [MenuItem("Unlimited/Caves/Audit connected cave ports (V8)")]
+ static void AuditConnectedPorts(){
+  var world=FindFirstObjectByType<UndergroundCaveWorld>();
+  if(!world||world.meshes==null||world.masks==null){Debug.LogError("[CaveGraph V8] Open the configured game scene first.");return;}
+  int pass=0,fail=0;
+  int[] ports={50+N*(25+N*25),N*(25+N*25),25+N*(50+N*25),25+N*N*25,25+N*(25+N*50),25+N*25};
+  for(int slot=0;slot<world.meshes.Length;slot++){
+   var mesh=world.meshes[slot];
+   int mask=slot<world.masks.Length?world.masks[slot]&63:0;
+   var asset=world.bakedDensity!=null&&slot<world.bakedDensity.Length?world.bakedDensity[slot]:null;
+   var b=asset?asset.bytes:null;
+   string name=mesh?mesh.name:"missing mesh";
+   if(!mesh||mask==0||b==null||b.Length!=Count*2){fail++;Debug.LogError($"[CaveGraph V8] Slot {slot} {name}: missing valid mesh, mask or bake.",world);continue;}
+   int root=-1;bool valid=true;
+   for(int f=0;f<6;f++)if((mask&(1<<f))!=0){
+    if(Read(b,ports[f])>=0)valid=false;
+    if(root<0)root=ports[f];
+   }
+   if(!valid){fail++;Debug.LogError($"[CaveGraph V8] Slot {slot} {name}: blocked port centre.",world);continue;}
+   var queue=new int[Count];var seen=new bool[Count];int head=0,tail=0;
+   void Visit(int k){if(!seen[k]&&Read(b,k)<0){seen[k]=true;queue[tail++]=k;}}
+   Visit(root);
+   while(head<tail){int k=queue[head++],x=k%N,y=(k/N)%N,z=k/(N*N);
+    if(x>0)Visit(k-1);if(x<N-1)Visit(k+1);
+    if(y>0)Visit(k-N);if(y<N-1)Visit(k+N);
+    if(z>0)Visit(k-N*N);if(z<N-1)Visit(k+N*N);
+   }
+   int blocked=0,isolated=0;
+   for(int f=0;f<6;f++)if((mask&(1<<f))!=0&&!seen[ports[f]])blocked|=1<<f;
+   for(int k=0;k<Count;k++)if(!seen[k]&&Read(b,k)<0)isolated++;
+   if(blocked!=0||isolated>0){fail++;Debug.LogError($"[CaveGraph V8] Slot {slot} {name}: disconnected port mask={blocked}; isolated air samples={isolated}.",world);}
+   else pass++;
+  }
+  Debug.Log($"[CaveGraph V8] Port/air connectivity audit: PASS={pass}; FAIL={fail}. No library or scene assets changed.",world);
+ }
  void OnEnable(){SceneView.duringSceneGui+=Draw;}
  void OnDisable(){SceneView.duringSceneGui-=Draw;}
  static short Read(byte[] b,int i){return unchecked((short)(b[2*i]|(b[2*i+1]<<8)));}

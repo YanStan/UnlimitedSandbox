@@ -7,6 +7,7 @@ using UnityEngine;
 using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using Unlimited.DensityTest;
+using Unlimited.Caves;
 
 namespace Unlimited.HybridWorld
 {
@@ -292,7 +293,11 @@ namespace Unlimited.HybridWorld
                 var folder=Path.Combine(Application.persistentDataPath,"HybridWorld"); Directory.CreateDirectory(folder);
                 var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
                 saveScene=scene;
-                savePath=Path.Combine(folder,"snapshot-v3-"+scene+".json");
+                // Modular entrances use a dedicated persistent snapshot. Older snapshots
+                // contain pre-modular Density columns and must never override the new geometry.
+                var caveLibrary=FindFirstObjectByType<UndergroundCaveWorld>();
+                savePath=Path.Combine(folder,"snapshot-v3-"+scene+(caveLibrary?".cave-connected-v8.json":".modular-entrances-v6.json"));
+                Debug.Log("[CaveEntrances] Gameplay snapshot: "+savePath+". Legacy snapshots are not loaded or modified.");
                 if(!File.Exists(savePath)) return;
                 var saved=JsonUtility.FromJson<SavedWorld>(File.ReadAllText(savePath));
                 if(saved==null || (saved.version!=3 && saved.version!=4 && saved.version!=5 && saved.version!=6) || saved.scene!=scene || saved.operations==null || (saved.version<6 && saved.patches==null)) throw new Exception("Invalid snapshot");
@@ -564,6 +569,124 @@ namespace Unlimited.HybridWorld
         int hx, hz, holeResolution;
         readonly List<Mesh> meshes = new List<Mesh>();
         GameObject patch;
+        // Untouched procedural entrances are streamed, not stored in player saves.
+        bool virginEntrance;
+        SurfaceEntrance entranceRequest, entrancePlan;
+        float nextEntranceWork;
+        readonly Dictionary<Vector2Int,float> entranceBuildRetry=new Dictionary<Vector2Int,float>();
+        readonly List<Vector2Int> entranceRegions=new List<Vector2Int>();
+        readonly HashSet<Vector2Int> reportedSavedEntranceRegions=new HashSet<Vector2Int>();
+        UndergroundCaveWorld entranceWorld;
+
+        static float EntranceRegionDistance(Vector2Int region,Vector3 p) {
+            float x=region.x*UndergroundCaveWorld.EntranceRegionX,z=region.y*UndergroundCaveWorld.EntranceRegionZ;
+            float dx=p.x-Mathf.Clamp(p.x,x,x+UndergroundCaveWorld.EntranceRegionX);
+            float dz=p.z-Mathf.Clamp(p.z,z,z+UndergroundCaveWorld.EntranceRegionZ);
+            return dx*dx+dz*dz;
+        }
+        bool ExternalEntranceNeighbour(double3 origin,SurfaceEntrance plan) {
+            var n=FindPatch(origin);
+            return n && (!n.virginEntrance||n.entrancePlan==null||n.entrancePlan.region!=plan.region);
+        }
+        bool EntrancePatchReady(Vector2Int address) {
+            foreach(var t in Terrain.activeTerrains)
+                if(TryHoleBounds(t,address.x,address.y,out _,out _,out _,out _))return true;
+            return false;
+        }
+        void TickSurfaceEntrances() {
+            if(loadFailed || Time.unscaledTime<nextEntranceWork)return;
+            if(!entranceWorld)entranceWorld=FindFirstObjectByType<UndergroundCaveWorld>();
+            if(!entranceWorld) { nextEntranceWork=Time.unscaledTime+2f;return; }
+            nextEntranceWork=Time.unscaledTime+Mathf.Max(.2f,entranceWorld.entranceWorkInterval);
+            using var timing=Unlimited.DigTiming.Measure("caveEntranceStream");
+            var cam=FindPlayerCamera();if(!cam)return;
+            var pos=cam.transform.position;
+            float radius=Mathf.Max(32f,entranceWorld.entranceLoadRadius);
+            float unload=Mathf.Max(radius+32f,entranceWorld.entranceUnloadRadius);
+            bool enabled=entranceWorld.SurfaceEntrancesEnabled;
+            // All virgin members of an entrance may stream out together. A
+            // player's edited member (or an edited external seam partner) pins
+            // its neighbours until their terrain tile itself streams out.
+            for(int i=patches.Count-1;i>=0;i--) {
+                var unloadWorker=patches[i];if(!unloadWorker||!unloadWorker.virginEntrance||!unloadWorker.patch)continue;
+                var plan=unloadWorker.entrancePlan;
+                var c=unloadWorker.patch.transform.position;
+                float distance=plan!=null?plan.HorizontalDistanceSquared(pos):(new Vector2(pos.x-c.x,pos.z-c.z)).sqrMagnitude;
+                if(enabled&&distance<=unload*unload)continue;
+                bool pinned=false;
+                if(plan!=null)foreach(var a in plan.footprints) {
+                    var member=FindPatch(new double3(a.x,0,a.y));
+                    if((member&&!member.virginEntrance)||savedCache.ContainsKey(a)||pending.ContainsKey(a)){pinned=true;break;}
+                    // Inspect external neighbours of every member, not only
+                    // the current worker, to avoid tearing an edited seam.
+                    if(member) {
+                        var o=WorldCoordinates.DensityOrigin(member.activeKey);
+                        if(ExternalEntranceNeighbour(o+new double3(-16,0,0),plan)||ExternalEntranceNeighbour(o+new double3(16,0,0),plan)||
+                           ExternalEntranceNeighbour(o+new double3(0,0,-16),plan)||ExternalEntranceNeighbour(o+new double3(0,0,16),plan)){pinned=true;break;}
+                    }
+                }
+                if(pinned)continue;
+                patches.RemoveAt(i);unloadWorker.Restore();Destroy(unloadWorker.gameObject);
+                Unlimited.DigTiming.Count("caveEntrancesUnloaded",1);return;
+            }
+            if(!enabled)return;
+            // Avoid building a new entrance while the player's own edited column
+            // is still awaiting restoration (startup collision has priority).
+            var playerKey=WorldCoordinates.DensityOrigin(WorldCoordinates.DensityAt(new double3(pos.x,0,pos.z)));
+            if(pending.ContainsKey(new Vector2Int((int)playerKey.x,(int)playerKey.z)))return;
+            var lo=UndergroundCaveWorld.EntranceRegion(pos.x-radius,pos.z-radius);
+            var hi=UndergroundCaveWorld.EntranceRegion(pos.x+radius,pos.z+radius);
+            entranceRegions.Clear();
+            for(int z=lo.y;z<=hi.y;z++)for(int x=lo.x;x<=hi.x;x++) {
+                var region=new Vector2Int(x,z);
+                if(EntranceRegionDistance(region,pos)<=radius*radius)entranceRegions.Add(region);
+            }
+            entranceRegions.Sort((a,b)=>EntranceRegionDistance(a,pos).CompareTo(EntranceRegionDistance(b,pos)));
+            SurfaceEntrance best=null;Vector2Int bestAddress=default;float bestDistance=radius*radius;
+            // Consume cached plans nearest first. Work is bounded to one
+            // column per interval; the mouth is always the last virgin column.
+            foreach(var region in entranceRegions) {
+                if(!entranceWorld.TryCachedEntrance(region,out var e)||e==null)continue;
+                float distance=e.HorizontalDistanceSquared(pos);if(distance>bestDistance)continue;
+                if(!reportedSavedEntranceRegions.Contains(region)) {
+                    foreach(var a in e.footprints) {
+                        if(!savedCache.ContainsKey(a)&&!pending.ContainsKey(a))continue;
+                        reportedSavedEntranceRegions.Add(region);
+                        Debug.Log($"[CaveEntrances V6] Saved player edits at {a} overlap entrance {region}; preserving the edits from the modular gameplay snapshot.");
+                        break;
+                    }
+                }
+                foreach(var address in e.footprints) {
+                    if(FindPatch(new double3(address.x,0,address.y)))continue;
+                    // Never overwrite a saved/player-edited column. Wait for
+                    // its normal restore queue before continuing this group.
+                    if(savedCache.ContainsKey(address)||pending.ContainsKey(address))break;
+                    if(entranceBuildRetry.TryGetValue(address,out float retry)&&Time.unscaledTime<retry)break;
+                    if(!EntrancePatchReady(address))break;
+                    best=e;bestAddress=address;bestDistance=distance;break;
+                }
+            }
+            if(best==null) {
+                foreach(var region in entranceRegions) {
+                    if(entranceWorld.TryCachedEntrance(region,out _)||!entranceWorld.EntranceCanPlan(region))continue;
+                    entranceWorld.TryPlanEntrance(region,out _);return;
+                }
+                return;
+            }
+            using var buildTiming=Unlimited.DigTiming.Measure("caveEntranceBuild");
+            var go=new GameObject("Procedural Cave Entrance State");go.transform.SetParent(transform,false);
+            var w=go.AddComponent<HybridDensityPatchProbe>();w.worker=true;w.owner=this;w.virginEntrance=true;w.entranceRequest=best;
+            w.CreatePatch(false,new Vector3(bestAddress.x+8,best.surfaceY,bestAddress.y+8));w.entranceRequest=null;
+            if(!w.patch) {
+                Destroy(go);if(entranceBuildRetry.Count>=1024)entranceBuildRetry.Clear();entranceBuildRetry[bestAddress]=Time.unscaledTime+5f;return;
+            }
+            RegisterPatch(w);entranceBuildRetry.Remove(bestAddress);
+            Unlimited.DigTiming.Count("caveEntranceColumnsCreated",1);
+            if(bestAddress==best.footprint) {
+                Unlimited.DigTiming.Count("caveEntrancesCreated",1);
+                Debug.Log($"[CaveEntrances V4] OPEN bent modular mouth=({best.target.x:F0}, {best.surfaceY:F1}, {best.target.z:F0}); connected at {best.target}; region={best.region}; modules={best.modules.Length}; bend={best.BendDistance:F1}m; blockedY={best.BlockedShaftY}; patches={best.footprints.Count}");
+            }
+        }
         // Only sections with actual replacement geometry may own cave volume.
         readonly List<Bounds> cachedReplacementBounds = new List<Bounds>();
         // Track edited faces using the existing spatial history. Each strike is
@@ -725,7 +848,7 @@ namespace Unlimited.HybridWorld
             }
             return source;
         }
-        void Start() { if(!worker) LoadIndex(); }
+        void Start() { if(!worker) { LoadIndex(); nextEntranceWork=Time.unscaledTime+2f; } }
         void Update()
         {
             if(worker || shuttingDown) return;
@@ -747,7 +870,7 @@ namespace Unlimited.HybridWorld
             for(int i=patches.Count-1;i>=0;i--) {
                 var w=patches[i];
                 if(!w || !w.patch || !w.terrain || !w.terrain.isActiveAndEnabled || w.terrain.terrainData!=w.data || w.data.holesResolution!=w.holeResolution) {
-                    if(w) { if(w.activeField!=null) { var saved=Capture(w); pending[new Vector2Int(saved.x,saved.z)]=saved; savedCache[new Vector2Int(saved.x,saved.z)]=saved; dirtyPatches.Remove(w); saveDirty=true; } w.Restore(); Destroy(w.gameObject); }
+                    if(w) { if(w.activeField!=null && !w.virginEntrance) { var saved=Capture(w); pending[new Vector2Int(saved.x,saved.z)]=saved; savedCache[new Vector2Int(saved.x,saved.z)]=saved; dirtyPatches.Remove(w); saveDirty=true; } w.Restore(); Destroy(w.gameObject); }
                     patches.RemoveAt(i);
                     if(!w) PruneDestroyedSectionOwners();
                     SaveWorld();
@@ -770,7 +893,7 @@ namespace Unlimited.HybridWorld
             }
             if (build) dig = false;
             if(preview && (patches.Count>0 || strikes.Count>0 || pending.Count>0)) { dirtyPatches.Clear(); ClearPatches(); pending.Clear(); savedCache.Clear(); saveDirty=true; SaveWorld(true); return; }
-            if(!preview && !dig && !build) { UpdateBrushPreview(); LoadOne(); return; }
+            if(!preview && !dig && !build) { UpdateBrushPreview(); int before=pending.Count; LoadOne(); if(before==pending.Count) TickSurfaceEntrances(); return; }
             BrushPreview.Hide();
             var cam=FindPlayerCamera(); if(!cam) { Debug.LogWarning("[HybridDig] No player camera"); return; }
             Vector3? targetPoint=null;
@@ -874,6 +997,25 @@ namespace Unlimited.HybridWorld
                     if(r.collider is TerrainCollider) throw new Exception("Terrain collider still present inside hole: "+r.collider.name);
                 }
                 if(!hit && preview) throw new Exception("Density collider raycast failed");
+                if(entrancePlan!=null && (int)o.x==entrancePlan.footprint.x && (int)o.z==entrancePlan.footprint.y) {
+                    // Verify the generated MeshCollider, not just the analytic
+                    // field. A ray from inside the mouth must hit the bend
+                    // before it can reach the old straight shaft's midpoint.
+                    int blockedRays=0;
+                    float startY=entrancePlan.surfaceY-.25f;
+                    float maxDistance=startY-entrancePlan.BlockedShaftY+1f;
+                    for(int i=0;i<5;i++) {
+                        float dx=i==1?.5f:i==2?-.5f:0f;
+                        float dz=i==3?.5f:i==4?-.5f:0f;
+                        var start=new Vector3(entrancePlan.target.x+dx,startY,entrancePlan.target.z+dz);
+                        foreach(var r in Physics.RaycastAll(start,Vector3.down,maxDistance)) {
+                            if(!r.collider.transform.IsChildOf(patch.transform))continue;
+                            blockedRays++;break;
+                        }
+                    }
+                    if(blockedRays<3)throw new Exception($"[CaveEntrances V4] Final MeshCollider audit failed: {blockedRays}/5 rays blocked; mouth not opened");
+                    Debug.Log($"[CaveEntrances V4] FINAL MESH PASS: {blockedRays}/5 rays blocked by generated Density collider; bend at mouth {entrancePlan.target.x},{entrancePlan.target.z}");
+                }
                 SealCubicField();
                 Debug.Log($"[HybridTerrainHole] PASS: {w} x {h} hole, density collider hit; F8 restores terrain");
             } catch(Exception e) { Restore(); Debug.LogError("[HybridTerrainHole] FAIL: "+e); }
@@ -1006,7 +1148,7 @@ namespace Unlimited.HybridWorld
                     foreach(var m in w.meshes) if(m && !retained.Contains(m)) Destroy(m);
                     w.meshes.Clear(); w.meshes.AddRange(retained); w.meshes.AddRange(outputs[i]);
                 }
-                foreach(var w in affected) dirtyPatches.Add(w);
+                foreach(var w in affected) { w.virginEntrance=false; dirtyPatches.Add(w); }
                 saveDirty=true;
                 strikes.Add(p); buildStrikes.Add(build); shapeStrikes.Add(brushShape); sizeStrikes.Add(size); using (Unlimited.DigTiming.Measure("physicsSync")) Physics.SyncTransforms();
                 if(build) { lastBuildBrush=p; lastBuildExtent=size.x; safetyFrames=3; LiftPlayerAboveBuild(p); }
@@ -1455,6 +1597,12 @@ namespace Unlimited.HybridWorld
             throw new InvalidOperationException("No active hybrid world controller");
         }
         internal static void DensityRenderers(List<Renderer> result) { foreach(var w in FindObjectsByType<HybridDensityPatchProbe>(FindObjectsSortMode.None))if(w.worker&&w.patch)result.AddRange(w.patch.GetComponentsInChildren<Renderer>()); }
+        bool HasDensityNeighbour(double3 origin) {
+            if(owner&&owner.FindPatch(origin))return true;
+            // Both members are sampled from the same entrance plan. During
+            // staged creation the final shared boundary is already known.
+            return entrancePlan!=null&&entrancePlan.ContainsFootprint(new Vector2Int((int)origin.x,(int)origin.z));
+        }
         Mesh ClipAndStitch(Mesh source,double3 origin,int baseY,out Mesh seam,out Material sectionMaterial,out Material seamMaterial)
         {
             seam=null; sectionMaterial=material; seamMaterial=material;
@@ -1487,8 +1635,8 @@ namespace Unlimited.HybridWorld
                 bool horizontal=On(q.z,minZ)||On(q.z,maxZ);
                 if(!vertical&&!horizontal)return q;
                 if(owner) {
-                    if(vertical && owner.FindPatch(origin+new double3(q.x<0?-16:16,0,0))) vertical=false;
-                    if(horizontal && owner.FindPatch(origin+new double3(0,0,q.z<0?-16:16))) horizontal=false;
+                    if(vertical && HasDensityNeighbour(origin+new double3(q.x<0?-16:16,0,0))) vertical=false;
+                    if(horizontal && HasDensityNeighbour(origin+new double3(0,0,q.z<0?-16:16))) horizontal=false;
                     if(!vertical && !horizontal) return q;
                 }
                 if(vertical) {
@@ -1528,7 +1676,7 @@ namespace Unlimited.HybridWorld
                     bool horizontal=(On(a.z,minZ)&&On(b.z,minZ))||(On(a.z,maxZ)&&On(b.z,maxZ));
                     if(!vertical&&!horizontal)continue;
                     if(!surfaceTriangle || !NearTerrainSurface(a)||!NearTerrainSurface(b))continue;
-                    if(owner && ((vertical && owner.FindPatch(origin+new double3(a.x<0?-16:16,0,0))) || (horizontal && owner.FindPatch(origin+new double3(0,0,a.z<0?-16:16))))) continue;
+                    if(owner && ((vertical && HasDensityNeighbour(origin+new double3(a.x<0?-16:16,0,0))) || (horizontal && HasDensityNeighbour(origin+new double3(0,0,a.z<0?-16:16))))) continue;
                     int axis=vertical?2:0;float step=vertical?dz:dx;int count=vertical?h:w;
                     float delta=b[axis]-a[axis];if(Mathf.Abs(delta)<1e-7f)continue;
                     var cuts=new List<float>();
@@ -1544,7 +1692,7 @@ namespace Unlimited.HybridWorld
                     else if(On(a.x,maxX)&&On(b.x,maxX)) outward=Vector3.right;
                     else if(On(a.z,minZ)&&On(b.z,minZ)) outward=Vector3.back;
                     else if(On(a.z,maxZ)&&On(b.z,maxZ)) outward=Vector3.forward;
-                    if(outward==Vector3.zero || (owner && owner.FindPatch(origin+new double3(outward.x*16,0,outward.z*16)))) continue;
+                    if(outward==Vector3.zero || (owner && HasDensityNeighbour(origin+new double3(outward.x*16,0,outward.z*16)))) continue;
                     if((a-b).sqrMagnitude<1e-10f) continue;
                     if(!surfaceTriangle || !NearTerrainSurface(a)||!NearTerrainSurface(b)) continue;
                     // Render-only terrain-following transition, with terrain shading normals.
@@ -1615,7 +1763,19 @@ namespace Unlimited.HybridWorld
                 heights[x,z]=h; low=Mathf.Min(low,h); high=Mathf.Max(high,h);
             }
             surfaceMinY=low; surfaceMaxY=high;
+            SurfaceEntrance entrance=null;
+            UndergroundCaveWorld caveWorld=null;
+            if(snapshot==null) {
+                caveWorld=FindFirstObjectByType<UndergroundCaveWorld>();
+                if(caveWorld && caveWorld.SurfaceEntrancesEnabled) {
+                    entrance=entranceRequest;
+                    if(entrance==null && caveWorld.TryCachedEntranceFootprint(new Vector2Int((int)origin.x,(int)origin.z),out var planned)) entrance=planned;
+                }
+            }
+            entrancePlan=entrance;
+            if(entranceRequest!=null && entrance==null) throw new Exception("Cave entrance disabled or unavailable");
             int baseY=snapshot!=null?snapshot.baseY:Mathf.FloorToInt(low/16)*16-16;
+            if(entrance!=null)baseY=Mathf.Min(baseY,Mathf.FloorToInt(entrance.target.y/16f)*16-16);
             int topY=snapshot!=null?snapshot.topY:Mathf.CeilToInt(high/16)*16+16;
             Debug.Log($"[HybridDensityPatch] HEIGHTS: {low:F3} .. {high:F3}, base {baseY}, top {topY}");
             var config=GetComponent<DensityWorldConfig>(); if(!config) config=gameObject.AddComponent<DensityWorldConfig>();
@@ -1634,7 +1794,10 @@ namespace Unlimited.HybridWorld
                 for(int i=0;i<decoded.Length;i++) field.surfaceCache[i]=decoded[i];
                 field.RestoreSharpCells(snapshot.sharpCells ?? Array.Empty<Vector3Int>(),0);
             }
-            if(snapshot==null) ImportCaveDensity(field,key,baseY,baseY,topY);
+            if(snapshot==null) {
+                if(entrance!=null)ImportEntranceDensity(field,key,baseY,topY,caveWorld,entrance);
+                else ImportCaveDensity(field,key,baseY,baseY,topY);
+            }
             RestoreBandIndex(snapshot,baseY,topY);
             activeField=field; activeConfig=config; activeKey=key; activeBaseY=baseY; activeTopY=topY;
             if(digPoint.HasValue) {
@@ -1657,6 +1820,56 @@ namespace Unlimited.HybridWorld
             ConfigureDensityRockDepth();
             Debug.Log("[HybridMaterial] Density uses "+material.shader.name);
             return BuildGeometry(field,key,baseY,topY,patch,meshes);
+        }
+        // Import the union of existing baked cave air and the modular entrance.
+        // Unlike the legacy bounded-void import, subtraction also handles air
+        // extending above the heightfield or through the lower sampling halo.
+        void ImportEntranceDensity(DensitySurfaceField field,WorldChunkKey key,int baseY,int topY,UndergroundCaveWorld world,SurfaceEntrance entrance) {
+            using var timing=Unlimited.DigTiming.Measure("caveEntranceImport");
+            var origin=WorldCoordinates.DensityOrigin(key);
+            int length=checked(topY-baseY+1);
+            var densities=new float[length];var states=new UndergroundCaveWorld.DensityStatus[length];
+            bool connected=false;
+            bool mouth=(int)origin.x==entrance.footprint.x&&(int)origin.z==entrance.footprint.y;
+            int blockedSamples=0;
+            for(int x=0;x<24;x++)for(int z=0;z<24;z++) {
+                var column=field.surfaceCache[field.IDX(x,z)];if(column==null)continue;
+                float lx=field.GridToWorldX(x),lz=field.GridToWorldZ(z);
+                float wx=(float)origin.x+8+lx,wz=(float)origin.z+8+lz;
+                world.FillWorldDensityColumn(wx,wz,baseY,densities,states);
+                Unlimited.DigTiming.Count("caveEntranceSamples",length);
+                bool open=false;float start=0,previous=0;
+                for(int j=0;j<length;j++) {
+                    int y=baseY+j;var state=states[j];
+                    if(state!=UndergroundCaveWorld.DensityStatus.Known&&state!=UndergroundCaveWorld.DensityStatus.Outside)
+                        throw new Exception($"Cave entrance density unavailable at ({wx},{y},{wz}): {state}");
+                    float original=state==UndergroundCaveWorld.DensityStatus.Outside?1f:densities[j];
+                    float modular=entrance.Density(wx,y,wz);
+                    if(Mathf.Abs(wx-entrance.target.x)<.1f&&Mathf.Abs(wz-entrance.target.z)<.1f&&Mathf.Abs(y-entrance.target.y)<.1f)
+                        connected=original<0f&&modular<0f;
+                    float d=Mathf.Min(original,modular);
+                    if(j==0) { if(d<0f){open=true;start=0;} previous=d;continue; }
+                    if(previous>=0f&&d<0f) { start=j-1+Mathf.Clamp01(previous/(previous-d));open=true; }
+                    if(previous<0f&&d>=0f&&open) {
+                        float end=j-1+Mathf.Clamp01(previous/(previous-d));
+                        SubtractVirginVoid(column,start,end,lx,lz);open=false;
+                    }
+                    previous=d;
+                }
+                if(open)SubtractVirginVoid(column,start,length-1,lx,lz);
+                if(mouth) {
+                    float ox=wx-entrance.target.x,oz=wz-entrance.target.z;
+                    if(ox*ox+oz*oz<=9.01f) {
+                        if(!SolidAt(column,entrance.BlockedShaftY-baseY))
+                            throw new Exception($"[CaveEntrances V4] Imported column still has straight shaft air at ({wx},{entrance.BlockedShaftY},{wz}); mouth not opened");
+                        blockedSamples++;
+                    }
+                }
+            }
+            if(mouth) {
+                if(!connected||blockedSamples!=29)throw new Exception("[CaveEntrances V4] Final column audit failed: connected="+connected+"; blocked samples="+blockedSamples);
+                Debug.Log($"[CaveEntrances V4] FINAL DENSITY PASS: mouth {entrance.target.x},{entrance.target.z}; 29/29 rock samples block the original shaft at Y={entrance.BlockedShaftY}; joins baked cave={connected}");
+            }
         }
         // Experimental: only seed virgin density, never overwrite saved/player-edited columns.
         void ImportCaveDensity(DensitySurfaceField field, WorldChunkKey key, int baseY, int fromY, int toY)
@@ -1789,6 +2002,45 @@ namespace Unlimited.HybridWorld
                 if(c.Count!=4 || c[1].y!=16 || c[2].y!=48) throw new Exception("Idempotent subtraction");
                 SubtractVirginVoid(c,0,16,0,0);
                 if(c.Count!=2 || c[0].y!=48 || c[1].y!=100) throw new Exception("Open lower boundary");
+                // A surface entrance removes an open-ended solid interval; it
+                // must not leave an artificial roof at the original height.
+                var mouth=new List<SurfacePoint>{new SurfacePoint{y=0,kind=SurfaceKind.Ceiling},new SurfacePoint{y=100,kind=SurfaceKind.Top}};
+                SubtractVirginVoid(mouth,30,112,0,0);
+                if(mouth.Count!=2||mouth[1].kind!=SurfaceKind.Top||mouth[1].y!=30) throw new Exception("Open surface entrance subtraction");
+                var e=new SurfaceEntrance(new Vector2Int(-1,-1),new Vector3(-8,20,-8),80,0x13579u);
+                if(e.footprint!=new Vector2Int(-16,-16)||UndergroundCaveWorld.EntranceRegion(-8,-8)!=new Vector2Int(-1,-1)) throw new Exception("Entrance negative coordinates");
+                // Synthetic baked test module with a curved centreline, not
+                // used by the runtime library selection or world generation.
+                var bytes=new byte[51*51*51*2];
+                for(int z=0;z<=50;z++)for(int y=0;y<=50;y++)for(int x=0;x<=50;x++) {
+                    float shift=-12f*Mathf.Sin(y*Mathf.PI/50f);
+                    float dx=x-25f-shift,dz=z-25f;
+                    int d=Mathf.RoundToInt((Mathf.Sqrt(dx*dx+dz*dz)-3f)*256f);
+                    int i=2*(x+51*(y+51*z));bytes[i]=(byte)(d&255);bytes[i+1]=(byte)((d>>8)&255);
+                }
+                var m=new SurfaceEntrance.Module(null,Quaternion.identity,bytes);
+                e.Configure(new[]{m});
+                if(!e.WorldPathConnected())throw new Exception("Entrance world grid path");
+                if(e.WorldPathConnected(true))throw new Exception("Narrow curved tunnel accepted as a wide chamber");
+                if(e.Density(-8,20,-8)>=0||e.Density(-8,80,-8)>=0||e.Density(-8,100,-8)>=0||e.Density(-8,17,-8)<=0) throw new Exception("Entrance port overlap");
+                if(e.Density(-8,50,-8)<=0||e.Density(-17.6f,50,-8)>=0) throw new Exception("Entrance did not retain baked module curvature");
+                if(!e.ContainsFootprint(new Vector2Int(-32,-16))||e.footprints[e.footprints.Count-1]!=e.footprint) throw new Exception("Entrance footprint coverage or build order");
+                foreach(var address in e.footprints)if(UndergroundCaveWorld.EntranceRegion(address.x+8,address.y+8)!=e.region)throw new Exception("Entrance crosses region ownership");
+                // Same endpoints, but a wide off-axis chamber in the baked module.
+                var hallBytes=new byte[51*51*51*2];
+                for(int z=0;z<=50;z++)for(int y=0;y<=50;y++)for(int x=0;x<=50;x++) {
+                    float dx=x-25f,dz=z-25f,dy=y-25f;
+                    float shaft=Mathf.Sqrt(dx*dx+dz*dz)-3f;
+                    float hall=Mathf.Sqrt((dx+4f)*(dx+4f)+dy*dy+dz*dz)-13f;
+                    int d=Mathf.RoundToInt(Mathf.Min(shaft,hall)*256f);
+                    int i=2*(x+51*(y+51*z));hallBytes[i]=(byte)(d&255);hallBytes[i+1]=(byte)((d>>8)&255);
+                }
+                e.SetModules(new[]{new SurfaceEntrance.Module(null,Quaternion.identity,hallBytes)});
+                if(!e.WorldPathConnected(true))throw new Exception("Connected wide module rejected");
+                if(e.VerifyBlockedShaft())throw new Exception("Straight shaft plus hall accepted as bent passage");
+                e.EnableBend();
+                if(!e.VerifyBlockedShaft()||!e.WorldPathConnected(true))throw new Exception("Bent hall failed connected detour test");
+                Debug.Log("[CaveEntrances V4] PASS: baked curvature, narrow path rejection, connected wide chamber, footprint coverage, negative coordinates");
                 Debug.Log("[CaveDensityLocal] PASS: band addresses, adjacent voids, repeated and open cuts");
             } catch(Exception e) { Debug.LogError("[CaveDensityLocal] FAIL: "+e); }
         }

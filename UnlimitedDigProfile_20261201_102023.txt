@@ -1,0 +1,3025 @@
+Times in ms; nested scopes overlap; colliderAssign excludes deferred physics work.
+STARTUP V2: first 45s, per-window total/max/calls in ms; nested timings overlap; frame time includes GPU/engine work.
+frame=1 lastHit=0 caveClear=2.93
+frame=1 lastHit=0 caveUpdate=9.34
+frame=1 lastHit=0 playerFloorWait=1.85
+frame=1 lastHit=0 playerUpdate=2.69
+frame=1 lastHit=0 brushPreview=4.78
+frame=1 lastHit=0 restoreQueue=1.55
+frame=1 lastHit=0 hybridUpdate=25.88
+frame=1 lastHit=0 frameMs=1495.07
+frame=1 lastHit=0 caveOwnershipIndex=82.08
+frame=1 lastHit=0 caveDirtyModules=0
+frame=1 lastHit=0 caveDirtyPorts=0
+frame=1 lastHit=0 cavePortBuilds=0
+frame=1 lastHit=0 cavePortCacheHits=0
+frame=1 lastHit=0 caveSeams=3.87
+frame=1 lastHit=0 caveLate=89.17
+STARTUP t=7.93s frame=1 fps=0.7 avgMs=1495.07 maxMs=1495.07 frames=1 caveActive=0 cavePending=0 underground=0 playerWaiting=1 playerFloorReady=0 pendingDensity=328 activeDensity=0 cubicOpen=0.97/0.95/6 caveClear=2.93/2.93/2 caveUpdate=9.34/9.34/1 playerFloorSync=0.13/0.13/1 playerFloorWait=1.85/1.85/1 playerUpdate=2.69/2.69/1 saveMain=0.01/0.01/1 brushPreview=4.78/4.78/1 restoreQueue=1.55/1.55/1 hybridUpdate=25.88/25.88/1 caveOwnershipCollect=0.40/0.40/1 caveOwnershipIndex=82.08/82.08/1 caveClipRefresh=0.49/0.49/1 caveSeams=3.87/3.87/1 caveLate=89.17/89.17/1 cubicChangedColumns=6 cubicIndexedPoints=19 brushSourcePoints=12966 brushWindowPoints=141 brushLocalColumns=56 caveDirtyModules=0 caveDirtyPorts=0 cavePortBuilds=0 cavePortCacheHits=0
+STARTUP ENGINE t=9.75s
+FPS 0,2 | 1% low 0,1 | frame 5214,10 ms | max 8933,12 ms
+GPU ms: N/A
+Main Thread: 4694,16 ms
+Render Thread: N/A ms
+Draw Calls Count: 0,00
+Batches Count: 0,00
+SetPass Calls Count: 0,00
+Triangles Count: 0,00
+Vertices Count: 0,00
+GC Allocated In Frame: 227255759,50
+Total Used Memory: 1490,32 MiB
+GC Used Memory: 141,49 MiB
+Physics.Simulate: 1,74 ms
+Terrain tiles: 0 | Density patches: 0 | modified tiles: 0
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/0/0/0/0/1
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=19,325/38,651/1 Colliders=0,530/1,059/1 Scan=0,455/0,911/1 Unload=0,362/0,724/1 Spawn=0,000/0,000/0 Ground=0,000/0,000/0 LOD=1,193/2,386/1 
+
+frame=2 lastHit=0 caveScan=4.57
+frame=2 lastHit=0 caveResolve=3.60
+frame=2 lastHit=0 caveModuleCreate=3.35
+frame=2 lastHit=0 caveUpdate=13.06
+frame=2 lastHit=0 playerUpdate=4.12
+frame=2 lastHit=0 restoreQueue=1.01
+frame=2 lastHit=0 hybridUpdate=1.51
+frame=2 lastHit=0 frameMs=8933.12
+frame=2 lastHit=0 caveCheck=1.07
+frame=2 lastHit=0 caveClipRefresh=9.50
+frame=2 lastHit=0 caveDirtyModules=3
+frame=2 lastHit=0 cavePortGeometry=39.53
+frame=2 lastHit=0 cavePortGeometry=10.59
+frame=2 lastHit=0 caveDirtyPorts=16
+frame=2 lastHit=0 cavePortBuilds=2
+frame=2 lastHit=0 cavePortCacheHits=0
+frame=2 lastHit=0 caveSeams=58.90
+frame=2 lastHit=0 caveLate=69.02
+STARTUP t=9.95s frame=2 fps=0.1 avgMs=8933.12 maxMs=8933.12 frames=1 caveActive=0 cavePending=0 underground=1 playerWaiting=1 playerFloorReady=1 pendingDensity=328 activeDensity=0 caveScan=4.57/4.57/1 caveResolve=3.68/3.60/4 caveModuleCollider=0.69/0.51/3 caveModuleCreate=3.92/3.35/3 caveUpdate=13.06/13.06/1 playerFloorSync=0.01/0.01/1 playerFloorWait=0.30/0.30/1 playerUpdate=4.12/4.12/1 saveMain=0.00/0.00/1 brushPreview=0.18/0.18/1 restoreQueue=1.01/1.01/1 caveEntranceStream=0.14/0.14/1 hybridUpdate=1.51/1.51/1 caveOwnershipCollect=0.09/0.09/1 caveOwnershipIndex=0.00/0.00/1 caveCheck=1.08/1.07/3 caveClipRefresh=9.50/9.50/1 cavePortGeometry=50.12/39.53/2 cavePortAttach=0.67/0.67/1 caveSeams=58.90/58.90/1 caveLate=69.02/69.02/1 caveModulesCreated=3 playerRestoreFinished=1 caveDirtyModules=3 caveDirtyPorts=16 cavePortBuilds=2 cavePortCacheHits=0
+frame=3 lastHit=0 caveModuleCreate=1.02
+frame=3 lastHit=0 caveUpdate=2.50
+frame=3 lastHit=0 restoreQueue=1.43
+frame=3 lastHit=0 hybridUpdate=1.65
+frame=3 lastHit=0 frameMs=1294.46
+frame=3 lastHit=0 caveDirtyModules=2
+frame=3 lastHit=0 cavePortGeometry=829.51
+frame=3 lastHit=0 cavePortAttach=2.96
+frame=3 lastHit=0 cavePortGeometry=206.89
+frame=3 lastHit=0 cavePortGeometry=500.60
+frame=3 lastHit=0 caveDirtyPorts=12
+frame=3 lastHit=0 cavePortBuilds=3
+frame=3 lastHit=0 cavePortCacheHits=0
+frame=3 lastHit=0 caveSeams=1648.38
+frame=3 lastHit=0 caveLate=1648.52
+STARTUP t=13.32s frame=3 fps=0.8 avgMs=1294.46 maxMs=1294.46 frames=1 caveActive=3 cavePending=107 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=328 activeDensity=0 caveScan=0.32/0.32/1 caveResolve=0.75/0.64/4 caveModuleCollider=0.25/0.13/2 caveModuleCreate=1.38/1.02/2 caveUpdate=2.50/2.50/1 playerUpdate=0.10/0.10/1 brushPreview=0.13/0.13/1 restoreQueue=1.43/1.43/1 caveEntranceStream=0.07/0.07/1 hybridUpdate=1.65/1.65/1 caveOwnershipCollect=0.09/0.09/1 caveOwnershipIndex=0.00/0.00/1 caveCheck=0.01/0.01/2 caveClipRefresh=0.02/0.02/1 cavePortGeometry=1537.00/829.51/3 cavePortAttach=2.96/2.96/1 caveSeams=1648.38/1648.38/1 caveLate=1648.52/1648.52/1 caveModulesCreated=2 caveDirtyModules=2 caveDirtyPorts=12 cavePortBuilds=3 cavePortCacheHits=0
+STARTUP ENGINE t=13.69s
+FPS 0,5 | 1% low 0,4 | frame 1968,74 ms | max 2643,03 ms
+GPU ms: N/A
+Main Thread: 1978,33 ms
+Render Thread: N/A ms
+Draw Calls Count: 8,50
+Batches Count: 0,00
+SetPass Calls Count: 6,50
+Triangles Count: 52768,50
+Vertices Count: 38624,00
+GC Allocated In Frame: 61211887,00
+Total Used Memory: 1681,09 MiB
+GC Used Memory: 293,57 MiB
+Physics.Simulate: 1,46 ms
+Terrain tiles: 4 | Density patches: 0 | modified tiles: 0
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/4/0/0/0/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=2,250/4,501/1 Colliders=0,029/0,058/1 Scan=0,728/1,456/1 Unload=0,003/0,007/1 Spawn=1,316/1,562/3 Ground=0,151/0,277/3 LOD=0,291/0,389/2 
+
+frame=4 lastHit=0 caveUpdate=1.75
+frame=4 lastHit=0 restoreQueue=1.51
+frame=4 lastHit=0 hybridUpdate=1.64
+frame=4 lastHit=0 frameMs=2643.03
+frame=4 lastHit=0 caveDirtyModules=3
+frame=4 lastHit=0 cavePortGeometry=12.75
+frame=4 lastHit=0 cavePortGeometry=7.66
+frame=4 lastHit=0 cavePortGeometry=5.56
+frame=4 lastHit=0 cavePortGeometry=7.06
+frame=4 lastHit=0 cavePortGeometry=11.37
+frame=4 lastHit=0 caveDirtyPorts=18
+frame=4 lastHit=0 cavePortBuilds=5
+frame=4 lastHit=0 cavePortCacheHits=0
+frame=4 lastHit=0 caveSeams=44.63
+frame=4 lastHit=0 caveLate=44.75
+frame=5 lastHit=0 caveUpdate=2.25
+frame=5 lastHit=0 frameMs=133.71
+frame=6 lastHit=0 restoreQueue=3.89
+frame=6 lastHit=0 hybridUpdate=4.04
+frame=7 lastHit=0 caveUpdate=1.67
+frame=8 lastHit=0 caveUpdate=2.28
+frame=8 lastHit=0 caveDirtyModules=8
+frame=8 lastHit=0 cavePortGeometry=43.64
+frame=8 lastHit=0 cavePortGeometry=28.96
+frame=8 lastHit=0 cavePortGeometry=21.00
+frame=8 lastHit=0 cavePortGeometry=21.27
+frame=8 lastHit=0 cavePortGeometry=35.11
+frame=8 lastHit=0 cavePortGeometry=21.98
+frame=8 lastHit=0 cavePortGeometry=6.73
+frame=8 lastHit=0 cavePortGeometry=6.85
+frame=8 lastHit=0 cavePortGeometry=44.06
+frame=8 lastHit=0 cavePortGeometry=6.60
+frame=8 lastHit=0 cavePortGeometry=21.32
+frame=8 lastHit=0 cavePortGeometry=24.10
+frame=8 lastHit=0 caveDirtyPorts=46
+frame=8 lastHit=0 cavePortBuilds=12
+frame=8 lastHit=0 cavePortCacheHits=0
+frame=8 lastHit=0 caveSeams=286.30
+frame=8 lastHit=0 caveLate=286.67
+frame=9 lastHit=0 caveUpdate=1.54
+frame=9 lastHit=0 restoreQueue=5.38
+frame=9 lastHit=0 hybridUpdate=5.48
+frame=9 lastHit=0 frameMs=322.73
+frame=9 lastHit=0 caveDirtyModules=2
+frame=9 lastHit=0 cavePortGeometry=27.77
+frame=9 lastHit=0 cavePortGeometry=22.46
+frame=9 lastHit=0 caveDirtyPorts=12
+frame=9 lastHit=0 cavePortBuilds=2
+frame=9 lastHit=0 cavePortCacheHits=0
+frame=9 lastHit=0 caveSeams=50.84
+frame=9 lastHit=0 caveLate=50.99
+STARTUP t=14.32s frame=9 fps=1.9 avgMs=533.01 maxMs=2643.03 frames=6 caveActive=16 cavePending=83 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=328 activeDensity=0 caveScan=0.78/0.37/3 caveResolve=4.74/0.78/24 caveModuleCollider=1.42/0.24/13 caveModuleCreate=4.59/0.84/13 caveUpdate=10.44/2.28/6 playerUpdate=0.58/0.13/6 brushPreview=0.76/0.17/6 restoreQueue=10.78/5.38/3 caveEntranceStream=0.05/0.05/1 hybridUpdate=11.67/5.48/6 caveOwnershipCollect=0.29/0.12/3 caveOwnershipIndex=0.00/0.00/3 caveCheck=0.22/0.09/13 caveClipRefresh=0.27/0.23/3 cavePortGeometry=376.25/44.06/19 caveSeams=381.78/286.30/3 caveLate=382.41/286.67/3 cavePortAttach=4.50/0.83/8 caveModulesCreated=13 caveDirtyModules=13 caveDirtyPorts=76 cavePortBuilds=19 cavePortCacheHits=0
+frame=10 lastHit=0 caveUpdate=2.80
+frame=10 lastHit=0 frameMs=94.24
+frame=11 lastHit=0 caveUpdate=2.66
+frame=11 lastHit=0 restoreQueue=5.98
+frame=11 lastHit=0 hybridUpdate=6.22
+frame=11 lastHit=0 frameMs=79.05
+frame=12 lastHit=0 caveUpdate=1.77
+frame=12 lastHit=0 frameMs=59.34
+frame=12 lastHit=0 caveDirtyModules=10
+frame=12 lastHit=0 cavePortGeometry=10.48
+frame=12 lastHit=0 cavePortGeometry=14.78
+frame=12 lastHit=0 cavePortGeometry=23.88
+frame=12 lastHit=0 cavePortGeometry=6.56
+frame=12 lastHit=0 cavePortGeometry=11.34
+frame=12 lastHit=0 cavePortGeometry=19.64
+frame=12 lastHit=0 cavePortGeometry=23.57
+frame=12 lastHit=0 cavePortGeometry=22.00
+frame=12 lastHit=0 cavePortGeometry=33.27
+frame=12 lastHit=0 cavePortGeometry=6.59
+frame=12 lastHit=0 cavePortGeometry=12.36
+frame=12 lastHit=0 cavePortGeometry=39.61
+frame=12 lastHit=0 cavePortGeometry=18.92
+frame=12 lastHit=0 cavePortGeometry=5.34
+frame=12 lastHit=0 cavePortGeometry=19.32
+frame=12 lastHit=0 caveDirtyPorts=59
+frame=12 lastHit=0 cavePortBuilds=15
+frame=12 lastHit=0 cavePortCacheHits=0
+frame=12 lastHit=0 caveSeams=271.80
+frame=12 lastHit=0 caveLate=271.97
+frame=13 lastHit=0 caveUpdate=1.31
+frame=13 lastHit=0 restoreQueue=5.59
+frame=13 lastHit=0 hybridUpdate=5.70
+frame=13 lastHit=0 frameMs=305.66
+frame=13 lastHit=0 caveDirtyModules=1
+frame=13 lastHit=0 cavePortGeometry=22.82
+frame=13 lastHit=0 cavePortGeometry=11.52
+frame=13 lastHit=0 cavePortGeometry=12.02
+frame=13 lastHit=0 caveDirtyPorts=6
+frame=13 lastHit=0 cavePortBuilds=3
+frame=13 lastHit=0 cavePortCacheHits=0
+frame=13 lastHit=0 caveSeams=46.53
+frame=13 lastHit=0 caveLate=46.84
+frame=14 lastHit=0 caveUpdate=1.79
+frame=14 lastHit=0 frameMs=114.50
+frame=15 lastHit=0 caveUpdate=1.44
+frame=16 lastHit=0 restoreQueue=4.93
+frame=16 lastHit=0 hybridUpdate=5.11
+frame=17 lastHit=0 caveDirtyModules=9
+frame=17 lastHit=0 cavePortGeometry=165.12
+frame=17 lastHit=0 cavePortGeometry=61.52
+frame=17 lastHit=0 cavePortGeometry=30.02
+frame=17 lastHit=0 cavePortGeometry=45.85
+frame=17 lastHit=0 cavePortGeometry=8.10
+frame=17 lastHit=0 cavePortGeometry=6.26
+frame=17 lastHit=0 cavePortGeometry=6.11
+frame=17 lastHit=0 cavePortGeometry=7.21
+frame=17 lastHit=0 cavePortGeometry=21.59
+frame=17 lastHit=0 cavePortGeometry=22.93
+frame=17 lastHit=0 cavePortGeometry=13.37
+frame=17 lastHit=0 cavePortGeometry=18.66
+frame=17 lastHit=0 cavePortGeometry=9.74
+frame=17 lastHit=0 cavePortGeometry=28.03
+frame=17 lastHit=0 cavePortGeometry=10.47
+frame=17 lastHit=0 cavePortGeometry=18.18
+frame=17 lastHit=0 cavePortGeometry=6.29
+frame=17 lastHit=0 cavePortGeometry=6.69
+frame=17 lastHit=0 cavePortGeometry=6.19
+frame=17 lastHit=0 cavePortGeometry=9.35
+frame=17 lastHit=0 caveDirtyPorts=53
+frame=17 lastHit=0 cavePortBuilds=20
+frame=17 lastHit=0 cavePortCacheHits=0
+frame=17 lastHit=0 caveSeams=505.86
+frame=17 lastHit=0 caveLate=506.04
+STARTUP t=15.52s frame=17 fps=10.7 avgMs=93.66 maxMs=305.66 frames=8 caveActive=36 cavePending=51 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=328 activeDensity=0 caveResolve=6.91/0.65/32 caveModuleCollider=1.82/0.20/20 caveModuleCreate=5.32/0.51/20 caveUpdate=13.46/2.80/8 playerUpdate=0.70/0.10/8 brushPreview=1.16/0.17/8 hybridUpdate=17.86/6.22/8 caveScan=0.53/0.18/3 restoreQueue=16.51/5.98/3 caveEntranceStream=0.07/0.07/1 caveOwnershipCollect=0.42/0.23/3 caveOwnershipIndex=0.00/0.00/3 caveCheck=0.09/0.02/20 caveClipRefresh=0.15/0.06/3 cavePortGeometry=815.69/165.12/38 cavePortAttach=6.64/0.57/14 caveSeams=824.19/505.86/3 caveLate=824.85/506.04/3 saveMain=0.00/0.00/1 caveModulesCreated=20 caveDirtyModules=20 caveDirtyPorts=118 cavePortBuilds=38 cavePortCacheHits=0
+frame=18 lastHit=0 restoreQueue=4.72
+frame=18 lastHit=0 hybridUpdate=4.98
+frame=18 lastHit=0 frameMs=543.43
+frame=18 lastHit=0 caveDirtyModules=1
+frame=18 lastHit=0 cavePortGeometry=9.72
+frame=18 lastHit=0 cavePortGeometry=5.51
+frame=18 lastHit=0 cavePortGeometry=6.34
+frame=18 lastHit=0 caveDirtyPorts=6
+frame=18 lastHit=0 cavePortBuilds=3
+frame=18 lastHit=0 cavePortCacheHits=0
+frame=18 lastHit=0 caveSeams=21.68
+frame=18 lastHit=0 caveLate=21.79
+frame=19 lastHit=0 frameMs=63.44
+frame=21 lastHit=0 caveResolve=3.08
+frame=21 lastHit=0 caveUpdate=3.24
+STARTUP ENGINE t=15.73s
+FPS 8,8 | 1% low 1,8 | frame 113,30 ms | max 543,43 ms
+GPU ms: 2,13
+Main Thread: 113,12 ms
+Render Thread: N/A ms
+Draw Calls Count: 91,89
+Batches Count: 0,00
+SetPass Calls Count: 19,44
+Triangles Count: 323194,11
+Vertices Count: 304701,72
+GC Allocated In Frame: 9521394,28
+Total Used Memory: 1565,30 MiB
+GC Used Memory: 201,09 MiB
+Physics.Simulate: 0,66 ms
+Terrain tiles: 25 | Density patches: 0 | modified tiles: 0
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 4/63/6/0/0/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,902/4,356/8 Colliders=0,007/0,113/8 Scan=0,114/1,052/8 Unload=0,004/0,052/2 Spawn=0,547/0,515/32 Ground=0,026/0,036/32 LOD=0,233/1,587/9 
+
+frame=22 lastHit=0 caveUpdate=1.15
+frame=22 lastHit=0 mesh=155.98
+frame=22 lastHit=0 stitch=50.22
+frame=22 lastHit=0 mesh=3.22
+frame=22 lastHit=0 stitch=7.42
+frame=22 lastHit=0 mesh=3.84
+frame=22 lastHit=0 stitch=9.11
+frame=22 lastHit=0 restoreTryBuild=253.53
+frame=22 lastHit=0 restoreActivate=12.20
+frame=22 lastHit=0 restoreTerrainHoles=1.60
+frame=22 lastHit=0 cubicCommit=3.02
+frame=22 lastHit=0 restoreCreatePatch=280.88
+frame=22 lastHit=0 xyzIndex=2.89
+frame=22 lastHit=0 restorePatch=287.51
+frame=22 lastHit=0 restoreQueue=295.47
+frame=22 lastHit=0 hybridUpdate=295.65
+frame=22 lastHit=0 frameMs=52.81
+frame=23 lastHit=0 caveUpdate=1.97
+frame=23 lastHit=0 mesh=3.66
+frame=23 lastHit=0 mesh=4.11
+frame=23 lastHit=0 stitch=8.99
+frame=23 lastHit=0 mesh=3.69
+frame=23 lastHit=0 stitch=5.86
+frame=23 lastHit=0 restoreTryBuild=29.35
+frame=23 lastHit=0 restoreActivate=2.24
+frame=23 lastHit=0 cubicCommit=1.86
+frame=23 lastHit=0 restoreCreatePatch=35.27
+frame=23 lastHit=0 mesh=3.68
+frame=23 lastHit=0 stitch=3.36
+frame=23 lastHit=0 mesh=2.74
+frame=23 lastHit=0 stitch=28.00
+frame=23 lastHit=0 mesh=3.70
+frame=23 lastHit=0 stitch=5.93
+frame=23 lastHit=0 xyzIndex=1.41
+frame=23 lastHit=0 restoreNeighbours=56.13
+frame=23 lastHit=0 restorePatch=92.16
+frame=23 lastHit=0 restoreQueue=96.81
+frame=23 lastHit=0 hybridUpdate=97.04
+frame=23 lastHit=0 frameMs=332.38
+frame=23 lastHit=0 caveOwnershipCollect=7.81
+frame=23 lastHit=0 caveOwnershipIndex=4.20
+frame=23 lastHit=0 clipBoxes=4
+frame=23 lastHit=0 clipNewBoxes=4
+frame=23 lastHit=0 caveClipApply=266.17
+frame=23 lastHit=0 caveRebuild=518.06
+frame=23 lastHit=0 caveCheck=519.21
+frame=23 lastHit=0 clipBoxes=2
+frame=23 lastHit=0 clipNewBoxes=2
+frame=23 lastHit=0 caveClipApply=70.91
+frame=23 lastHit=0 caveRebuild=429.33
+frame=23 lastHit=0 caveCheck=429.79
+frame=23 lastHit=0 caveClipRefresh=949.10
+frame=23 lastHit=0 caveDirtyModules=10
+frame=23 lastHit=0 cavePortGeometry=37.09
+frame=23 lastHit=0 cavePortAttach=1.66
+frame=23 lastHit=0 cavePortGeometry=9.97
+frame=23 lastHit=0 cavePortGeometry=25.39
+frame=23 lastHit=0 cavePortGeometry=17.55
+frame=23 lastHit=0 cavePortGeometry=29.15
+frame=23 lastHit=0 cavePortGeometry=10.13
+frame=23 lastHit=0 cavePortGeometry=12.03
+frame=23 lastHit=0 cavePortGeometry=9.23
+frame=23 lastHit=0 cavePortGeometry=16.02
+frame=23 lastHit=0 cavePortGeometry=8.02
+frame=23 lastHit=0 cavePortGeometry=5.58
+frame=23 lastHit=0 cavePortGeometry=27.82
+frame=23 lastHit=0 cavePortGeometry=4.77
+frame=23 lastHit=0 cavePortGeometry=22.90
+frame=23 lastHit=0 cavePortGeometry=14.78
+frame=23 lastHit=0 caveDirtyPorts=66
+frame=23 lastHit=0 cavePortBuilds=15
+frame=23 lastHit=0 cavePortCacheHits=0
+frame=23 lastHit=0 caveSeams=256.41
+frame=23 lastHit=0 caveLate=1217.56
+STARTUP t=17.40s frame=23 fps=5.6 avgMs=177.91 maxMs=543.43 frames=6 caveActive=43 cavePending=27 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=327 activeDensity=1 caveScan=0.41/0.14/3 caveResolve=5.69/3.08/24 caveModuleCollider=0.79/0.11/9 caveModuleCreate=2.31/0.31/9 caveUpdate=8.63/3.24/6 playerUpdate=0.60/0.18/6 brushPreview=1.08/0.20/6 restoreQueue=396.99/295.47/3 caveEntranceStream=0.09/0.09/1 hybridUpdate=398.28/295.65/6 caveOwnershipCollect=7.89/7.81/2 caveOwnershipIndex=4.20/4.20/2 caveCheck=949.04/519.21/11 caveClipRefresh=949.11/949.10/2 cavePortGeometry=272.01/37.09/18 caveSeams=278.09/256.41/2 caveLate=1239.36/1217.56/2 rockSetup=0.83/0.58/2 sectionNative=2.16/0.90/9 normals=0.41/0.10/9 mesh=184.62/155.98/9 rockMesh=0.02/0.01/12 stitch=119.79/50.22/9 colliderAssign=0.20/0.10/9 restoreTryBuild=282.88/253.53/2 restoreActivate=14.44/12.20/2 restoreTerrainHoles=1.89/1.60/2 restoreCreateSync=0.07/0.05/2 cubicCommit=4.88/3.02/2 restoreCreatePatch=316.15/280.88/2 xyzIndex=4.89/2.89/3 restoreNeighbours=56.16/56.13/2 restoreSync=0.02/0.01/2 restorePatch=379.67/287.51/2 cubicOpen=0.01/0.01/1 caveClipApply=337.07/266.17/2 caveRebuild=947.39/518.06/2 cavePortAttach=4.03/1.66/6 caveModulesCreated=9 caveDirtyModules=11 caveDirtyPorts=72 cavePortBuilds=18 cavePortCacheHits=0 sections=9 sectionNativePoints=18776 uniformSectionsSkipped=3 cubicChangedColumns=1152 cubicIndexedPoints=4142 cubicBlocks=66 xyzSections=9 restoredPatches=2 clipBoxes=6 clipNewBoxes=6
+frame=24 lastHit=0 caveUpdate=1.43
+frame=24 lastHit=0 mesh=3.86
+frame=24 lastHit=0 mesh=2.49
+frame=24 lastHit=0 stitch=3.62
+frame=24 lastHit=0 mesh=3.37
+frame=24 lastHit=0 mesh=2.30
+frame=24 lastHit=0 stitch=6.06
+frame=24 lastHit=0 restoreTryBuild=24.30
+frame=24 lastHit=0 restoreActivate=1.43
+frame=24 lastHit=0 cubicCommit=1.63
+frame=24 lastHit=0 restoreCreatePatch=29.38
+frame=24 lastHit=0 mesh=3.60
+frame=24 lastHit=0 stitch=3.31
+frame=24 lastHit=0 mesh=2.69
+frame=24 lastHit=0 stitch=7.52
+frame=24 lastHit=0 mesh=3.54
+frame=24 lastHit=0 stitch=5.85
+frame=24 lastHit=0 restoreNeighbours=30.29
+frame=24 lastHit=0 restorePatch=59.90
+frame=24 lastHit=0 restoreQueue=64.66
+frame=24 lastHit=0 hybridUpdate=64.88
+frame=24 lastHit=0 frameMs=1359.91
+frame=24 lastHit=0 clipBoxes=6
+frame=24 lastHit=0 clipNewBoxes=2
+frame=24 lastHit=0 caveClipApply=448.91
+frame=24 lastHit=0 caveRebuild=525.30
+frame=24 lastHit=0 caveCheck=525.63
+frame=24 lastHit=0 caveClipRefresh=525.67
+frame=24 lastHit=0 caveDirtyModules=3
+frame=24 lastHit=0 cavePortGeometry=31.21
+frame=24 lastHit=0 cavePortGeometry=8.51
+frame=24 lastHit=0 cavePortGeometry=28.29
+frame=24 lastHit=0 cavePortGeometry=6.06
+frame=24 lastHit=0 caveDirtyPorts=23
+frame=24 lastHit=0 cavePortBuilds=4
+frame=24 lastHit=0 cavePortCacheHits=0
+frame=24 lastHit=0 caveSeams=74.98
+frame=24 lastHit=0 caveLate=601.31
+STARTUP ENGINE t=18.14s
+FPS 1,2 | 1% low 0,7 | frame 803,69 ms | max 1359,91 ms
+GPU ms: 0,75
+Main Thread: 804,67 ms
+Render Thread: N/A ms
+Draw Calls Count: 220,33
+Batches Count: 0,00
+SetPass Calls Count: 27,00
+Triangles Count: 535244,67
+Vertices Count: 604974,00
+GC Allocated In Frame: 48889397,67
+Total Used Memory: 1531,56 MiB
+GC Used Memory: 150,06 MiB
+Physics.Simulate: 1,32 ms
+Terrain tiles: 25 | Density patches: 3 | modified tiles: 1
+Density mesh CPU: 120,343 ms/frame | 5 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/67/18/0/0/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=2,299/2,643/3 Colliders=0,100/0,156/3 Scan=0,683/1,025/3 Unload=0,016/0,027/2 Spawn=1,326/0,639/12 Ground=0,074/0,033/20 LOD=0,594/1,217/3 
+
+frame=25 lastHit=0 caveUpdate=1.23
+frame=25 lastHit=0 mesh=3.74
+frame=25 lastHit=0 mesh=2.31
+frame=25 lastHit=0 stitch=2.50
+frame=25 lastHit=0 mesh=3.50
+frame=25 lastHit=0 stitch=5.31
+frame=25 lastHit=0 restoreTryBuild=19.47
+frame=25 lastHit=0 restoreActivate=3.12
+frame=25 lastHit=0 cubicCommit=1.68
+frame=25 lastHit=0 restoreCreatePatch=26.31
+frame=25 lastHit=0 mesh=3.49
+frame=25 lastHit=0 mesh=2.52
+frame=25 lastHit=0 stitch=8.18
+frame=25 lastHit=0 mesh=3.46
+frame=25 lastHit=0 stitch=5.50
+frame=25 lastHit=0 mesh=3.42
+frame=25 lastHit=0 mesh=2.36
+frame=25 lastHit=0 stitch=3.22
+frame=25 lastHit=0 mesh=3.34
+frame=25 lastHit=0 mesh=2.32
+frame=25 lastHit=0 stitch=5.59
+frame=25 lastHit=0 restoreNeighbours=51.22
+frame=25 lastHit=0 restorePatch=78.26
+frame=25 lastHit=0 restoreQueue=83.25
+frame=25 lastHit=0 hybridUpdate=83.44
+frame=25 lastHit=0 frameMs=718.79
+frame=25 lastHit=0 clipBoxes=3
+frame=25 lastHit=0 clipNewBoxes=1
+frame=25 lastHit=0 caveClipApply=45.59
+frame=25 lastHit=0 caveRebuild=410.83
+frame=25 lastHit=0 caveCheck=410.87
+frame=25 lastHit=0 clipBoxes=7
+frame=25 lastHit=0 clipNewBoxes=1
+frame=25 lastHit=0 caveClipApply=15.60
+frame=25 lastHit=0 caveRebuild=81.62
+frame=25 lastHit=0 caveCheck=81.67
+frame=25 lastHit=0 caveClipRefresh=492.60
+frame=25 lastHit=0 caveDirtyModules=4
+frame=25 lastHit=0 cavePortGeometry=7.66
+frame=25 lastHit=0 cavePortGeometry=4.80
+frame=25 lastHit=0 cavePortGeometry=10.67
+frame=25 lastHit=0 cavePortGeometry=6.34
+frame=25 lastHit=0 cavePortGeometry=15.19
+frame=25 lastHit=0 caveDirtyPorts=32
+frame=25 lastHit=0 cavePortBuilds=5
+frame=25 lastHit=0 cavePortCacheHits=0
+frame=25 lastHit=0 caveSeams=45.39
+frame=25 lastHit=0 caveLate=538.25
+STARTUP t=18.78s frame=25 fps=1.0 avgMs=1039.35 maxMs=1359.91 frames=2 caveActive=49 cavePending=19 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=325 activeDensity=3 caveScan=0.26/0.14/2 caveResolve=1.30/0.31/8 caveModuleCollider=0.34/0.10/4 caveModuleCreate=1.02/0.30/4 caveUpdate=2.66/1.43/2 playerUpdate=0.14/0.07/2 brushPreview=0.38/0.20/2 rockSetup=0.54/0.28/2 sectionNative=2.14/0.17/17 normals=0.52/0.08/15 mesh=52.31/3.86/17 rockMesh=0.02/0.00/19 stitch=58.42/8.18/15 colliderAssign=0.20/0.02/14 restoreTryBuild=43.77/24.30/2 restoreActivate=4.55/3.12/2 restoreTerrainHoles=0.64/0.33/2 restoreCreateSync=0.06/0.05/2 cubicCommit=3.32/1.68/2 restoreCreatePatch=55.70/29.38/2 xyzIndex=0.22/0.05/5 cubicOpen=0.02/0.01/3 restoreNeighbours=81.50/51.22/2 restoreSync=0.01/0.01/2 restorePatch=138.16/78.26/2 restoreQueue=147.91/83.25/2 hybridUpdate=148.32/83.44/2 caveOwnershipCollect=0.37/0.19/2 caveOwnershipIndex=0.10/0.06/2 caveCheck=1018.20/525.63/7 caveClipApply=510.10/448.91/3 caveRebuild=1017.75/525.30/3 caveClipRefresh=1018.27/525.67/2 cavePortGeometry=118.73/31.21/9 cavePortAttach=1.20/0.69/2 caveSeams=120.37/74.98/2 caveLate=1139.56/601.31/2 caveModulesCreated=4 sections=17 sectionNativePoints=28078 uniformSectionsSkipped=5 cubicChangedColumns=1152 cubicIndexedPoints=2906 cubicBlocks=59 xyzSections=14 restoredPatches=2 clipBoxes=16 clipNewBoxes=4 caveDirtyModules=7 caveDirtyPorts=55 cavePortBuilds=9 cavePortCacheHits=0
+frame=26 lastHit=0 caveUpdate=1.64
+frame=26 lastHit=0 mesh=4.00
+frame=26 lastHit=0 stitch=2.30
+frame=26 lastHit=0 mesh=2.64
+frame=26 lastHit=0 stitch=5.93
+frame=26 lastHit=0 mesh=3.67
+frame=26 lastHit=0 stitch=14.09
+frame=26 lastHit=0 mesh=4.38
+frame=26 lastHit=0 stitch=7.74
+frame=26 lastHit=0 restoreTryBuild=48.11
+frame=26 lastHit=0 restoreActivate=2.14
+frame=26 lastHit=0 cubicCommit=8.60
+frame=26 lastHit=0 restoreCreatePatch=60.97
+frame=26 lastHit=0 restorePatch=61.20
+frame=26 lastHit=0 restoreQueue=66.01
+frame=26 lastHit=0 hybridUpdate=66.20
+frame=26 lastHit=0 frameMs=670.95
+frame=26 lastHit=0 caveDirtyModules=3
+frame=26 lastHit=0 cavePortGeometry=39.57
+frame=26 lastHit=0 cavePortGeometry=23.38
+frame=26 lastHit=0 cavePortGeometry=10.20
+frame=26 lastHit=0 cavePortGeometry=10.49
+frame=26 lastHit=0 cavePortGeometry=5.88
+frame=26 lastHit=0 cavePortGeometry=9.18
+frame=26 lastHit=0 caveDirtyPorts=40
+frame=26 lastHit=0 cavePortBuilds=6
+frame=26 lastHit=0 cavePortCacheHits=0
+frame=26 lastHit=0 caveSeams=99.40
+frame=26 lastHit=0 caveLate=99.97
+frame=27 lastHit=0 caveUpdate=1.67
+frame=27 lastHit=0 mesh=4.16
+frame=27 lastHit=0 stitch=3.44
+frame=27 lastHit=0 mesh=2.68
+frame=27 lastHit=0 stitch=5.96
+frame=27 lastHit=0 mesh=3.82
+frame=27 lastHit=0 mesh=2.41
+frame=27 lastHit=0 stitch=5.82
+frame=27 lastHit=0 restoreTryBuild=30.54
+frame=27 lastHit=0 restoreActivate=2.34
+frame=27 lastHit=0 cubicCommit=1.84
+frame=27 lastHit=0 restoreCreatePatch=37.17
+frame=27 lastHit=0 mesh=4.13
+frame=27 lastHit=0 stitch=2.20
+frame=27 lastHit=0 mesh=2.74
+frame=27 lastHit=0 stitch=6.03
+frame=27 lastHit=0 mesh=3.77
+frame=27 lastHit=0 stitch=20.53
+frame=27 lastHit=0 mesh=2.48
+frame=27 lastHit=0 stitch=2.53
+frame=27 lastHit=0 restoreNeighbours=51.13
+frame=27 lastHit=0 restorePatch=88.52
+frame=27 lastHit=0 restoreQueue=93.12
+frame=27 lastHit=0 hybridUpdate=93.33
+frame=27 lastHit=0 frameMs=217.02
+frame=27 lastHit=0 caveDirtyModules=3
+frame=27 lastHit=0 cavePortGeometry=9.80
+frame=27 lastHit=0 cavePortGeometry=11.07
+frame=27 lastHit=0 cavePortGeometry=10.22
+frame=27 lastHit=0 cavePortGeometry=7.21
+frame=27 lastHit=0 cavePortGeometry=14.86
+frame=27 lastHit=0 caveDirtyPorts=40
+frame=27 lastHit=0 cavePortBuilds=5
+frame=27 lastHit=0 cavePortCacheHits=0
+frame=27 lastHit=0 caveSeams=53.81
+frame=27 lastHit=0 caveLate=54.12
+frame=28 lastHit=0 caveUpdate=1.19
+frame=28 lastHit=0 mesh=3.81
+frame=28 lastHit=0 mesh=2.43
+frame=28 lastHit=0 stitch=2.28
+frame=28 lastHit=0 mesh=3.52
+frame=28 lastHit=0 mesh=2.39
+frame=28 lastHit=0 stitch=6.07
+frame=28 lastHit=0 restoreTryBuild=24.34
+frame=28 lastHit=0 restoreActivate=1.26
+frame=28 lastHit=0 cubicCommit=1.61
+frame=28 lastHit=0 restoreCreatePatch=29.48
+frame=28 lastHit=0 mesh=3.92
+frame=28 lastHit=0 stitch=2.18
+frame=28 lastHit=0 mesh=2.52
+frame=28 lastHit=0 stitch=5.96
+frame=28 lastHit=0 mesh=4.03
+frame=28 lastHit=0 stitch=2.90
+frame=28 lastHit=0 mesh=2.45
+frame=28 lastHit=0 stitch=2.29
+frame=28 lastHit=0 restoreNeighbours=29.60
+frame=28 lastHit=0 restorePatch=59.41
+frame=28 lastHit=0 restoreQueue=64.65
+frame=28 lastHit=0 hybridUpdate=64.88
+frame=28 lastHit=0 frameMs=191.40
+frame=29 lastHit=0 caveEntrancePlan=9.72
+frame=29 lastHit=0 caveEntranceStream=11.09
+frame=29 lastHit=0 hybridUpdate=11.34
+frame=29 lastHit=0 frameMs=104.23
+frame=29 lastHit=0 caveDirtyModules=3
+frame=29 lastHit=0 cavePortGeometry=25.73
+frame=29 lastHit=0 cavePortGeometry=19.19
+frame=29 lastHit=0 cavePortGeometry=7.87
+frame=29 lastHit=0 cavePortGeometry=6.30
+frame=29 lastHit=0 caveDirtyPorts=40
+frame=29 lastHit=0 cavePortBuilds=4
+frame=29 lastHit=0 cavePortCacheHits=0
+frame=29 lastHit=0 caveSeams=59.68
+frame=29 lastHit=0 caveLate=60.01
+frame=30 lastHit=0 mesh=3.87
+frame=30 lastHit=0 stitch=2.29
+frame=30 lastHit=0 mesh=2.44
+frame=30 lastHit=0 stitch=3.65
+frame=30 lastHit=0 mesh=3.74
+frame=30 lastHit=0 stitch=6.08
+frame=30 lastHit=0 restoreTryBuild=24.20
+frame=30 lastHit=0 restoreActivate=1.79
+frame=30 lastHit=0 cubicCommit=1.69
+frame=30 lastHit=0 restoreCreatePatch=30.09
+frame=30 lastHit=0 mesh=4.01
+frame=30 lastHit=0 stitch=3.46
+frame=30 lastHit=0 mesh=2.71
+frame=30 lastHit=0 stitch=5.92
+frame=30 lastHit=0 mesh=3.53
+frame=30 lastHit=0 mesh=2.40
+frame=30 lastHit=0 stitch=5.43
+frame=30 lastHit=0 mesh=3.57
+frame=30 lastHit=0 mesh=2.36
+frame=30 lastHit=0 stitch=2.29
+frame=30 lastHit=0 mesh=3.40
+frame=30 lastHit=0 mesh=2.34
+frame=30 lastHit=0 stitch=11.48
+frame=30 lastHit=0 restoreNeighbours=60.75
+frame=30 lastHit=0 restorePatch=91.14
+frame=30 lastHit=0 restoreQueue=96.08
+frame=30 lastHit=0 hybridUpdate=96.32
+frame=30 lastHit=0 frameMs=103.88
+frame=31 lastHit=0 frameMs=131.94
+frame=31 lastHit=0 caveDirtyModules=0
+frame=31 lastHit=0 caveDirtyPorts=22
+frame=31 lastHit=0 cavePortBuilds=0
+frame=31 lastHit=0 cavePortCacheHits=0
+frame=32 lastHit=0 restoreQueue=5.70
+frame=32 lastHit=0 hybridUpdate=5.97
+frame=32 lastHit=0 frameMs=81.08
+frame=37 lastHit=0 restoreQueue=4.63
+frame=37 lastHit=0 hybridUpdate=4.89
+STARTUP t=19.81s frame=37 fps=7.2 avgMs=137.93 maxMs=670.95 frames=12 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=320 activeDensity=8 caveScan=0.97/0.14/8 caveResolve=2.25/0.29/15 caveModuleCollider=0.80/0.13/9 caveModuleCreate=2.33/0.35/9 caveUpdate=6.30/1.67/12 playerUpdate=0.84/0.09/12 brushPreview=2.67/0.25/12 rockSetup=1.19/0.32/4 sectionNative=4.40/0.54/31 normals=0.70/0.05/29 mesh=100.35/4.38/31 rockMesh=0.04/0.00/42 stitch=141.96/20.53/29 colliderAssign=0.47/0.04/29 restoreTryBuild=127.19/48.11/4 restoreActivate=7.53/2.34/4 restoreTerrainHoles=1.32/0.39/4 restoreCreateSync=0.03/0.01/4 cubicCommit=13.74/8.60/4 restoreCreatePatch=157.70/60.97/4 xyzIndex=0.38/0.05/8 restoreNeighbours=141.49/60.75/4 restoreSync=0.03/0.01/4 restorePatch=300.28/91.14/4 restoreQueue=330.19/96.08/6 hybridUpdate=344.16/96.32/12 caveOwnershipCollect=0.84/0.21/5 caveOwnershipIndex=0.53/0.33/4 caveCheck=0.04/0.01/9 caveClipRefresh=0.08/0.03/4 cavePortGeometry=210.95/39.57/15 cavePortAttach=1.35/0.47/3 caveSeams=212.91/99.40/4 caveLate=214.48/99.97/5 cubicOpen=0.03/0.01/4 caveEntrancePlan=9.72/9.72/1 caveEntranceStream=11.09/11.09/1 saveMain=0.00/0.00/1 caveModulesCreated=9 sections=31 sectionNativePoints=53220 uniformSectionsSkipped=8 cubicChangedColumns=2304 cubicIndexedPoints=6742 cubicBlocks=122 xyzSections=29 restoredPatches=4 caveDirtyModules=9 caveDirtyPorts=142 cavePortBuilds=15 cavePortCacheHits=0
+frame=42 lastHit=0 restoreQueue=4.98
+frame=42 lastHit=0 hybridUpdate=5.27
+frame=43 lastHit=0 caveEntranceImport=45.44
+frame=43 lastHit=0 mesh=3.76
+frame=43 lastHit=0 stitch=7.45
+frame=43 lastHit=0 mesh=2.41
+frame=43 lastHit=0 stitch=3.73
+frame=43 lastHit=0 mesh=2.45
+frame=43 lastHit=0 stitch=2.38
+frame=43 lastHit=0 mesh=2.54
+frame=43 lastHit=0 stitch=4.85
+frame=43 lastHit=0 mesh=2.28
+frame=43 lastHit=0 stitch=2.23
+frame=43 lastHit=0 mesh=2.35
+frame=43 lastHit=0 stitch=2.33
+frame=43 lastHit=0 mesh=2.29
+frame=43 lastHit=0 stitch=2.92
+frame=43 lastHit=0 mesh=2.49
+frame=43 lastHit=0 rockMesh=1.28
+frame=43 lastHit=0 stitch=8.83
+frame=43 lastHit=0 restoreTryBuild=104.72
+frame=43 lastHit=0 restoreActivate=12.26
+frame=43 lastHit=0 cubicCommit=2.58
+frame=43 lastHit=0 caveEntranceBuild=122.77
+frame=43 lastHit=0 caveEntranceStream=123.13
+frame=43 lastHit=0 hybridUpdate=123.40
+frame=43 lastHit=0 clipBoxes=5
+frame=43 lastHit=0 clipNewBoxes=5
+frame=43 lastHit=0 caveClipApply=20.97
+frame=43 lastHit=0 caveRebuild=88.89
+frame=43 lastHit=0 caveCheck=88.91
+frame=43 lastHit=0 caveClipRefresh=88.92
+frame=43 lastHit=0 caveDirtyModules=1
+frame=43 lastHit=0 caveDirtyPorts=16
+frame=43 lastHit=0 cavePortBuilds=0
+frame=43 lastHit=0 cavePortCacheHits=0
+frame=43 lastHit=0 caveLate=89.32
+STARTUP ENGINE t=20.25s
+FPS 9,0 | 1% low 1,5 | frame 111,10 ms | max 670,95 ms
+GPU ms: 1,05
+Main Thread: 111,08 ms
+Render Thread: N/A ms
+Draw Calls Count: 318,42
+Batches Count: 0,00
+SetPass Calls Count: 39,37
+Triangles Count: 660037,68
+Vertices Count: 902817,58
+GC Allocated In Frame: 6718914,00
+Total Used Memory: 1542,58 MiB
+GC Used Memory: 147,22 MiB
+Physics.Simulate: 0,67 ms
+Terrain tiles: 25 | Density patches: 9 | modified tiles: 1
+Density mesh CPU: 19,876 ms/frame | 12 builds / window
+Trees LOD0/1/2/3/impostor/culled: 4/67/89/0/0/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,522/2,329/6 Colliders=0,013/0,242/6 Scan=0,053/1,009/6 Unload=0,007/0,139/1 Spawn=0,386/0,503/24 Ground=0,039/0,283/24 LOD=0,173/1,642/7 
+
+frame=44 lastHit=0 restoreQueue=4.70
+frame=44 lastHit=0 hybridUpdate=4.97
+frame=44 lastHit=0 frameMs=266.97
+frame=45 lastHit=0 restoreQueue=4.94
+frame=45 lastHit=0 hybridUpdate=5.26
+frame=45 lastHit=0 frameMs=165.16
+frame=50 lastHit=0 restoreQueue=4.88
+frame=50 lastHit=0 hybridUpdate=5.20
+frame=50 lastHit=0 frameMs=69.76
+frame=51 lastHit=0 caveEntrancePlan=2.34
+frame=51 lastHit=0 caveEntranceStream=2.52
+frame=51 lastHit=0 hybridUpdate=2.83
+frame=53 lastHit=0 frameMs=54.61
+frame=54 lastHit=0 restoreQueue=4.96
+frame=54 lastHit=0 hybridUpdate=5.35
+frame=55 lastHit=0 brushPreview=4.52
+frame=55 lastHit=0 hybridUpdate=4.55
+STARTUP t=20.85s frame=55 fps=17.5 avgMs=57.07 maxMs=266.97 frames=18 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=320 activeDensity=9 caveUpdate=1.18/0.18/18 playerUpdate=1.26/0.09/18 brushPreview=9.24/4.52/18 hybridUpdate=159.74/123.40/18 caveScan=0.75/0.15/6 restoreQueue=24.47/4.98/5 caveEntranceImport=45.44/45.44/1 rockSetup=0.46/0.46/1 sectionNative=1.10/0.18/8 normals=0.24/0.07/8 mesh=20.58/3.76/8 rockMesh=1.29/1.28/9 stitch=34.71/8.83/8 colliderAssign=0.13/0.04/8 restoreTryBuild=104.72/104.72/1 restoreActivate=12.26/12.26/1 restoreTerrainHoles=0.31/0.31/1 restoreCreateSync=0.01/0.01/1 cubicCommit=2.58/2.58/1 xyzIndex=0.08/0.08/1 caveEntranceBuild=122.77/122.77/1 caveEntranceStream=125.65/123.13/2 caveOwnershipCollect=0.78/0.26/4 caveOwnershipIndex=0.09/0.09/1 caveClipApply=20.97/20.97/1 caveRebuild=88.89/88.89/1 caveCheck=88.91/88.91/1 caveClipRefresh=88.92/88.92/1 caveSeams=0.03/0.03/1 caveLate=89.90/89.32/4 caveEntrancePlan=2.34/2.34/1 caveEntranceSamples=92736 sections=8 sectionNativePoints=15704 uniformSectionsSkipped=1 cubicChangedColumns=576 cubicIndexedPoints=2070 cubicBlocks=37 xyzSections=8 caveEntrancesCreated=1 clipBoxes=5 clipNewBoxes=5 caveDirtyModules=1 caveDirtyPorts=16 cavePortBuilds=0 cavePortCacheHits=0
+frame=58 lastHit=0 restoreQueue=4.87
+frame=58 lastHit=0 hybridUpdate=5.23
+frame=61 lastHit=0 restoreQueue=8.02
+frame=61 lastHit=0 hybridUpdate=8.44
+frame=61 lastHit=0 frameMs=91.58
+frame=62 lastHit=0 frameMs=51.29
+frame=65 lastHit=0 restoreQueue=4.87
+frame=65 lastHit=0 hybridUpdate=5.25
+frame=66 lastHit=0 caveEntranceImport=30.54
+frame=66 lastHit=0 mesh=3.68
+frame=66 lastHit=0 stitch=8.63
+frame=66 lastHit=0 mesh=3.00
+frame=66 lastHit=0 stitch=3.77
+frame=66 lastHit=0 mesh=2.30
+frame=66 lastHit=0 stitch=2.44
+frame=66 lastHit=0 mesh=2.50
+frame=66 lastHit=0 stitch=3.10
+frame=66 lastHit=0 mesh=2.71
+frame=66 lastHit=0 stitch=8.13
+frame=66 lastHit=0 restoreTryBuild=74.09
+frame=66 lastHit=0 restoreActivate=37.10
+frame=66 lastHit=0 cubicCommit=1.82
+frame=66 lastHit=0 caveEntranceBuild=116.07
+frame=66 lastHit=0 caveEntranceStream=116.24
+frame=66 lastHit=0 hybridUpdate=116.59
+frame=67 lastHit=0 restoreQueue=4.69
+frame=67 lastHit=0 hybridUpdate=5.03
+frame=67 lastHit=0 frameMs=169.73
+frame=67 lastHit=0 clipBoxes=2
+frame=67 lastHit=0 clipNewBoxes=2
+frame=67 lastHit=0 caveClipApply=110.62
+frame=67 lastHit=0 caveRebuild=341.51
+frame=67 lastHit=0 caveCheck=341.54
+frame=67 lastHit=0 caveClipRefresh=341.55
+frame=67 lastHit=0 caveDirtyModules=1
+frame=67 lastHit=0 caveDirtyPorts=11
+frame=67 lastHit=0 cavePortBuilds=0
+frame=67 lastHit=0 cavePortCacheHits=0
+frame=67 lastHit=0 caveLate=341.88
+STARTUP t=21.87s frame=67 fps=18.1 avgMs=55.35 maxMs=169.73 frames=12 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=320 activeDensity=10 caveScan=0.59/0.12/5 caveUpdate=0.88/0.16/12 playerUpdate=0.84/0.09/12 brushPreview=4.13/0.47/12 hybridUpdate=143.09/116.59/12 caveOwnershipCollect=0.62/0.31/3 caveLate=342.38/341.88/3 restoreQueue=22.45/8.02/4 caveEntranceImport=30.54/30.54/1 rockSetup=0.64/0.64/1 sectionNative=0.80/0.21/5 normals=0.16/0.06/5 mesh=14.20/3.68/5 rockMesh=0.22/0.22/6 stitch=26.06/8.63/5 colliderAssign=0.15/0.09/5 restoreTryBuild=74.09/74.09/1 restoreActivate=37.10/37.10/1 restoreTerrainHoles=0.36/0.36/1 restoreCreateSync=0.01/0.01/1 cubicCommit=1.82/1.82/1 xyzIndex=0.06/0.06/1 caveEntranceBuild=116.07/116.07/1 caveEntranceStream=116.24/116.24/1 caveOwnershipIndex=0.13/0.13/1 caveClipApply=110.62/110.62/1 caveRebuild=341.51/341.51/1 caveCheck=341.54/341.54/1 caveClipRefresh=341.55/341.55/1 caveSeams=0.04/0.04/1 caveEntranceSamples=65088 sections=5 sectionNativePoints=9884 uniformSectionsSkipped=1 cubicChangedColumns=576 cubicIndexedPoints=2070 cubicBlocks=30 xyzSections=5 caveEntrancesCreated=1 clipBoxes=2 clipNewBoxes=2 caveDirtyModules=1 caveDirtyPorts=11 cavePortBuilds=0 cavePortCacheHits=0
+frame=68 lastHit=0 restoreQueue=4.94
+frame=68 lastHit=0 hybridUpdate=5.37
+frame=68 lastHit=0 frameMs=435.54
+frame=69 lastHit=0 caveEntrancePlan=1.68
+frame=69 lastHit=0 caveEntranceStream=1.86
+frame=69 lastHit=0 hybridUpdate=2.26
+frame=69 lastHit=0 frameMs=59.00
+frame=72 lastHit=0 restoreQueue=4.70
+frame=72 lastHit=0 hybridUpdate=5.09
+STARTUP ENGINE t=22.26s
+FPS 16,4 | 1% low 2,3 | frame 61,05 ms | max 435,54 ms
+GPU ms: 0,72
+Main Thread: 61,04 ms
+Render Thread: N/A ms
+Draw Calls Count: 420,67
+Batches Count: 0,00
+SetPass Calls Count: 45,64
+Triangles Count: 834205,55
+Vertices Count: 1107007,58
+GC Allocated In Frame: 1521313,09
+Total Used Memory: 1572,34 MiB
+GC Used Memory: 153,50 MiB
+Physics.Simulate: 0,47 ms
+Terrain tiles: 25 | Density patches: 10 | modified tiles: 1
+Density mesh CPU: 1,274 ms/frame | 1 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/67/146/74/0/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=1,920/3,497/33 Colliders=0,086/0,488/33 Scan=0,242/1,098/33 Unload=0,029/0,251/8 Spawn=1,351/0,880/127 Ground=0,105/0,319/300 LOD=0,446/2,325/33 
+
+frame=77 lastHit=0 restoreQueue=4.68
+frame=77 lastHit=0 hybridUpdate=5.10
+frame=82 lastHit=0 restoreQueue=4.63
+frame=82 lastHit=0 hybridUpdate=5.04
+frame=87 lastHit=0 restoreQueue=4.96
+frame=87 lastHit=0 hybridUpdate=5.40
+frame=88 lastHit=0 caveEntrancePlan=2.32
+frame=88 lastHit=0 caveEntranceStream=2.53
+frame=88 lastHit=0 hybridUpdate=2.98
+frame=92 lastHit=0 restoreQueue=5.08
+frame=92 lastHit=0 hybridUpdate=5.59
+frame=92 lastHit=0 frameMs=54.45
+frame=93 lastHit=0 frameMs=50.55
+STARTUP t=22.89s frame=94 fps=19.4 avgMs=51.44 maxMs=435.54 frames=27 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=320 activeDensity=10 caveScan=0.94/0.12/8 caveUpdate=1.59/0.15/27 playerUpdate=1.88/0.09/27 brushPreview=10.63/0.49/27 restoreQueue=28.99/5.08/6 hybridUpdate=44.54/5.59/27 caveOwnershipCollect=1.30/0.42/5 caveLate=1.39/0.44/5 caveEntrancePlan=4.00/2.32/2 caveEntranceStream=4.39/2.53/2
+frame=97 lastHit=0 mesh=3.69
+frame=97 lastHit=0 stitch=7.96
+frame=97 lastHit=0 restoreTryBuild=13.88
+frame=97 lastHit=0 restoreActivate=1.03
+frame=97 lastHit=0 cubicCommit=1.51
+frame=97 lastHit=0 restoreCreatePatch=19.60
+frame=97 lastHit=0 restorePatch=19.83
+frame=97 lastHit=0 restoreQueue=24.61
+frame=97 lastHit=0 hybridUpdate=25.06
+frame=98 lastHit=0 frameMs=55.67
+frame=98 lastHit=0 caveDirtyModules=0
+frame=98 lastHit=0 caveDirtyPorts=11
+frame=98 lastHit=0 cavePortBuilds=0
+frame=98 lastHit=0 cavePortCacheHits=0
+frame=99 lastHit=0 frameMs=54.56
+frame=100 lastHit=0 rockSetup=1.24
+frame=100 lastHit=0 mesh=4.59
+frame=100 lastHit=0 stitch=7.41
+frame=100 lastHit=0 mesh=3.67
+frame=100 lastHit=0 stitch=9.15
+frame=100 lastHit=0 mesh=4.09
+frame=100 lastHit=0 stitch=25.50
+frame=100 lastHit=0 sectionNative=18.86
+frame=100 lastHit=0 mesh=21.95
+frame=100 lastHit=0 stitch=5.09
+frame=100 lastHit=0 mesh=3.42
+frame=100 lastHit=0 mesh=2.50
+frame=100 lastHit=0 stitch=8.92
+frame=100 lastHit=0 restoreTryBuild=103.60
+frame=100 lastHit=0 restoreActivate=13.68
+frame=100 lastHit=0 cubicCommit=4.78
+frame=100 lastHit=0 restoreCreatePatch=126.59
+frame=100 lastHit=0 restorePatch=127.04
+frame=100 lastHit=0 restoreQueue=138.14
+frame=100 lastHit=0 hybridUpdate=138.77
+frame=100 lastHit=0 frameMs=50.05
+frame=101 lastHit=0 mesh=3.35
+frame=101 lastHit=0 mesh=2.56
+frame=101 lastHit=0 stitch=1.69
+frame=101 lastHit=0 mesh=2.75
+frame=101 lastHit=0 stitch=2.09
+frame=101 lastHit=0 mesh=3.18
+frame=101 lastHit=0 stitch=1.13
+frame=101 lastHit=0 mesh=2.66
+frame=101 lastHit=0 stitch=8.25
+frame=101 lastHit=0 restoreTryBuild=31.10
+frame=101 lastHit=0 restoreActivate=2.06
+frame=101 lastHit=0 cubicCommit=1.79
+frame=101 lastHit=0 restoreCreatePatch=37.00
+frame=101 lastHit=0 mesh=3.61
+frame=101 lastHit=0 stitch=3.90
+frame=101 lastHit=0 mesh=3.02
+frame=101 lastHit=0 stitch=7.90
+frame=101 lastHit=0 mesh=2.82
+frame=101 lastHit=0 stitch=8.15
+frame=101 lastHit=0 mesh=3.60
+frame=101 lastHit=0 stitch=5.57
+frame=101 lastHit=0 mesh=3.80
+frame=101 lastHit=0 mesh=3.87
+frame=101 lastHit=0 stitch=20.04
+frame=101 lastHit=0 restoreNeighbours=122.97
+frame=101 lastHit=0 restorePatch=160.43
+frame=101 lastHit=0 restoreQueue=166.28
+frame=101 lastHit=0 hybridUpdate=166.86
+frame=101 lastHit=0 frameMs=189.16
+frame=101 lastHit=0 caveOwnershipCollect=1.10
+frame=101 lastHit=0 caveOwnershipIndex=12.30
+frame=101 lastHit=0 caveDirtyModules=0
+frame=101 lastHit=0 caveDirtyPorts=27
+frame=101 lastHit=0 cavePortBuilds=0
+frame=101 lastHit=0 cavePortCacheHits=0
+frame=101 lastHit=0 caveLate=13.49
+frame=102 lastHit=0 mesh=3.71
+frame=102 lastHit=0 mesh=2.52
+frame=102 lastHit=0 stitch=2.35
+frame=102 lastHit=0 mesh=2.76
+frame=102 lastHit=0 stitch=7.04
+frame=102 lastHit=0 mesh=4.85
+frame=102 lastHit=0 stitch=11.75
+frame=102 lastHit=0 mesh=4.20
+frame=102 lastHit=0 stitch=6.46
+frame=102 lastHit=0 mesh=2.63
+frame=102 lastHit=0 stitch=1.67
+frame=102 lastHit=0 restoreTryBuild=53.90
+frame=102 lastHit=0 restoreActivate=9.47
+frame=102 lastHit=0 cubicCommit=2.88
+frame=102 lastHit=0 restoreCreatePatch=68.59
+frame=102 lastHit=0 mesh=3.87
+frame=102 lastHit=0 stitch=3.83
+frame=102 lastHit=0 mesh=3.98
+frame=102 lastHit=0 stitch=13.51
+frame=102 lastHit=0 mesh=3.02
+frame=102 lastHit=0 stitch=8.20
+frame=102 lastHit=0 mesh=3.15
+frame=102 lastHit=0 stitch=5.18
+frame=102 lastHit=0 mesh=3.80
+frame=102 lastHit=0 mesh=5.66
+frame=102 lastHit=0 stitch=26.52
+frame=102 lastHit=0 restoreNeighbours=88.72
+frame=102 lastHit=0 restorePatch=157.66
+frame=102 lastHit=0 restoreQueue=162.56
+frame=102 lastHit=0 hybridUpdate=163.03
+frame=102 lastHit=0 frameMs=223.66
+frame=102 lastHit=0 caveDirtyModules=0
+frame=102 lastHit=0 caveDirtyPorts=22
+frame=102 lastHit=0 cavePortBuilds=0
+frame=102 lastHit=0 cavePortCacheHits=0
+frame=103 lastHit=0 mesh=4.57
+frame=103 lastHit=0 mesh=2.53
+frame=103 lastHit=0 mesh=3.44
+frame=103 lastHit=0 stitch=4.16
+frame=103 lastHit=0 mesh=4.71
+frame=103 lastHit=0 stitch=11.91
+frame=103 lastHit=0 mesh=2.46
+frame=103 lastHit=0 stitch=1.03
+frame=103 lastHit=0 restoreTryBuild=37.97
+frame=103 lastHit=0 restoreActivate=1.71
+frame=103 lastHit=0 cubicCommit=1.77
+frame=103 lastHit=0 restoreCreatePatch=43.80
+frame=103 lastHit=0 mesh=4.72
+frame=103 lastHit=0 mesh=2.43
+frame=103 lastHit=0 stitch=1.60
+frame=103 lastHit=0 mesh=2.58
+frame=103 lastHit=0 stitch=1.88
+frame=103 lastHit=0 mesh=4.51
+frame=103 lastHit=0 stitch=1.38
+frame=103 lastHit=0 mesh=2.51
+frame=103 lastHit=0 stitch=6.87
+frame=103 lastHit=0 mesh=4.89
+frame=103 lastHit=0 mesh=3.85
+frame=103 lastHit=0 stitch=4.16
+frame=103 lastHit=0 mesh=2.99
+frame=103 lastHit=0 stitch=6.99
+frame=103 lastHit=0 mesh=4.76
+frame=103 lastHit=0 stitch=16.14
+frame=103 lastHit=0 mesh=4.12
+frame=103 lastHit=0 stitch=5.36
+frame=103 lastHit=0 mesh=2.89
+frame=103 lastHit=0 stitch=1.77
+frame=103 lastHit=0 restoreNeighbours=97.15
+frame=103 lastHit=0 restorePatch=141.29
+frame=103 lastHit=0 restoreQueue=146.23
+frame=103 lastHit=0 hybridUpdate=146.68
+frame=103 lastHit=0 frameMs=202.00
+frame=103 lastHit=0 caveDirtyModules=0
+frame=103 lastHit=0 caveDirtyPorts=17
+frame=103 lastHit=0 cavePortBuilds=0
+frame=103 lastHit=0 cavePortCacheHits=0
+STARTUP t=23.93s frame=103 fps=10.3 avgMs=96.96 maxMs=223.66 frames=9 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=316 activeDensity=14 caveScan=0.87/0.18/6 caveUpdate=1.17/0.23/9 playerUpdate=0.69/0.09/9 brushPreview=4.63/0.66/9 hybridUpdate=642.63/166.86/9 rockSetup=3.84/1.24/5 sectionNative=27.71/18.86/46 normals=1.76/0.11/46 mesh=181.21/21.95/46 rockMesh=1.04/0.22/57 stitch=275.12/26.52/46 colliderAssign=0.77/0.05/42 restoreTryBuild=240.45/103.60/5 restoreActivate=27.96/13.68/5 restoreTerrainHoles=2.33/0.92/5 restoreCreateSync=0.18/0.05/5 cubicCommit=12.73/4.78/5 restoreCreatePatch=295.58/126.59/5 xyzIndex=0.64/0.16/9 restoreNeighbours=308.86/122.97/5 restoreSync=0.04/0.01/5 restorePatch=606.25/160.43/5 restoreQueue=637.82/166.28/5 caveOwnershipCollect=2.53/1.10/4 caveOwnershipIndex=12.79/12.30/4 caveClipRefresh=0.01/0.00/4 caveSeams=0.09/0.03/4 caveLate=15.57/13.49/4 cubicOpen=0.03/0.01/4 uniformSectionsSkipped=10 sections=46 sectionNativePoints=105019 cubicChangedColumns=2880 cubicIndexedPoints=11281 cubicBlocks=197 xyzSections=42 restoredPatches=5 caveDirtyModules=0 caveDirtyPorts=77 cavePortBuilds=0 cavePortCacheHits=0
+frame=104 lastHit=0 restoreQueue=6.30
+frame=104 lastHit=0 caveEntrancePlan=4.73
+frame=104 lastHit=0 caveEntranceStream=5.53
+frame=104 lastHit=0 hybridUpdate=12.35
+frame=104 lastHit=0 frameMs=206.98
+frame=105 lastHit=0 frameMs=68.88
+frame=107 lastHit=0 restoreQueue=4.86
+frame=107 lastHit=0 hybridUpdate=5.36
+frame=107 lastHit=0 frameMs=54.58
+STARTUP ENGINE t=24.26s
+FPS 17,0 | 1% low 4,5 | frame 58,85 ms | max 223,66 ms
+GPU ms: 0,87
+Main Thread: 58,80 ms
+Render Thread: N/A ms
+Draw Calls Count: 539,50
+Batches Count: 0,00
+SetPass Calls Count: 43,41
+Triangles Count: 915971,06
+Vertices Count: 976497,09
+GC Allocated In Frame: 2066326,74
+Total Used Memory: 1608,43 MiB
+GC Used Memory: 157,60 MiB
+Physics.Simulate: 0,34 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 13,897 ms/frame | 9 builds / window
+Trees LOD0/1/2/3/impostor/culled: 11/67/146/194/0/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=2,040/4,932/34 Colliders=0,131/1,082/34 Scan=0,306/1,559/34 Unload=0,073/0,460/9 Spawn=1,396/0,880/131 Ground=0,074/0,051/207 LOD=0,406/2,304/34 
+
+frame=112 lastHit=0 restoreQueue=4.85
+frame=112 lastHit=0 hybridUpdate=5.31
+frame=116 lastHit=0 restoreQueue=4.89
+frame=116 lastHit=0 hybridUpdate=5.41
+frame=122 lastHit=0 restoreQueue=4.85
+frame=122 lastHit=0 caveEntrancePlan=2.40
+frame=122 lastHit=0 caveEntranceStream=2.64
+frame=122 lastHit=0 hybridUpdate=8.00
+frame=129 lastHit=0 restoreQueue=4.96
+frame=129 lastHit=0 hybridUpdate=5.49
+frame=135 lastHit=0 restoreQueue=4.92
+frame=135 lastHit=0 hybridUpdate=5.47
+STARTUP t=24.96s frame=135 fps=26.5 avgMs=37.75 maxMs=206.98 frames=32 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveScan=1.08/0.13/9 caveUpdate=2.20/0.43/32 playerUpdate=2.12/0.10/32 brushPreview=15.41/0.58/32 restoreQueue=35.63/6.30/7 caveEntrancePlan=7.13/4.73/2 caveEntranceStream=8.17/5.53/2 hybridUpdate=59.87/12.35/32 caveOwnershipCollect=1.93/0.53/5 caveLate=2.04/0.55/5 saveMain=0.00/0.00/1
+frame=140 lastHit=0 restoreQueue=4.98
+frame=140 lastHit=0 hybridUpdate=5.44
+frame=147 lastHit=0 restoreQueue=4.79
+frame=147 lastHit=0 hybridUpdate=5.39
+frame=148 lastHit=0 caveEntrancePlan=1.15
+frame=148 lastHit=0 caveEntranceStream=1.48
+frame=148 lastHit=0 hybridUpdate=2.11
+frame=153 lastHit=0 restoreQueue=4.96
+frame=153 lastHit=0 hybridUpdate=5.55
+frame=160 lastHit=0 restoreQueue=5.10
+frame=160 lastHit=0 hybridUpdate=5.91
+frame=167 lastHit=0 restoreQueue=5.13
+frame=167 lastHit=0 hybridUpdate=5.79
+frame=174 lastHit=0 restoreQueue=4.96
+frame=174 lastHit=0 hybridUpdate=5.50
+frame=175 lastHit=0 hybridUpdate=1.08
+STARTUP t=25.97s frame=176 fps=40.6 avgMs=24.64 maxMs=43.73 frames=41 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.05/0.17/41 playerUpdate=2.75/0.09/41 brushPreview=24.78/0.90/41 hybridUpdate=57.36/5.91/41 caveOwnershipCollect=2.06/0.58/5 caveLate=2.18/0.61/5 caveScan=1.09/0.14/9 restoreQueue=29.92/5.13/6 caveEntrancePlan=1.15/1.15/1 caveEntranceStream=1.84/1.48/2
+frame=181 lastHit=0 restoreQueue=5.09
+frame=181 lastHit=0 hybridUpdate=5.78
+frame=192 lastHit=0 restoreQueue=5.00
+frame=192 lastHit=0 hybridUpdate=5.72
+STARTUP ENGINE t=26.27s
+FPS 42,3 | 1% low 20,3 | frame 23,64 ms | max 49,31 ms
+GPU ms: 2,91
+Main Thread: 23,68 ms
+Render Thread: N/A ms
+Draw Calls Count: 802,89
+Batches Count: 0,00
+SetPass Calls Count: 73,53
+Triangles Count: 1004260,25
+Vertices Count: 1375639,85
+GC Allocated In Frame: 111286,93
+Total Used Memory: 1633,69 MiB
+GC Used Memory: 163,49 MiB
+Physics.Simulate: 0,17 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/67/146/287/180/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,964/2,721/65 Colliders=0,059/1,115/65 Scan=0,080/1,080/65 Unload=0,032/0,547/7 Spawn=0,721/1,516/185 Ground=0,037/0,031/353 LOD=0,149/2,452/66 
+
+frame=202 lastHit=0 restoreQueue=5.22
+frame=202 lastHit=0 hybridUpdate=5.93
+frame=211 lastHit=0 restoreQueue=5.06
+frame=211 lastHit=0 hybridUpdate=5.76
+frame=218 lastHit=0 restoreQueue=5.11
+frame=218 lastHit=0 hybridUpdate=5.67
+frame=218 lastHit=0 frameMs=121.33
+frame=219 lastHit=0 frameMs=101.82
+frame=220 lastHit=0 restoreQueue=5.05
+frame=220 lastHit=0 hybridUpdate=5.74
+frame=220 lastHit=0 frameMs=77.41
+STARTUP t=26.98s frame=220 fps=43.8 avgMs=22.83 maxMs=121.33 frames=44 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.57/0.17/44 playerUpdate=3.06/0.09/44 brushPreview=28.65/0.77/44 hybridUpdate=60.34/5.93/44 caveOwnershipCollect=1.59/0.32/5 caveLate=1.69/0.34/5 caveScan=0.94/0.12/8 restoreQueue=30.53/5.22/6 caveEntranceStream=0.30/0.30/1
+frame=221 lastHit=0 frameMs=79.47
+frame=224 lastHit=0 restoreQueue=4.96
+frame=224 lastHit=0 hybridUpdate=5.65
+frame=233 lastHit=0 restoreQueue=4.94
+frame=233 lastHit=0 hybridUpdate=5.58
+frame=240 lastHit=0 restoreQueue=5.03
+frame=240 lastHit=0 hybridUpdate=5.78
+frame=249 lastHit=0 restoreQueue=4.84
+frame=249 lastHit=0 hybridUpdate=5.53
+frame=257 lastHit=0 restoreQueue=4.95
+frame=257 lastHit=0 hybridUpdate=5.64
+frame=264 lastHit=0 hybridUpdate=1.11
+frame=265 lastHit=0 restoreQueue=5.05
+frame=265 lastHit=0 hybridUpdate=5.73
+STARTUP t=27.99s frame=267 fps=46.3 avgMs=21.60 maxMs=79.47 frames=47 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveScan=1.19/0.12/10 caveUpdate=2.96/0.17/47 playerUpdate=3.21/0.10/47 brushPreview=31.09/0.91/47 hybridUpdate=62.45/5.78/47 caveOwnershipCollect=2.15/0.72/5 caveLate=2.26/0.75/5 restoreQueue=29.77/5.05/6 caveEntranceStream=0.70/0.39/2
+frame=273 lastHit=0 restoreQueue=4.97
+frame=273 lastHit=0 hybridUpdate=5.67
+frame=281 lastHit=0 restoreQueue=5.07
+frame=281 lastHit=0 hybridUpdate=5.79
+STARTUP ENGINE t=28.29s
+FPS 42,6 | 1% low 8,2 | frame 23,46 ms | max 121,33 ms
+GPU ms: 10,23
+Main Thread: 23,44 ms
+Render Thread: N/A ms
+Draw Calls Count: 1592,84
+Batches Count: 0,00
+SetPass Calls Count: 109,78
+Triangles Count: 971308,81
+Vertices Count: 1041690,33
+GC Allocated In Frame: 81508,03
+Total Used Memory: 1651,26 MiB
+GC Used Memory: 170,11 MiB
+Physics.Simulate: 0,20 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/67/146/287/180/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,294/1,380/86 Colliders=0,095/1,252/86 Scan=0,114/1,108/86 Unload=0,057/0,569/9 Spawn=0,000/0,000/0 Ground=0,045/0,041/552 LOD=0,104/0,225/86 
+
+frame=288 lastHit=0 restoreQueue=4.85
+frame=288 lastHit=0 hybridUpdate=5.55
+frame=297 lastHit=0 restoreQueue=4.86
+frame=297 lastHit=0 hybridUpdate=5.55
+frame=305 lastHit=0 restoreQueue=5.18
+frame=305 lastHit=0 hybridUpdate=5.84
+frame=313 lastHit=0 restoreQueue=4.92
+frame=313 lastHit=0 hybridUpdate=5.62
+STARTUP t=28.99s frame=316 fps=48.7 avgMs=20.55 maxMs=32.95 frames=49 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.97/0.19/49 playerUpdate=3.32/0.09/49 brushPreview=32.02/0.77/49 hybridUpdate=63.06/5.84/49 caveScan=1.11/0.14/9 restoreQueue=29.85/5.18/6 caveOwnershipCollect=1.82/0.43/5 caveLate=1.93/0.45/5 caveEntranceStream=0.31/0.31/1
+frame=321 lastHit=0 restoreQueue=5.05
+frame=321 lastHit=0 hybridUpdate=5.77
+frame=329 lastHit=0 restoreQueue=5.07
+frame=329 lastHit=0 hybridUpdate=5.76
+frame=337 lastHit=0 restoreQueue=5.00
+frame=337 lastHit=0 hybridUpdate=5.61
+frame=345 lastHit=0 restoreQueue=4.94
+frame=345 lastHit=0 hybridUpdate=5.61
+frame=353 lastHit=0 restoreQueue=4.90
+frame=353 lastHit=0 hybridUpdate=5.59
+frame=361 lastHit=0 restoreQueue=4.93
+frame=361 lastHit=0 hybridUpdate=5.61
+STARTUP t=30.01s frame=365 fps=48.5 avgMs=20.62 maxMs=25.46 frames=49 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=3.51/0.46/49 playerUpdate=3.33/0.09/49 brushPreview=31.75/0.72/49 hybridUpdate=63.22/5.77/49 caveScan=1.21/0.14/10 restoreQueue=29.90/5.07/6 caveOwnershipCollect=2.11/0.83/5 caveLate=2.22/0.86/5 caveEntranceStream=0.61/0.31/2 saveMain=0.00/0.00/1
+frame=368 lastHit=0 restoreQueue=4.97
+frame=368 lastHit=0 hybridUpdate=5.67
+frame=377 lastHit=0 restoreQueue=5.02
+frame=377 lastHit=0 hybridUpdate=5.75
+STARTUP ENGINE t=30.31s
+FPS 48,5 | 1% low 24,6 | frame 20,60 ms | max 40,64 ms
+GPU ms: 20,55
+Main Thread: 20,59 ms
+Render Thread: N/A ms
+Draw Calls Count: 2081,21
+Batches Count: 0,00
+SetPass Calls Count: 107,36
+Triangles Count: 954462,31
+Vertices Count: 1014892,12
+GC Allocated In Frame: 74500,99
+Total Used Memory: 1648,58 MiB
+GC Used Memory: 164,45 MiB
+Physics.Simulate: 0,17 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/67/146/287/180/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,069/1,244/21 Colliders=0,023/1,130/21 Scan=0,023/1,135/21 Unload=0,012/0,597/2 Spawn=0,000/0,000/0 Ground=0,012/0,028/168 LOD=0,024/0,212/22 
+
+frame=385 lastHit=0 restoreQueue=5.04
+frame=385 lastHit=0 hybridUpdate=5.70
+frame=393 lastHit=0 restoreQueue=4.98
+frame=393 lastHit=0 hybridUpdate=5.67
+frame=401 lastHit=0 restoreQueue=5.01
+frame=401 lastHit=0 hybridUpdate=5.69
+frame=409 lastHit=0 restoreQueue=4.84
+frame=409 lastHit=0 hybridUpdate=5.52
+STARTUP t=31.01s frame=414 fps=48.5 avgMs=20.61 maxMs=40.64 frames=49 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=3.10/0.17/49 playerUpdate=3.28/0.08/49 brushPreview=32.15/0.81/49 hybridUpdate=63.23/5.75/49 caveScan=1.19/0.12/10 restoreQueue=29.86/5.04/6 caveOwnershipCollect=1.72/0.73/4 caveLate=1.81/0.76/4 caveEntranceStream=0.31/0.31/1
+frame=417 lastHit=0 restoreQueue=5.04
+frame=417 lastHit=0 hybridUpdate=5.74
+frame=425 lastHit=0 restoreQueue=5.03
+frame=425 lastHit=0 hybridUpdate=5.70
+frame=433 lastHit=0 restoreQueue=5.05
+frame=433 lastHit=0 hybridUpdate=5.81
+frame=441 lastHit=0 restoreQueue=4.86
+frame=441 lastHit=0 hybridUpdate=5.41
+begin hit=1 frame=443 pos=-1532.6,-33.7,4879.8 build=False patches=15 history=2991
+hit=1 frame=443 total=105.43 cubicOpen=0.03 backup=0.85 brush=2.08 debrisCollect=0.86 sectionNative=1.95 normals=0.23 mesh=42.93 rockMesh=0.01 stitch=30.68 colliderAssign=0.12 geometry=77.69 cubicCommit=0.07 xyzIndex=0.12 physicsSync=0.02 debrisEmit=9.24 affected=4 brushSourcePoints=76 brushWindowPoints=52 brushLocalColumns=12 sections=8 sectionNativePoints=14267 cubicChangedColumns=6 cubicIndexedPoints=30 cubicBlocks=125 retainedSections=4 xyzSections=11
+frame=443 lastHit=1 hybridUpdate=117.64
+frame=444 lastHit=1 restoreQueue=4.76
+frame=444 lastHit=1 hybridUpdate=5.46
+frame=444 lastHit=1 frameMs=146.43
+frame=445 lastHit=1 frameMs=61.93
+frame=447 lastHit=1 hybridUpdate=1.13
+frame=449 lastHit=1 restoreQueue=4.85
+frame=449 lastHit=1 hybridUpdate=5.54
+STARTUP t=32.02s frame=454 fps=39.8 avgMs=25.15 maxMs=146.43 frames=40 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.71/0.21/40 playerUpdate=2.80/0.11/40 brushPreview=26.21/0.81/39 hybridUpdate=174.96/117.64/40 caveOwnershipCollect=2.45/0.72/5 caveLate=2.56/0.75/5 restoreQueue=29.60/5.05/6 caveScan=0.96/0.13/8 caveEntranceStream=0.71/0.41/2 cubicOpen=0.03/0.01/4 backup=0.85/0.79/4 brush=2.08/1.98/4 debrisCollect=0.86/0.79/4 sectionNative=1.95/0.65/8 normals=0.23/0.07/8 mesh=42.93/16.13/8 rockMesh=0.01/0.00/7 stitch=30.68/11.43/8 colliderAssign=0.12/0.02/7 geometry=77.69/30.84/4 cubicCommit=0.07/0.03/4 xyzIndex=0.12/0.03/4 physicsSync=0.02/0.02/1 debrisEmit=9.24/9.24/1 strike=105.43/105.43/1 affected=4 brushSourcePoints=76 brushWindowPoints=52 brushLocalColumns=12 sections=8 sectionNativePoints=14267 cubicChangedColumns=6 cubicIndexedPoints=30 cubicBlocks=125 retainedSections=4 xyzSections=11
+frame=457 lastHit=1 restoreQueue=4.82
+frame=457 lastHit=1 hybridUpdate=5.52
+frame=466 lastHit=1 restoreQueue=4.94
+frame=466 lastHit=1 hybridUpdate=5.63
+STARTUP ENGINE t=32.31s
+FPS 44,5 | 1% low 6,8 | frame 22,48 ms | max 146,43 ms
+GPU ms: 17,34
+Main Thread: 22,47 ms
+Render Thread: N/A ms
+Draw Calls Count: 2295,98
+Batches Count: 0,00
+SetPass Calls Count: 113,83
+Triangles Count: 961566,74
+Vertices Count: 1050984,82
+GC Allocated In Frame: 176632,11
+Total Used Memory: 1653,24 MiB
+GC Used Memory: 167,17 MiB
+Physics.Simulate: 0,25 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,873 ms/frame | 4 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/67/146/287/180/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,267/2,246/89 Colliders=0,094/1,267/89 Scan=0,113/1,262/89 Unload=0,056/0,629/9 Spawn=0,000/0,000/0 Ground=0,028/0,029/392 LOD=0,113/0,236/89 
+
+frame=473 lastHit=1 restoreQueue=5.03
+frame=473 lastHit=1 hybridUpdate=5.73
+frame=479 lastHit=1 hybridUpdate=1.12
+frame=480 lastHit=1 restoreQueue=5.00
+frame=480 lastHit=1 hybridUpdate=5.69
+frame=486 lastHit=1 restoreQueue=4.95
+frame=486 lastHit=1 hybridUpdate=5.64
+frame=492 lastHit=1 restoreQueue=5.17
+frame=492 lastHit=1 hybridUpdate=5.96
+STARTUP t=33.04s frame=496 fps=41.4 avgMs=24.15 maxMs=31.17 frames=42 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.68/0.17/42 playerUpdate=2.77/0.08/42 brushPreview=27.61/0.82/42 hybridUpdate=58.72/5.96/42 restoreQueue=29.91/5.17/6 caveScan=1.06/0.12/9 caveOwnershipCollect=2.04/0.76/5 caveLate=2.15/0.79/5 caveEntranceStream=0.38/0.38/1
+frame=498 lastHit=1 restoreQueue=4.85
+frame=498 lastHit=1 hybridUpdate=5.57
+frame=504 lastHit=1 restoreQueue=4.89
+frame=504 lastHit=1 hybridUpdate=5.55
+frame=509 lastHit=1 restoreQueue=5.07
+frame=509 lastHit=1 hybridUpdate=5.77
+frame=516 lastHit=1 restoreQueue=4.91
+frame=516 lastHit=1 hybridUpdate=5.58
+frame=517 lastHit=1 frameMs=53.03
+frame=523 lastHit=1 restoreQueue=5.04
+frame=523 lastHit=1 hybridUpdate=5.71
+frame=525 lastHit=1 frameMs=52.14
+frame=528 lastHit=1 restoreQueue=5.63
+frame=528 lastHit=1 hybridUpdate=6.25
+STARTUP t=34.06s frame=534 fps=37.1 avgMs=26.92 maxMs=53.03 frames=38 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.49/0.16/38 playerUpdate=2.06/0.07/38 brushPreview=24.65/0.78/38 hybridUpdate=56.38/6.25/38 restoreQueue=30.40/5.63/6 caveScan=1.06/0.12/9 caveEntranceStream=0.61/0.31/2 caveOwnershipCollect=2.01/0.81/4 caveLate=2.10/0.83/4
+frame=535 lastHit=1 restoreQueue=4.77
+frame=535 lastHit=1 hybridUpdate=5.41
+frame=541 lastHit=1 restoreQueue=4.88
+frame=541 lastHit=1 hybridUpdate=5.55
+STARTUP ENGINE t=34.33s
+FPS 37,2 | 1% low 18,9 | frame 26,88 ms | max 53,03 ms
+GPU ms: 21,26
+Main Thread: 26,87 ms
+Render Thread: N/A ms
+Draw Calls Count: 1753,47
+Batches Count: 0,00
+SetPass Calls Count: 107,24
+Triangles Count: 887514,64
+Vertices Count: 1305565,40
+GC Allocated In Frame: 80114,91
+Total Used Memory: 1658,42 MiB
+GC Used Memory: 167,35 MiB
+Physics.Simulate: 0,25 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 0/67/146/287/180/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,356/2,394/75 Colliders=0,127/1,314/75 Scan=0,143/1,086/75 Unload=0,072/0,559/10 Spawn=0,000/0,000/0 Ground=0,044/0,035/512 LOD=0,110/0,250/75 
+
+frame=547 lastHit=1 restoreQueue=4.80
+frame=547 lastHit=1 hybridUpdate=5.48
+frame=553 lastHit=1 restoreQueue=4.84
+frame=553 lastHit=1 hybridUpdate=5.50
+frame=556 lastHit=1 frameMs=57.36
+frame=558 lastHit=1 restoreQueue=5.05
+frame=558 lastHit=1 hybridUpdate=5.74
+frame=562 lastHit=1 saveMain=12.62
+frame=562 lastHit=1 hybridUpdate=13.40
+frame=563 lastHit=1 restoreQueue=34.03
+frame=563 lastHit=1 hybridUpdate=35.01
+frame=564 lastHit=1 frameMs=55.14
+frame=569 lastHit=1 restoreQueue=5.02
+frame=569 lastHit=1 hybridUpdate=5.72
+STARTUP t=35.07s frame=569 fps=34.6 avgMs=28.86 maxMs=57.36 frames=35 caveActive=60 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveScan=1.07/0.13/9 caveUpdate=3.02/0.66/35 playerUpdate=2.05/0.22/35 brushPreview=22.54/0.93/35 restoreQueue=63.39/34.03/7 hybridUpdate=99.56/35.01/35 caveOwnershipCollect=1.90/0.51/5 caveLate=2.00/0.54/5 caveEntranceStream=0.30/0.30/1 caveResolve=0.19/0.02/14 cubicOpen=0.03/0.01/4 saveMain=12.62/12.62/1
+frame=574 lastHit=1 hybridUpdate=1.06
+frame=575 lastHit=1 restoreQueue=5.30
+frame=575 lastHit=1 hybridUpdate=6.23
+frame=584 lastHit=1 restoreQueue=5.14
+frame=584 lastHit=1 hybridUpdate=5.86
+frame=584 lastHit=1 frameMs=53.22
+frame=590 lastHit=1 caveDirtyModules=1
+frame=590 lastHit=1 cavePortGeometry=20.27
+frame=590 lastHit=1 caveDirtyPorts=6
+frame=590 lastHit=1 cavePortBuilds=1
+frame=590 lastHit=1 cavePortCacheHits=0
+frame=590 lastHit=1 caveSeams=20.89
+frame=590 lastHit=1 caveLate=21.31
+frame=591 lastHit=1 restoreQueue=5.05
+frame=591 lastHit=1 hybridUpdate=5.77
+frame=592 lastHit=1 caveScan=1.05
+frame=592 lastHit=1 caveUpdate=1.18
+frame=600 lastHit=1 restoreQueue=5.90
+frame=600 lastHit=1 hybridUpdate=6.60
+frame=600 lastHit=1 caveDirtyModules=0
+frame=600 lastHit=1 caveDirtyPorts=18
+frame=600 lastHit=1 cavePortBuilds=0
+frame=600 lastHit=1 cavePortCacheHits=0
+frame=610 lastHit=1 restoreQueue=5.08
+frame=610 lastHit=1 hybridUpdate=5.73
+STARTUP t=36.09s frame=617 fps=47.4 avgMs=21.08 maxMs=53.22 frames=48 caveActive=58 cavePending=0 underground=0 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=4.92/1.18/48 playerUpdate=1.03/0.03/48 brushPreview=32.95/0.89/48 hybridUpdate=61.04/6.60/48 caveScan=1.92/1.05/10 caveOwnershipCollect=2.65/0.71/5 caveLate=23.79/21.31/5 caveEntranceStream=0.66/0.35/2 restoreQueue=26.47/5.90/5 caveResolve=0.43/0.21/18 caveModuleCollider=0.12/0.12/1 caveModuleCreate=0.46/0.46/1 caveOwnershipIndex=0.00/0.00/2 caveCheck=0.01/0.01/1 caveClipRefresh=0.02/0.02/2 cavePortGeometry=20.27/20.27/1 cavePortAttach=0.54/0.54/1 caveSeams=20.91/20.89/2 caveModulesCreated=1 caveDirtyModules=1 caveDirtyPorts=24 cavePortBuilds=1 cavePortCacheHits=0
+frame=618 lastHit=1 restoreQueue=5.01
+frame=618 lastHit=1 hybridUpdate=5.69
+frame=621 lastHit=1 caveLate=1.03
+frame=623 lastHit=1 brushPreview=1.04
+frame=623 lastHit=1 hybridUpdate=1.10
+frame=624 lastHit=1 brushPreview=1.02
+frame=624 lastHit=1 restoreQueue=10.10
+frame=624 lastHit=1 hybridUpdate=11.21
+STARTUP ENGINE t=36.35s
+FPS 41,0 | 1% low 17,4 | frame 24,37 ms | max 57,36 ms
+GPU ms: 15,91
+Main Thread: 24,34 ms
+Render Thread: N/A ms
+Draw Calls Count: 431,20
+Batches Count: 0,00
+SetPass Calls Count: 32,67
+Triangles Count: 492657,27
+Vertices Count: 757237,70
+GC Allocated In Frame: 1131724,64
+Total Used Memory: 1829,85 MiB
+GC Used Memory: 170,33 MiB
+Physics.Simulate: 0,10 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 22/68/134/287/169/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,309/4,594/64 Colliders=0,106/1,928/64 Scan=0,136/4,299/64 Unload=0,049/0,731/7 Spawn=0,000/0,000/0 Ground=0,032/0,227/304 LOD=0,162/1,615/65 
+
+frame=630 lastHit=1 restoreQueue=7.01
+frame=630 lastHit=1 hybridUpdate=7.95
+frame=634 lastHit=1 hybridUpdate=1.12
+frame=636 lastHit=1 restoreQueue=8.48
+frame=636 lastHit=1 hybridUpdate=9.48
+frame=637 lastHit=1 brushPreview=1.02
+frame=637 lastHit=1 hybridUpdate=1.07
+frame=640 lastHit=1 restoreQueue=10.64
+frame=640 lastHit=1 hybridUpdate=11.62
+frame=641 lastHit=1 brushPreview=1.10
+frame=641 lastHit=1 hybridUpdate=1.16
+frame=643 lastHit=1 brushPreview=1.31
+frame=643 lastHit=1 hybridUpdate=1.39
+frame=644 lastHit=1 restoreQueue=5.67
+frame=644 lastHit=1 hybridUpdate=6.52
+frame=645 lastHit=1 brushPreview=1.10
+frame=645 lastHit=1 hybridUpdate=1.16
+frame=645 lastHit=1 frameMs=60.33
+frame=648 lastHit=1 restoreQueue=10.54
+frame=648 lastHit=1 hybridUpdate=11.50
+STARTUP t=37.12s frame=648 fps=30.5 avgMs=32.81 maxMs=60.33 frames=31 caveActive=58 cavePending=0 underground=0 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.40/0.22/31 playerUpdate=0.83/0.04/31 brushPreview=26.43/1.31/31 restoreQueue=57.44/10.64/7 hybridUpdate=85.44/11.62/31 caveScan=0.84/0.15/9 caveOwnershipCollect=3.34/0.99/5 caveLate=3.50/1.03/5 caveEntranceStream=0.47/0.47/1
+frame=649 lastHit=1 frameMs=61.11
+frame=650 lastHit=1 brushPreview=1.08
+frame=650 lastHit=1 hybridUpdate=1.77
+frame=652 lastHit=1 restoreQueue=12.75
+frame=652 lastHit=1 hybridUpdate=13.72
+frame=653 lastHit=1 brushPreview=1.82
+frame=653 lastHit=1 hybridUpdate=1.94
+frame=657 lastHit=1 brushPreview=1.09
+frame=657 lastHit=1 restoreQueue=7.20
+frame=657 lastHit=1 hybridUpdate=8.37
+frame=663 lastHit=1 restoreQueue=5.18
+frame=663 lastHit=1 hybridUpdate=6.02
+frame=663 lastHit=1 frameMs=100.21
+frame=669 lastHit=1 restoreQueue=5.49
+frame=669 lastHit=1 hybridUpdate=6.88
+frame=675 lastHit=1 restoreQueue=5.10
+frame=675 lastHit=1 hybridUpdate=5.81
+frame=677 lastHit=1 brushPreview=1.05
+frame=677 lastHit=1 hybridUpdate=1.10
+STARTUP t=38.14s frame=678 fps=29.1 avgMs=34.40 maxMs=100.21 frames=30 caveActive=58 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.15/0.28/30 playerUpdate=0.74/0.05/30 brushPreview=24.52/1.82/30 hybridUpdate=62.49/13.72/30 caveEntranceStream=1.33/0.70/2 caveScan=0.70/0.17/8 restoreQueue=35.71/12.75/5 caveOwnershipCollect=3.43/0.88/5 caveLate=3.57/0.91/5 caveResolve=0.08/0.02/5
+frame=681 lastHit=1 restoreQueue=5.07
+frame=681 lastHit=1 hybridUpdate=5.81
+STARTUP ENGINE t=38.36s
+FPS 30,3 | 1% low 10,0 | frame 33,04 ms | max 100,21 ms
+GPU ms: 25,50
+Main Thread: 33,03 ms
+Render Thread: N/A ms
+Draw Calls Count: 2143,98
+Batches Count: 0,00
+SetPass Calls Count: 122,69
+Triangles Count: 1391345,59
+Vertices Count: 1539311,41
+GC Allocated In Frame: 87920,90
+Total Used Memory: 2330,86 MiB
+GC Used Memory: 173,66 MiB
+Physics.Simulate: 0,02 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 23/68/133/287/169/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,514/3,612/61 Colliders=0,185/2,121/61 Scan=0,224/1,927/61 Unload=0,114/1,056/10 Spawn=0,000/0,000/0 Ground=0,052/0,058/392 LOD=0,163/0,549/61 
+
+frame=688 lastHit=1 restoreQueue=4.96
+frame=688 lastHit=1 hybridUpdate=5.60
+frame=693 lastHit=1 restoreQueue=4.96
+frame=693 lastHit=1 hybridUpdate=5.64
+frame=700 lastHit=1 restoreQueue=6.46
+frame=700 lastHit=1 hybridUpdate=7.18
+frame=706 lastHit=1 restoreQueue=5.14
+frame=706 lastHit=1 hybridUpdate=5.81
+frame=712 lastHit=1 restoreQueue=6.33
+frame=712 lastHit=1 hybridUpdate=7.05
+STARTUP t=39.15s frame=717 fps=38.2 avgMs=26.16 maxMs=48.69 frames=39 caveActive=58 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveScan=1.16/0.17/9 caveUpdate=2.81/0.24/39 playerUpdate=0.83/0.03/39 brushPreview=26.53/0.96/39 hybridUpdate=60.57/7.18/39 restoreQueue=32.93/6.46/6 caveOwnershipCollect=1.94/0.61/4 caveLate=2.04/0.64/4 caveEntranceStream=0.30/0.30/1
+frame=718 lastHit=1 hybridUpdate=1.54
+frame=719 lastHit=1 brushPreview=1.09
+frame=719 lastHit=1 restoreQueue=5.23
+frame=719 lastHit=1 hybridUpdate=6.38
+frame=726 lastHit=1 restoreQueue=4.99
+frame=726 lastHit=1 hybridUpdate=5.66
+frame=733 lastHit=1 restoreQueue=4.98
+frame=733 lastHit=1 hybridUpdate=5.65
+frame=737 lastHit=1 brushPreview=1.09
+frame=737 lastHit=1 hybridUpdate=1.13
+frame=740 lastHit=1 restoreQueue=4.98
+frame=740 lastHit=1 hybridUpdate=5.65
+frame=747 lastHit=1 restoreQueue=5.21
+frame=747 lastHit=1 hybridUpdate=6.70
+frame=753 lastHit=1 restoreQueue=5.38
+frame=753 lastHit=1 hybridUpdate=6.12
+frame=760 lastHit=1 restoreQueue=5.56
+frame=760 lastHit=1 hybridUpdate=6.25
+STARTUP t=40.18s frame=760 fps=42.0 avgMs=23.80 maxMs=32.59 frames=43 caveActive=58 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=3.42/0.77/43 playerUpdate=0.90/0.04/43 brushPreview=28.52/1.09/43 caveEntranceStream=1.55/0.79/2 hybridUpdate=67.42/6.70/43 caveOwnershipCollect=2.32/0.64/5 caveLate=2.43/0.66/5 caveScan=1.12/0.13/9 restoreQueue=36.34/5.56/7 saveMain=0.00/0.00/1
+frame=767 lastHit=1 restoreQueue=5.12
+frame=767 lastHit=1 hybridUpdate=5.79
+STARTUP ENGINE t=40.38s
+FPS 39,7 | 1% low 20,5 | frame 25,17 ms | max 48,69 ms
+GPU ms: 23,50
+Main Thread: 25,12 ms
+Render Thread: N/A ms
+Draw Calls Count: 2660,13
+Batches Count: 0,00
+SetPass Calls Count: 131,19
+Triangles Count: 1102023,35
+Vertices Count: 1254566,10
+GC Allocated In Frame: 1505110,74
+Total Used Memory: 1979,41 MiB
+GC Used Memory: 255,70 MiB
+Physics.Simulate: 0,00 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 23/68/133/287/169/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=0,086/2,826/19 Colliders=0,030/1,259/19 Scan=0,033/1,444/19 Unload=0,017/0,806/2 Spawn=0,000/0,000/0 Ground=0,011/0,036/152 LOD=0,027/0,218/20 
+
+frame=772 lastHit=1 restoreQueue=9.10
+frame=772 lastHit=1 hybridUpdate=9.77
+frame=773 lastHit=1 hybridUpdate=1.02
+frame=777 lastHit=1 restoreQueue=5.35
+frame=777 lastHit=1 hybridUpdate=6.01
+frame=778 lastHit=1 brushPreview=1.08
+frame=778 lastHit=1 hybridUpdate=1.13
+frame=784 lastHit=1 restoreQueue=5.03
+frame=784 lastHit=1 hybridUpdate=5.72
+frame=791 lastHit=1 restoreQueue=4.98
+frame=791 lastHit=1 hybridUpdate=5.66
+frame=798 lastHit=1 restoreQueue=8.76
+frame=798 lastHit=1 hybridUpdate=9.69
+frame=799 lastHit=1 hybridUpdate=1.02
+frame=799 lastHit=1 frameMs=65.09
+STARTUP t=41.21s frame=799 fps=37.6 avgMs=26.56 maxMs=65.09 frames=39 caveActive=58 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=2.77/0.20/39 playerUpdate=0.84/0.04/39 brushPreview=26.77/1.08/39 hybridUpdate=66.69/9.77/39 caveScan=1.16/0.16/9 caveOwnershipCollect=2.43/0.69/5 caveLate=2.54/0.72/5 restoreQueue=38.35/9.10/6 caveEntranceStream=0.70/0.37/2
+frame=801 lastHit=1 caveUpdate=1.08
+frame=802 lastHit=1 caveModuleCreate=1.87
+frame=802 lastHit=1 caveUpdate=2.59
+frame=802 lastHit=1 restoreQueue=24.97
+frame=802 lastHit=1 hybridUpdate=25.65
+frame=802 lastHit=1 caveDirtyModules=2
+frame=802 lastHit=1 cavePortGeometry=10.08
+frame=802 lastHit=1 cavePortGeometry=21.07
+frame=802 lastHit=1 caveDirtyPorts=24
+frame=802 lastHit=1 cavePortBuilds=2
+frame=802 lastHit=1 cavePortCacheHits=0
+frame=802 lastHit=1 caveSeams=31.80
+frame=802 lastHit=1 caveLate=32.49
+frame=803 lastHit=1 frameMs=93.49
+frame=805 lastHit=1 restoreQueue=5.07
+frame=805 lastHit=1 hybridUpdate=5.79
+frame=810 lastHit=1 restoreQueue=5.22
+frame=810 lastHit=1 hybridUpdate=5.74
+frame=811 lastHit=1 frameMs=60.33
+frame=813 lastHit=1 caveUpdate=1.14
+frame=813 lastHit=1 caveDirtyModules=2
+frame=813 lastHit=1 cavePortGeometry=15.79
+frame=813 lastHit=1 cavePortGeometry=21.51
+frame=813 lastHit=1 cavePortGeometry=10.01
+frame=813 lastHit=1 caveDirtyPorts=24
+frame=813 lastHit=1 cavePortBuilds=3
+frame=813 lastHit=1 cavePortCacheHits=0
+frame=813 lastHit=1 caveSeams=48.52
+frame=813 lastHit=1 caveLate=49.05
+frame=814 lastHit=1 restoreQueue=4.93
+frame=814 lastHit=1 hybridUpdate=5.49
+frame=814 lastHit=1 frameMs=83.51
+frame=815 lastHit=1 hybridUpdate=1.01
+frame=819 lastHit=1 restoreQueue=4.92
+frame=819 lastHit=1 hybridUpdate=5.42
+frame=824 lastHit=1 restoreQueue=6.99
+frame=824 lastHit=1 hybridUpdate=7.74
+frame=824 lastHit=1 frameMs=111.52
+frame=824 lastHit=1 caveDirtyModules=1
+frame=824 lastHit=1 cavePortGeometry=7.15
+frame=824 lastHit=1 cavePortGeometry=16.99
+frame=824 lastHit=1 caveDirtyPorts=12
+frame=824 lastHit=1 cavePortBuilds=2
+frame=824 lastHit=1 cavePortCacheHits=0
+frame=824 lastHit=1 caveSeams=24.80
+frame=824 lastHit=1 caveLate=25.51
+STARTUP t=42.30s frame=824 fps=23.9 avgMs=41.84 maxMs=111.52 frames=25 caveActive=58 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveUpdate=7.22/2.59/25 playerUpdate=0.48/0.03/25 brushPreview=13.95/0.70/25 hybridUpdate=66.92/25.65/25 caveScan=1.32/0.22/9 caveResolve=1.85/0.47/20 caveModuleCollider=0.63/0.21/5 caveModuleCreate=3.24/1.87/5 restoreQueue=52.09/24.97/6 caveOwnershipCollect=2.40/0.66/5 caveOwnershipIndex=0.00/0.00/3 caveCheck=0.03/0.01/5 caveClipRefresh=0.06/0.03/3 cavePortGeometry=102.59/21.51/7 cavePortAttach=1.99/0.52/4 caveSeams=105.12/48.52/3 caveLate=107.74/49.05/5 caveEntranceStream=0.35/0.35/1 caveModulesCreated=5 caveDirtyModules=5 caveDirtyPorts=60 cavePortBuilds=7 cavePortCacheHits=0
+frame=825 lastHit=1 caveUpdate=1.15
+frame=825 lastHit=1 frameMs=71.24
+STARTUP ENGINE t=42.39s
+FPS 29,3 | 1% low 9,0 | frame 34,09 ms | max 111,52 ms
+GPU ms: 13,03
+Main Thread: 34,04 ms
+Render Thread: N/A ms
+Draw Calls Count: 2451,83
+Batches Count: 0,00
+SetPass Calls Count: 117,81
+Triangles Count: 965455,59
+Vertices Count: 1246305,08
+GC Allocated In Frame: 1278637,41
+Total Used Memory: 1913,60 MiB
+GC Used Memory: 294,78 MiB
+Physics.Simulate: 0,04 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 42/77/114/362/104/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=1,006/3,955/59 Colliders=0,179/2,068/59 Scan=0,216/2,552/59 Unload=0,096/1,187/9 Spawn=0,381/0,588/65 Ground=0,044/0,136/313 LOD=1,601/57,354/59 
+
+frame=828 lastHit=1 restoreQueue=4.96
+frame=828 lastHit=1 hybridUpdate=5.68
+frame=829 lastHit=1 caveDirtyModules=2
+frame=829 lastHit=1 cavePortGeometry=16.63
+frame=829 lastHit=1 cavePortGeometry=17.17
+frame=829 lastHit=1 caveDirtyPorts=12
+frame=829 lastHit=1 cavePortBuilds=2
+frame=829 lastHit=1 cavePortCacheHits=0
+frame=829 lastHit=1 caveSeams=34.88
+frame=829 lastHit=1 caveLate=35.56
+frame=830 lastHit=1 frameMs=68.24
+frame=832 lastHit=1 restoreQueue=9.38
+frame=832 lastHit=1 hybridUpdate=10.04
+frame=836 lastHit=1 restoreQueue=5.04
+frame=836 lastHit=1 hybridUpdate=5.60
+frame=841 lastHit=1 restoreQueue=4.97
+frame=841 lastHit=1 hybridUpdate=5.50
+frame=846 lastHit=1 restoreQueue=4.89
+frame=846 lastHit=1 hybridUpdate=5.39
+frame=849 lastHit=1 caveUpdate=1.40
+frame=851 lastHit=1 restoreQueue=5.00
+frame=851 lastHit=1 hybridUpdate=5.53
+frame=852 lastHit=1 caveDirtyModules=2
+frame=852 lastHit=1 cavePortGeometry=21.91
+frame=852 lastHit=1 cavePortGeometry=13.93
+frame=852 lastHit=1 cavePortGeometry=39.86
+frame=852 lastHit=1 cavePortGeometry=22.42
+frame=852 lastHit=1 caveDirtyPorts=30
+frame=852 lastHit=1 cavePortBuilds=4
+frame=852 lastHit=1 cavePortCacheHits=0
+frame=852 lastHit=1 caveSeams=99.30
+frame=852 lastHit=1 caveLate=99.71
+STARTUP t=43.43s frame=852 fps=26.8 avgMs=37.29 maxMs=71.24 frames=28 caveActive=59 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveResolve=1.33/0.37/10 caveModuleCollider=0.32/0.09/4 caveModuleCreate=1.00/0.29/4 caveUpdate=4.20/1.40/28 playerUpdate=0.52/0.02/28 brushPreview=14.51/0.71/28 hybridUpdate=50.19/10.04/28 caveScan=1.18/0.18/9 restoreQueue=34.24/9.38/6 caveOwnershipCollect=2.38/0.63/5 caveOwnershipIndex=0.00/0.00/2 caveCheck=0.03/0.01/4 caveClipRefresh=0.05/0.03/2 cavePortGeometry=131.92/39.86/6 cavePortAttach=1.88/0.49/4 caveSeams=134.18/99.30/2 caveLate=136.75/99.71/5 caveEntranceStream=0.71/0.40/2 caveModulesCreated=4 caveDirtyModules=4 caveDirtyPorts=42 cavePortBuilds=6 cavePortCacheHits=0
+frame=853 lastHit=1 restoreQueue=4.98
+frame=853 lastHit=1 hybridUpdate=5.52
+frame=853 lastHit=1 frameMs=157.46
+frame=857 lastHit=1 restoreQueue=5.08
+frame=857 lastHit=1 hybridUpdate=5.60
+frame=857 lastHit=1 frameMs=75.73
+frame=862 lastHit=1 restoreQueue=4.64
+frame=862 lastHit=1 hybridUpdate=5.15
+frame=865 lastHit=1 hybridUpdate=1.02
+frame=866 lastHit=1 caveDirtyModules=2
+frame=866 lastHit=1 cavePortGeometry=5.26
+frame=866 lastHit=1 cavePortGeometry=18.94
+frame=866 lastHit=1 cavePortGeometry=19.56
+frame=866 lastHit=1 cavePortGeometry=18.42
+frame=866 lastHit=1 caveDirtyPorts=35
+frame=866 lastHit=1 cavePortBuilds=4
+frame=866 lastHit=1 cavePortCacheHits=0
+frame=866 lastHit=1 caveSeams=63.82
+frame=866 lastHit=1 caveLate=64.24
+frame=867 lastHit=1 restoreQueue=4.83
+frame=867 lastHit=1 hybridUpdate=5.34
+frame=867 lastHit=1 frameMs=93.95
+frame=873 lastHit=1 restoreQueue=4.91
+frame=873 lastHit=1 hybridUpdate=5.39
+frame=879 lastHit=1 restoreQueue=5.06
+frame=879 lastHit=1 hybridUpdate=5.60
+frame=879 lastHit=1 caveDirtyModules=1
+frame=879 lastHit=1 cavePortGeometry=10.70
+frame=879 lastHit=1 cavePortGeometry=19.82
+frame=879 lastHit=1 caveDirtyPorts=12
+frame=879 lastHit=1 cavePortBuilds=2
+frame=879 lastHit=1 cavePortCacheHits=0
+frame=879 lastHit=1 caveSeams=31.10
+frame=879 lastHit=1 caveLate=31.96
+STARTUP ENGINE t=44.40s
+FPS 26,3 | 1% low 6,4 | frame 37,97 ms | max 157,46 ms
+GPU ms: 0,93
+Main Thread: 37,96 ms
+Render Thread: N/A ms
+Draw Calls Count: 1582,26
+Batches Count: 0,00
+SetPass Calls Count: 65,38
+Triangles Count: 628467,66
+Vertices Count: 784330,08
+GC Allocated In Frame: 481052,70
+Total Used Memory: 1799,87 MiB
+GC Used Memory: 305,14 MiB
+Physics.Simulate: 0,04 ms
+Terrain tiles: 25 | Density patches: 15 | modified tiles: 2
+Density mesh CPU: 0,000 ms/frame | 0 builds / window
+Trees LOD0/1/2/3/impostor/culled: 20/73/138/320/149/0
+Test: terrainOff=False densityOff=False treesOff=False shadowsOff=False
+CPU inclusive (avg ms/frame, max ms/call, calls): Update=3,169/48,818/53 Colliders=0,159/1,270/53 Scan=0,202/1,203/53 Unload=0,098/0,628/10 Spawn=0,450/0,587/53 Ground=1,715/24,728/443 LOD=0,345/1,029/53 
+
+frame=880 lastHit=1 frameMs=64.81
+STARTUP t=44.44s frame=881 fps=25.5 avgMs=39.19 maxMs=157.46 frames=29 caveActive=57 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=15 caveScan=1.19/0.19/9 caveUpdate=3.62/0.86/29 playerUpdate=0.51/0.02/29 brushPreview=14.32/0.65/29 restoreQueue=29.50/5.08/6 hybridUpdate=44.74/5.60/29 caveOwnershipCollect=2.24/0.77/5 caveLate=97.37/64.24/5 caveResolve=0.73/0.47/8 caveModuleCollider=0.28/0.10/3 caveModuleCreate=0.95/0.36/3 caveEntranceStream=0.36/0.36/1 caveOwnershipIndex=0.00/0.00/2 caveCheck=0.03/0.01/3 caveClipRefresh=0.05/0.03/2 cavePortGeometry=92.69/19.82/6 cavePortAttach=1.82/0.47/4 caveSeams=94.92/63.82/2 caveModulesCreated=3 caveDirtyModules=3 caveDirtyPorts=47 cavePortBuilds=6 cavePortCacheHits=0
+frame=883 lastHit=1 restoreQueue=4.94
+frame=883 lastHit=1 hybridUpdate=5.48
+frame=885 lastHit=1 caveEntranceImport=30.03
+frame=885 lastHit=1 rockSetup=1.24
+frame=885 lastHit=1 mesh=4.02
+frame=885 lastHit=1 stitch=8.62
+frame=885 lastHit=1 mesh=2.37
+frame=885 lastHit=1 stitch=2.93
+frame=885 lastHit=1 mesh=2.20
+frame=885 lastHit=1 stitch=2.48
+frame=885 lastHit=1 mesh=2.26
+frame=885 lastHit=1 stitch=3.50
+frame=885 lastHit=1 mesh=2.33
+frame=885 lastHit=1 stitch=6.36
+frame=885 lastHit=1 restoreTryBuild=70.98
+frame=885 lastHit=1 restoreActivate=8.76
+frame=885 lastHit=1 cubicCommit=2.57
+frame=885 lastHit=1 caveEntranceBuild=85.63
+frame=885 lastHit=1 caveEntranceStream=85.95
+frame=885 lastHit=1 hybridUpdate=86.44
+frame=885 lastHit=1 caveDirtyModules=2
+frame=885 lastHit=1 cavePortGeometry=12.96
+frame=885 lastHit=1 cavePortGeometry=17.27
+frame=885 lastHit=1 cavePortGeometry=15.07
+frame=885 lastHit=1 caveDirtyPorts=51
+frame=885 lastHit=1 cavePortBuilds=3
+frame=885 lastHit=1 cavePortCacheHits=0
+frame=885 lastHit=1 caveSeams=45.95
+frame=885 lastHit=1 caveLate=46.83
+frame=886 lastHit=1 restoreQueue=7.88
+frame=886 lastHit=1 hybridUpdate=8.24
+frame=886 lastHit=1 frameMs=169.41
+frame=888 lastHit=1 frameMs=52.24
+frame=890 lastHit=1 restoreQueue=4.85
+frame=890 lastHit=1 hybridUpdate=5.36
+STARTUP t=45.01s frame=894 fps=22.9 avgMs=43.61 maxMs=169.41 frames=13 caveActive=54 cavePending=0 underground=1 playerWaiting=0 playerFloorReady=1 pendingDensity=315 activeDensity=16 caveScan=0.57/0.22/4 caveResolve=0.85/0.38/9 caveModuleCollider=0.20/0.10/2 caveModuleCreate=0.63/0.32/2 caveUpdate=2.77/1.00/13 playerUpdate=0.26/0.03/13 brushPreview=6.85/0.70/13 hybridUpdate=110.76/86.44/13 restoreQueue=17.67/7.88/3 caveEntranceImport=30.03/30.03/1 rockSetup=1.24/1.24/1 sectionNative=0.60/0.13/5 normals=0.14/0.06/5 mesh=13.17/4.02/5 rockMesh=0.25/0.24/7 stitch=23.89/8.62/5 colliderAssign=0.08/0.02/5 restoreTryBuild=70.98/70.98/1 restoreActivate=8.76/8.76/1 restoreTerrainHoles=0.36/0.36/1 restoreCreateSync=0.01/0.01/1 cubicCommit=2.57/2.57/1 xyzIndex=0.07/0.07/1 caveEntranceBuild=85.63/85.63/1 caveEntranceStream=85.95/85.95/1 caveOwnershipCollect=1.44/0.66/3 caveOwnershipIndex=0.17/0.17/1 caveCheck=0.01/0.01/2 caveClipRefresh=0.03/0.03/1 cavePortGeometry=45.29/17.27/3 cavePortAttach=0.45/0.45/1 caveSeams=45.95/45.95/1 caveLate=47.66/46.83/3 saveMain=0.00/0.00/1 caveModulesCreated=2 caveEntranceSamples=65088 sections=5 sectionNativePoints=8202 uniformSectionsSkipped=1 cubicChangedColumns=576 cubicIndexedPoints=1658 cubicBlocks=32 xyzSections=5 caveEntrancesCreated=1 caveDirtyModules=2 caveDirtyPorts=51 cavePortBuilds=3 cavePortCacheHits=0
+STARTUP END
+frame=895 lastHit=1 restoreQueue=4.97
+frame=895 lastHit=1 hybridUpdate=5.47
+frame=901 lastHit=1 restoreQueue=4.65
+frame=901 lastHit=1 hybridUpdate=5.13
+frame=902 lastHit=1 caveEntrancePlan=1.02
+frame=902 lastHit=1 caveEntranceStream=1.35
+frame=902 lastHit=1 hybridUpdate=1.84
+frame=907 lastHit=1 restoreQueue=5.02
+frame=907 lastHit=1 hybridUpdate=5.61
+frame=913 lastHit=1 restoreQueue=4.93
+frame=913 lastHit=1 hybridUpdate=5.45
+frame=919 lastHit=1 restoreQueue=5.11
+frame=919 lastHit=1 hybridUpdate=5.61
+frame=927 lastHit=1 restoreQueue=4.80
+frame=927 lastHit=1 hybridUpdate=5.34
+frame=930 lastHit=1 frameMs=100.20
+frame=931 lastHit=1 restoreQueue=4.92
+frame=931 lastHit=1 hybridUpdate=5.47
+frame=934 lastHit=1 hybridUpdate=1.01
+frame=938 lastHit=1 restoreQueue=5.31
+frame=938 lastHit=1 hybridUpdate=5.99
+frame=946 lastHit=1 restoreQueue=4.82
+frame=946 lastHit=1 hybridUpdate=5.39
+frame=949 lastHit=1 frameMs=63.01
+frame=950 lastHit=1 restoreQueue=5.10
+frame=950 lastHit=1 hybridUpdate=5.66
+frame=950 lastHit=1 frameMs=53.61
+frame=952 lastHit=1 hybridUpdate=1.03
+frame=956 lastHit=1 restoreQueue=5.00
+frame=956 lastHit=1 hybridUpdate=5.54
+frame=961 lastHit=1 restoreQueue=4.90
+frame=961 lastHit=1 hybridUpdate=5.47
+frame=961 lastHit=1 frameMs=60.10
+frame=969 lastHit=1 restoreQueue=5.50
+frame=969 lastHit=1 hybridUpdate=6.38
+frame=977 lastHit=1 restoreQueue=6.31
+frame=977 lastHit=1 hybridUpdate=6.90
+frame=985 lastHit=1 restoreQueue=4.98
+frame=985 lastHit=1 hybridUpdate=5.54
+frame=990 lastHit=1 restoreQueue=4.74
+frame=990 lastHit=1 hybridUpdate=5.29
+frame=992 lastHit=1 playerUpdate=10.70
+frame=995 lastHit=1 restoreQueue=5.00
+frame=995 lastHit=1 hybridUpdate=5.55
+frame=1001 lastHit=1 restoreQueue=4.70
+frame=1001 lastHit=1 hybridUpdate=5.24
+frame=1006 lastHit=1 restoreQueue=4.85
+frame=1006 lastHit=1 hybridUpdate=5.39
+frame=1011 lastHit=1 restoreQueue=4.90
+frame=1011 lastHit=1 hybridUpdate=5.41
+frame=1016 lastHit=1 restoreQueue=4.73
+frame=1016 lastHit=1 hybridUpdate=5.29
+frame=1020 lastHit=1 frameMs=52.91
+frame=1021 lastHit=1 restoreQueue=4.87
+frame=1021 lastHit=1 hybridUpdate=5.42
+frame=1021 lastHit=1 frameMs=54.96
+frame=1029 lastHit=1 restoreQueue=5.02
+frame=1029 lastHit=1 hybridUpdate=5.58
+frame=1034 lastHit=1 playerUpdate=1.18
+frame=1036 lastHit=1 restoreQueue=5.16
+frame=1036 lastHit=1 hybridUpdate=5.85
+frame=1042 lastHit=1 restoreQueue=4.99
+frame=1042 lastHit=1 hybridUpdate=5.53
+frame=1047 lastHit=1 restoreQueue=5.13
+frame=1047 lastHit=1 hybridUpdate=6.38
+frame=1048 lastHit=1 frameMs=61.17
+frame=1051 lastHit=1 restoreQueue=4.94
+frame=1051 lastHit=1 hybridUpdate=5.47
+frame=1055 lastHit=1 restoreQueue=4.99
+frame=1055 lastHit=1 hybridUpdate=5.67
+frame=1061 lastHit=1 restoreQueue=4.82
+frame=1061 lastHit=1 hybridUpdate=5.36
+frame=1064 lastHit=1 frameMs=53.19
+frame=1065 lastHit=1 caveEntranceImport=41.27
+frame=1065 lastHit=1 rockSetup=1.26
+frame=1065 lastHit=1 mesh=3.75
+frame=1065 lastHit=1 stitch=9.87
+frame=1065 lastHit=1 mesh=2.58
+frame=1065 lastHit=1 stitch=2.57
+frame=1065 lastHit=1 mesh=2.31
+frame=1065 lastHit=1 stitch=2.51
+frame=1065 lastHit=1 mesh=2.21
+frame=1065 lastHit=1 stitch=2.52
+frame=1065 lastHit=1 mesh=2.38
+frame=1065 lastHit=1 stitch=2.56
+frame=1065 lastHit=1 mesh=2.24
+frame=1065 lastHit=1 stitch=2.38
+frame=1065 lastHit=1 mesh=2.29
+frame=1065 lastHit=1 stitch=2.99
+frame=1065 lastHit=1 mesh=2.46
+frame=1065 lastHit=1 stitch=8.97
+frame=1065 lastHit=1 restoreTryBuild=100.24
+frame=1065 lastHit=1 restoreActivate=5.09
+frame=1065 lastHit=1 cubicCommit=2.09
+frame=1065 lastHit=1 caveEntranceBuild=110.68
+frame=1065 lastHit=1 caveEntranceStream=111.02
+frame=1065 lastHit=1 hybridUpdate=111.56
+frame=1066 lastHit=1 restoreQueue=4.53
+frame=1066 lastHit=1 hybridUpdate=5.16
+frame=1066 lastHit=1 frameMs=147.33
+frame=1066 lastHit=1 caveDirtyModules=0
+frame=1066 lastHit=1 caveDirtyPorts=16
+frame=1066 lastHit=1 cavePortBuilds=0
+frame=1066 lastHit=1 cavePortCacheHits=0
+frame=1071 lastHit=1 restoreQueue=4.91
+frame=1071 lastHit=1 hybridUpdate=5.47
+frame=1073 lastHit=1 playerUpdate=5.02
+frame=1074 lastHit=1 playerUpdate=11.21
+frame=1074 lastHit=1 restoreQueue=5.04
+frame=1074 lastHit=1 hybridUpdate=5.73
+frame=1074 lastHit=1 frameMs=98.81
+frame=1075 lastHit=1 frameMs=60.31
+frame=1078 lastHit=1 restoreQueue=4.96
+frame=1078 lastHit=1 hybridUpdate=5.84
+frame=1083 lastHit=1 restoreQueue=5.20
+frame=1083 lastHit=1 hybridUpdate=5.71
+frame=1088 lastHit=1 restoreQueue=4.93
+frame=1088 lastHit=1 hybridUpdate=5.53
+frame=1090 lastHit=1 brushPreview=1.04
+frame=1090 lastHit=1 hybridUpdate=1.09
+frame=1093 lastHit=1 restoreQueue=4.88
+frame=1093 lastHit=1 hybridUpdate=5.46
+frame=1097 lastHit=1 brushPreview=6.97
+frame=1097 lastHit=1 hybridUpdate=7.70
+frame=1098 lastHit=1 restoreQueue=4.97
+frame=1098 lastHit=1 hybridUpdate=5.67
+frame=1103 lastHit=1 restoreQueue=4.99
+frame=1103 lastHit=1 hybridUpdate=5.56
+frame=1104 lastHit=1 frameMs=64.09
+frame=1107 lastHit=1 restoreQueue=5.33
+frame=1107 lastHit=1 hybridUpdate=5.89
+frame=1113 lastHit=1 restoreQueue=5.05
+frame=1113 lastHit=1 hybridUpdate=5.73
+frame=1115 lastHit=1 frameMs=56.75
+frame=1116 lastHit=1 hybridUpdate=1.06
+frame=1117 lastHit=1 restoreQueue=4.88
+frame=1117 lastHit=1 hybridUpdate=5.38
+frame=1122 lastHit=1 restoreQueue=4.96
+frame=1122 lastHit=1 hybridUpdate=5.52
+frame=1128 lastHit=1 restoreQueue=4.75
+frame=1128 lastHit=1 hybridUpdate=5.30
+frame=1133 lastHit=1 restoreQueue=5.03
+frame=1133 lastHit=1 hybridUpdate=5.56
+frame=1138 lastHit=1 restoreQueue=4.97
+frame=1138 lastHit=1 hybridUpdate=5.54
+frame=1144 lastHit=1 restoreQueue=5.01
+frame=1144 lastHit=1 hybridUpdate=5.67
+frame=1150 lastHit=1 restoreQueue=4.91
+frame=1150 lastHit=1 hybridUpdate=5.48
+frame=1156 lastHit=1 restoreQueue=4.97
+frame=1156 lastHit=1 hybridUpdate=5.52
+frame=1163 lastHit=1 restoreQueue=4.95
+frame=1163 lastHit=1 hybridUpdate=5.50
+frame=1171 lastHit=1 restoreQueue=5.03
+frame=1171 lastHit=1 hybridUpdate=5.64
+frame=1179 lastHit=1 restoreQueue=4.94
+frame=1179 lastHit=1 hybridUpdate=5.61
+frame=1185 lastHit=1 restoreQueue=4.86
+frame=1185 lastHit=1 hybridUpdate=5.49
+frame=1193 lastHit=1 restoreQueue=4.90
+frame=1193 lastHit=1 hybridUpdate=5.71
+frame=1200 lastHit=1 restoreQueue=4.95
+frame=1200 lastHit=1 hybridUpdate=5.51
+frame=1208 lastHit=1 restoreQueue=4.99
+frame=1208 lastHit=1 hybridUpdate=5.56
+frame=1215 lastHit=1 restoreQueue=4.95
+frame=1215 lastHit=1 hybridUpdate=5.49
+frame=1223 lastHit=1 restoreQueue=5.35
+frame=1223 lastHit=1 hybridUpdate=6.28
+frame=1231 lastHit=1 restoreQueue=4.75
+frame=1231 lastHit=1 hybridUpdate=5.29
+frame=1239 lastHit=1 restoreQueue=4.88
+frame=1239 lastHit=1 hybridUpdate=5.50
+frame=1247 lastHit=1 restoreQueue=4.82
+frame=1247 lastHit=1 hybridUpdate=5.39
+frame=1255 lastHit=1 restoreQueue=4.94
+frame=1255 lastHit=1 hybridUpdate=5.57
+frame=1263 lastHit=1 restoreQueue=5.04
+frame=1263 lastHit=1 hybridUpdate=5.60
+frame=1271 lastHit=1 restoreQueue=4.89
+frame=1271 lastHit=1 hybridUpdate=5.43
+frame=1278 lastHit=1 restoreQueue=5.21
+frame=1278 lastHit=1 hybridUpdate=5.77
+frame=1285 lastHit=1 restoreQueue=4.88
+frame=1285 lastHit=1 hybridUpdate=5.43
+frame=1293 lastHit=1 restoreQueue=4.81
+frame=1293 lastHit=1 hybridUpdate=5.61
+frame=1301 lastHit=1 restoreQueue=4.86
+frame=1301 lastHit=1 hybridUpdate=5.41
+frame=1309 lastHit=1 restoreQueue=5.06
+frame=1309 lastHit=1 hybridUpdate=5.62
+frame=1317 lastHit=1 restoreQueue=5.29
+frame=1317 lastHit=1 hybridUpdate=5.90
+frame=1318 lastHit=1 hybridUpdate=1.56
+frame=1325 lastHit=1 restoreQueue=4.85
+frame=1325 lastHit=1 hybridUpdate=5.45
+frame=1333 lastHit=1 restoreQueue=4.89
+frame=1333 lastHit=1 hybridUpdate=5.46
+frame=1341 lastHit=1 restoreQueue=5.21
+frame=1341 lastHit=1 hybridUpdate=5.77
+frame=1349 lastHit=1 restoreQueue=4.84
+frame=1349 lastHit=1 hybridUpdate=5.39
+frame=1357 lastHit=1 restoreQueue=5.65
+frame=1357 lastHit=1 hybridUpdate=6.21
+frame=1365 lastHit=1 restoreQueue=4.95
+frame=1365 lastHit=1 hybridUpdate=5.50
+frame=1372 lastHit=1 restoreQueue=4.82
+frame=1372 lastHit=1 hybridUpdate=5.38
+frame=1379 lastHit=1 restoreQueue=4.91
+frame=1379 lastHit=1 hybridUpdate=5.48
+frame=1387 lastHit=1 restoreQueue=5.02
+frame=1387 lastHit=1 hybridUpdate=5.58
+frame=1395 lastHit=1 restoreQueue=4.86
+frame=1395 lastHit=1 hybridUpdate=5.43
+frame=1403 lastHit=1 restoreQueue=4.86
+frame=1403 lastHit=1 hybridUpdate=5.42
+frame=1409 lastHit=1 caveDirtyModules=1
+frame=1409 lastHit=1 cavePortGeometry=5.89
+frame=1409 lastHit=1 cavePortGeometry=10.01
+frame=1409 lastHit=1 cavePortGeometry=17.62
+frame=1409 lastHit=1 caveDirtyPorts=6
+frame=1409 lastHit=1 cavePortBuilds=3
+frame=1409 lastHit=1 cavePortCacheHits=0
+frame=1409 lastHit=1 caveSeams=34.09
+frame=1409 lastHit=1 caveLate=34.48
+frame=1410 lastHit=1 restoreQueue=4.83
+frame=1410 lastHit=1 hybridUpdate=5.40
+frame=1410 lastHit=1 frameMs=59.15
+frame=1417 lastHit=1 brushPreview=1.66
+frame=1417 lastHit=1 hybridUpdate=1.75
+frame=1418 lastHit=1 caveUpdate=1.62
+frame=1418 lastHit=1 restoreQueue=7.63
+frame=1418 lastHit=1 hybridUpdate=8.37
+frame=1418 lastHit=1 frameMs=211.74
+frame=1418 lastHit=1 caveDirtyModules=2
+frame=1418 lastHit=1 cavePortGeometry=6.61
+frame=1418 lastHit=1 cavePortGeometry=9.63
+frame=1418 lastHit=1 cavePortGeometry=13.54
+frame=1418 lastHit=1 cavePortGeometry=26.72
+frame=1418 lastHit=1 cavePortGeometry=7.53
+frame=1418 lastHit=1 caveDirtyPorts=12
+frame=1418 lastHit=1 cavePortBuilds=5
+frame=1418 lastHit=1 cavePortCacheHits=0
+frame=1418 lastHit=1 caveSeams=64.26
+frame=1418 lastHit=1 caveLate=65.09
+frame=1419 lastHit=1 frameMs=105.57
+frame=1422 lastHit=1 restoreQueue=4.88
+frame=1422 lastHit=1 hybridUpdate=5.44
+frame=1430 lastHit=1 restoreQueue=4.90
+frame=1430 lastHit=1 hybridUpdate=5.47
+frame=1438 lastHit=1 restoreQueue=4.85
+frame=1438 lastHit=1 hybridUpdate=5.41
+frame=1446 lastHit=1 restoreQueue=4.90
+frame=1446 lastHit=1 hybridUpdate=5.47
+frame=1454 lastHit=1 restoreQueue=4.84
+frame=1454 lastHit=1 hybridUpdate=5.41
+frame=1462 lastHit=1 restoreQueue=4.90
+frame=1462 lastHit=1 hybridUpdate=5.46
+frame=1464 lastHit=1 restoreQueue=6.06
+frame=1464 lastHit=1 hybridUpdate=7.56
+frame=1464 lastHit=1 frameMs=749.87
+frame=1469 lastHit=1 restoreQueue=5.96
+frame=1469 lastHit=1 hybridUpdate=6.64
+frame=1471 lastHit=1 caveDirtyModules=1
+frame=1471 lastHit=1 cavePortGeometry=11.43
+frame=1471 lastHit=1 cavePortGeometry=8.84
+frame=1471 lastHit=1 cavePortGeometry=19.84
+frame=1471 lastHit=1 caveDirtyPorts=6
+frame=1471 lastHit=1 cavePortBuilds=3
+frame=1471 lastHit=1 cavePortCacheHits=0
+frame=1471 lastHit=1 caveSeams=40.82
+frame=1471 lastHit=1 caveLate=41.21
+frame=1472 lastHit=1 frameMs=71.36
+frame=1474 lastHit=1 restoreQueue=4.88
+frame=1474 lastHit=1 hybridUpdate=5.45
+frame=1482 lastHit=1 restoreQueue=5.07
+frame=1482 lastHit=1 hybridUpdate=5.64
+frame=1490 lastHit=1 restoreQueue=4.98
+frame=1490 lastHit=1 hybridUpdate=5.55
+frame=1498 lastHit=1 restoreQueue=5.20
+frame=1498 lastHit=1 hybridUpdate=5.78
+frame=1506 lastHit=1 restoreQueue=4.70
+frame=1506 lastHit=1 hybridUpdate=5.26
+frame=1511 lastHit=1 caveDirtyModules=2
+frame=1511 lastHit=1 cavePortGeometry=19.39
+frame=1511 lastHit=1 cavePortGeometry=10.09
+frame=1511 lastHit=1 cavePortGeometry=6.64
+frame=1511 lastHit=1 cavePortGeometry=5.33
+frame=1511 lastHit=1 cavePortGeometry=5.35
+frame=1511 lastHit=1 caveDirtyPorts=12
+frame=1511 lastHit=1 cavePortBuilds=5
+frame=1511 lastHit=1 cavePortCacheHits=0
+frame=1511 lastHit=1 caveSeams=46.99
+frame=1511 lastHit=1 caveLate=47.44
+frame=1512 lastHit=1 restoreQueue=4.88
+frame=1512 lastHit=1 hybridUpdate=5.45
+frame=1512 lastHit=1 frameMs=73.99
+frame=1520 lastHit=1 restoreQueue=4.99
+frame=1520 lastHit=1 hybridUpdate=5.57
+frame=1528 lastHit=1 restoreQueue=4.82
+frame=1528 lastHit=1 hybridUpdate=5.40
+frame=1529 lastHit=1 caveUpdate=1.18
+frame=1529 lastHit=1 caveDirtyModules=3
+frame=1529 lastHit=1 cavePortGeometry=19.21
+frame=1529 lastHit=1 cavePortGeometry=8.54
+frame=1529 lastHit=1 cavePortGeometry=5.80
+frame=1529 lastHit=1 cavePortGeometry=5.93
+frame=1529 lastHit=1 cavePortGeometry=13.89
+frame=1529 lastHit=1 cavePortGeometry=10.58
+frame=1529 lastHit=1 cavePortGeometry=9.54
+frame=1529 lastHit=1 caveDirtyPorts=18
+frame=1529 lastHit=1 cavePortBuilds=7
+frame=1529 lastHit=1 cavePortCacheHits=0
+frame=1529 lastHit=1 caveSeams=74.68
+frame=1529 lastHit=1 caveLate=75.05
+frame=1530 lastHit=1 frameMs=102.61
+frame=1531 lastHit=1 restoreQueue=5.86
+frame=1531 lastHit=1 hybridUpdate=6.41
+frame=1532 lastHit=1 frameMs=50.61
+frame=1537 lastHit=1 restoreQueue=4.85
+frame=1537 lastHit=1 hybridUpdate=5.45
+frame=1539 lastHit=1 caveUpdate=1.52
+frame=1542 lastHit=1 caveDirtyModules=3
+frame=1542 lastHit=1 cavePortGeometry=9.02
+frame=1542 lastHit=1 cavePortGeometry=10.79
+frame=1542 lastHit=1 cavePortGeometry=21.91
+frame=1542 lastHit=1 cavePortGeometry=27.15
+frame=1542 lastHit=1 caveDirtyPorts=18
+frame=1542 lastHit=1 cavePortBuilds=4
+frame=1542 lastHit=1 cavePortCacheHits=0
+frame=1542 lastHit=1 caveSeams=70.03
+frame=1542 lastHit=1 caveLate=70.46
+frame=1543 lastHit=1 restoreQueue=4.94
+frame=1543 lastHit=1 hybridUpdate=5.50
+frame=1543 lastHit=1 frameMs=95.70
+frame=1548 lastHit=1 caveUpdate=2.37
+frame=1549 lastHit=1 caveDirtyModules=4
+frame=1549 lastHit=1 cavePortGeometry=6.40
+frame=1549 lastHit=1 cavePortGeometry=18.74
+frame=1549 lastHit=1 cavePortGeometry=19.71
+frame=1549 lastHit=1 cavePortGeometry=8.04
+frame=1549 lastHit=1 cavePortGeometry=8.72
+frame=1549 lastHit=1 cavePortGeometry=21.52
+frame=1549 lastHit=1 cavePortGeometry=12.99
+frame=1549 lastHit=1 cavePortGeometry=20.48
+frame=1549 lastHit=1 caveDirtyPorts=24
+frame=1549 lastHit=1 cavePortBuilds=8
+frame=1549 lastHit=1 cavePortCacheHits=1
+frame=1549 lastHit=1 caveSeams=120.50
+frame=1549 lastHit=1 caveLate=120.90
+frame=1550 lastHit=1 restoreQueue=5.08
+frame=1550 lastHit=1 hybridUpdate=5.66
+frame=1550 lastHit=1 frameMs=151.25
+frame=1558 lastHit=1 restoreQueue=4.94
+frame=1558 lastHit=1 hybridUpdate=5.50
+frame=1564 lastHit=1 restoreQueue=4.91
+frame=1564 lastHit=1 hybridUpdate=5.49
+frame=1570 lastHit=1 restoreQueue=5.02
+frame=1570 lastHit=1 hybridUpdate=5.59
+frame=1577 lastHit=1 restoreQueue=5.14
+frame=1577 lastHit=1 hybridUpdate=5.71
+frame=1577 lastHit=1 frameMs=60.57
+frame=1585 lastHit=1 restoreQueue=5.09
+frame=1585 lastHit=1 hybridUpdate=5.65
+frame=1592 lastHit=1 restoreQueue=4.78
+frame=1592 lastHit=1 hybridUpdate=5.34
+frame=1598 lastHit=1 restoreQueue=4.81
+frame=1598 lastHit=1 hybridUpdate=5.37
+frame=1604 lastHit=1 restoreQueue=4.84
+frame=1604 lastHit=1 hybridUpdate=5.40
+frame=1610 lastHit=1 restoreQueue=4.91
+frame=1610 lastHit=1 hybridUpdate=5.49
+frame=1616 lastHit=1 restoreQueue=4.75
+frame=1616 lastHit=1 hybridUpdate=5.31
+frame=1622 lastHit=1 restoreQueue=4.90
+frame=1622 lastHit=1 hybridUpdate=5.46
+frame=1628 lastHit=1 restoreQueue=4.92
+frame=1628 lastHit=1 hybridUpdate=5.49
+frame=1634 lastHit=1 restoreQueue=4.84
+frame=1634 lastHit=1 hybridUpdate=5.40
+frame=1640 lastHit=1 restoreQueue=4.86
+frame=1640 lastHit=1 hybridUpdate=5.42
+frame=1646 lastHit=1 restoreQueue=4.82
+frame=1646 lastHit=1 hybridUpdate=5.68
+frame=1650 lastHit=1 frameMs=50.69
+frame=1651 lastHit=1 caveUpdate=1.20
+frame=1651 lastHit=1 restoreQueue=6.29
+frame=1651 lastHit=1 hybridUpdate=7.14
+frame=1651 lastHit=1 caveDirtyModules=1
+frame=1651 lastHit=1 cavePortGeometry=27.48
+frame=1651 lastHit=1 cavePortGeometry=19.48
+frame=1651 lastHit=1 caveDirtyPorts=6
+frame=1651 lastHit=1 cavePortBuilds=2
+frame=1651 lastHit=1 cavePortCacheHits=0
+frame=1651 lastHit=1 caveSeams=47.60
+frame=1651 lastHit=1 caveLate=48.36
+frame=1652 lastHit=1 frameMs=87.53
+frame=1655 lastHit=1 restoreQueue=5.05
+frame=1655 lastHit=1 hybridUpdate=5.72
+frame=1662 lastHit=1 restoreQueue=4.94
+frame=1662 lastHit=1 hybridUpdate=5.58
+frame=1666 lastHit=1 frameMs=54.14
+frame=1667 lastHit=1 restoreQueue=4.96
+frame=1667 lastHit=1 hybridUpdate=6.22
+frame=1671 lastHit=1 caveDirtyModules=1
+frame=1671 lastHit=1 cavePortGeometry=12.17
+frame=1671 lastHit=1 cavePortGeometry=24.77
+frame=1671 lastHit=1 cavePortGeometry=16.03
+frame=1671 lastHit=1 caveDirtyPorts=6
+frame=1671 lastHit=1 cavePortBuilds=3
+frame=1671 lastHit=1 cavePortCacheHits=0
+frame=1671 lastHit=1 caveSeams=53.59
+frame=1671 lastHit=1 caveLate=53.97
+frame=1672 lastHit=1 restoreQueue=4.98
+frame=1672 lastHit=1 hybridUpdate=5.53
+frame=1672 lastHit=1 frameMs=79.22
+frame=1679 lastHit=1 restoreQueue=5.38
+frame=1679 lastHit=1 hybridUpdate=6.18
+frame=1681 lastHit=1 hybridUpdate=1.00
+frame=1682 lastHit=1 restoreQueue=4.95
+frame=1682 lastHit=1 hybridUpdate=5.54
+frame=1682 lastHit=1 frameMs=72.23
+frame=1688 lastHit=1 restoreQueue=5.03
+frame=1688 lastHit=1 hybridUpdate=5.60
+frame=1696 lastHit=1 restoreQueue=5.16
+frame=1696 lastHit=1 hybridUpdate=5.74
+frame=1704 lastHit=1 restoreQueue=4.99
+frame=1704 lastHit=1 hybridUpdate=5.56
+frame=1710 lastHit=1 restoreQueue=5.04
+frame=1710 lastHit=1 hybridUpdate=5.62
+frame=1715 lastHit=1 restoreQueue=5.02
+frame=1715 lastHit=1 hybridUpdate=5.59
+frame=1722 lastHit=1 restoreQueue=4.97
+frame=1722 lastHit=1 hybridUpdate=5.53
+frame=1729 lastHit=1 restoreQueue=5.17
+frame=1729 lastHit=1 hybridUpdate=5.74
+frame=1734 lastHit=1 restoreQueue=4.95
+frame=1734 lastHit=1 hybridUpdate=5.54
+frame=1742 lastHit=1 restoreQueue=4.89
+frame=1742 lastHit=1 hybridUpdate=5.45
+frame=1748 lastHit=1 restoreQueue=5.05
+frame=1748 lastHit=1 hybridUpdate=5.61
+frame=1754 lastHit=1 restoreQueue=4.95
+frame=1754 lastHit=1 hybridUpdate=5.50
+frame=1760 lastHit=1 restoreQueue=4.94
+frame=1760 lastHit=1 hybridUpdate=5.50
+frame=1766 lastHit=1 restoreQueue=5.03
+frame=1766 lastHit=1 hybridUpdate=5.59
+frame=1768 lastHit=1 frameMs=52.79
+frame=1771 lastHit=1 restoreQueue=4.88
+frame=1771 lastHit=1 hybridUpdate=5.44
+frame=1772 lastHit=1 frameMs=51.61
+frame=1778 lastHit=1 restoreQueue=4.78
+frame=1778 lastHit=1 hybridUpdate=5.34
+frame=1783 lastHit=1 frameMs=50.99
+frame=1784 lastHit=1 restoreQueue=5.03
+frame=1784 lastHit=1 hybridUpdate=5.58
+frame=1791 lastHit=1 restoreQueue=5.02
+frame=1791 lastHit=1 hybridUpdate=5.60
+frame=1795 lastHit=1 hybridUpdate=1.02
+frame=1797 lastHit=1 restoreQueue=4.85
+frame=1797 lastHit=1 hybridUpdate=5.41
+frame=1801 lastHit=1 frameMs=50.06
+frame=1802 lastHit=1 restoreQueue=4.89
+frame=1802 lastHit=1 hybridUpdate=5.45
+frame=1809 lastHit=1 restoreQueue=4.79
+frame=1809 lastHit=1 hybridUpdate=5.35
+frame=1816 lastHit=1 restoreQueue=4.85
+frame=1816 lastHit=1 hybridUpdate=5.41
+frame=1822 lastHit=1 restoreQueue=4.88
+frame=1822 lastHit=1 hybridUpdate=5.44
+frame=1828 lastHit=1 restoreQueue=4.87
+frame=1828 lastHit=1 hybridUpdate=5.45
+frame=1828 lastHit=1 frameMs=51.29
+frame=1835 lastHit=1 restoreQueue=5.21
+frame=1835 lastHit=1 hybridUpdate=5.77
+frame=1842 lastHit=1 restoreQueue=4.85
+frame=1842 lastHit=1 hybridUpdate=5.41
+frame=1846 lastHit=1 frameMs=50.00
+frame=1847 lastHit=1 restoreQueue=4.66
+frame=1847 lastHit=1 hybridUpdate=5.21
+frame=1850 lastHit=1 frameMs=50.34
+frame=1853 lastHit=1 restoreQueue=5.43
+frame=1853 lastHit=1 hybridUpdate=6.08
+frame=1861 lastHit=1 restoreQueue=4.89
+frame=1861 lastHit=1 hybridUpdate=5.45
+frame=1867 lastHit=1 restoreQueue=5.00
+frame=1867 lastHit=1 hybridUpdate=5.57
+frame=1867 lastHit=1 frameMs=51.09
+frame=1874 lastHit=1 restoreQueue=4.94
+frame=1874 lastHit=1 hybridUpdate=5.62
+frame=1880 lastHit=1 restoreQueue=4.73
+frame=1880 lastHit=1 hybridUpdate=5.29
+frame=1888 lastHit=1 restoreQueue=5.13
+frame=1888 lastHit=1 hybridUpdate=5.79
+frame=1894 lastHit=1 brushPreview=1.34
+frame=1894 lastHit=1 restoreQueue=12.60
+frame=1894 lastHit=1 hybridUpdate=14.03
+frame=1894 lastHit=1 frameMs=51.26
+frame=1894 lastHit=1 caveOwnershipCollect=1.14
+frame=1894 lastHit=1 caveLate=1.21
+frame=1901 lastHit=1 restoreQueue=4.82
+frame=1901 lastHit=1 hybridUpdate=5.69
+frame=1909 lastHit=1 restoreQueue=4.86
+frame=1909 lastHit=1 hybridUpdate=5.43
+frame=1917 lastHit=1 restoreQueue=4.78
+frame=1917 lastHit=1 hybridUpdate=5.34
+frame=1925 lastHit=1 restoreQueue=5.63
+frame=1925 lastHit=1 hybridUpdate=6.24
+frame=1933 lastHit=1 restoreQueue=6.18
+frame=1933 lastHit=1 hybridUpdate=7.09
+frame=1941 lastHit=1 restoreQueue=8.66
+frame=1941 lastHit=1 hybridUpdate=9.26
+frame=1946 lastHit=1 restoreQueue=4.68
+frame=1946 lastHit=1 hybridUpdate=5.16
+frame=1952 lastHit=1 restoreQueue=4.83
+frame=1952 lastHit=1 hybridUpdate=5.40
+frame=1958 lastHit=1 restoreQueue=4.97
+frame=1958 lastHit=1 hybridUpdate=5.45
+frame=1963 lastHit=1 restoreQueue=4.95
+frame=1963 lastHit=1 hybridUpdate=5.45
+frame=1968 lastHit=1 restoreQueue=4.81
+frame=1968 lastHit=1 hybridUpdate=5.33
+frame=1973 lastHit=1 restoreQueue=4.81
+frame=1973 lastHit=1 hybridUpdate=5.37
+frame=1979 lastHit=1 restoreQueue=4.92
+frame=1979 lastHit=1 hybridUpdate=5.46
+frame=1985 lastHit=1 restoreQueue=4.99
+frame=1985 lastHit=1 hybridUpdate=5.54
+frame=1988 lastHit=1 frameMs=50.04
+frame=1990 lastHit=1 restoreQueue=4.97
+frame=1990 lastHit=1 hybridUpdate=5.56
+frame=1994 lastHit=1 caveDirtyModules=1
+frame=1994 lastHit=1 caveDirtyPorts=6
+frame=1994 lastHit=1 cavePortBuilds=0
+frame=1994 lastHit=1 cavePortCacheHits=3
+frame=1996 lastHit=1 restoreQueue=5.21
+frame=1996 lastHit=1 hybridUpdate=5.76
+frame=1998 lastHit=1 frameMs=108.31
+frame=1999 lastHit=1 restoreQueue=4.95
+frame=1999 lastHit=1 hybridUpdate=5.48
+frame=2005 lastHit=1 restoreQueue=5.42
+frame=2005 lastHit=1 hybridUpdate=6.11
+frame=2006 lastHit=1 caveUpdate=1.01
+frame=2007 lastHit=1 caveDirtyModules=1
+frame=2007 lastHit=1 cavePortGeometry=18.79
+frame=2007 lastHit=1 cavePortGeometry=22.45
+frame=2007 lastHit=1 caveDirtyPorts=6
+frame=2007 lastHit=1 cavePortBuilds=2
+frame=2007 lastHit=1 cavePortCacheHits=0
+frame=2007 lastHit=1 caveSeams=42.26
+frame=2007 lastHit=1 caveLate=42.78
+frame=2008 lastHit=1 caveUpdate=2.37
+frame=2008 lastHit=1 frameMs=78.39
+frame=2009 lastHit=1 restoreQueue=4.84
+frame=2009 lastHit=1 hybridUpdate=5.36
+frame=2012 lastHit=1 caveDirtyModules=4
+frame=2012 lastHit=1 cavePortGeometry=18.93
+frame=2012 lastHit=1 cavePortGeometry=6.46
+frame=2012 lastHit=1 cavePortGeometry=25.25
+frame=2012 lastHit=1 cavePortGeometry=11.69
+frame=2012 lastHit=1 cavePortGeometry=23.44
+frame=2012 lastHit=1 cavePortGeometry=10.19
+frame=2012 lastHit=1 cavePortGeometry=23.42
+frame=2012 lastHit=1 cavePortGeometry=17.54
+frame=2012 lastHit=1 caveDirtyPorts=23
+frame=2012 lastHit=1 cavePortBuilds=8
+frame=2012 lastHit=1 cavePortCacheHits=0
+frame=2012 lastHit=1 caveSeams=139.65
+frame=2012 lastHit=1 caveLate=140.34
+frame=2013 lastHit=1 restoreQueue=5.02
+frame=2013 lastHit=1 hybridUpdate=5.56
+frame=2013 lastHit=1 frameMs=171.33
+frame=2018 lastHit=1 restoreQueue=5.04
+frame=2018 lastHit=1 hybridUpdate=5.57
+frame=2024 lastHit=1 restoreQueue=4.81
+frame=2024 lastHit=1 hybridUpdate=5.33
+frame=2030 lastHit=1 restoreQueue=5.05
+frame=2030 lastHit=1 hybridUpdate=5.60
+frame=2036 lastHit=1 restoreQueue=4.99
+frame=2036 lastHit=1 hybridUpdate=5.63
+frame=2039 lastHit=1 hybridUpdate=1.00
+frame=2041 lastHit=1 restoreQueue=4.92
+frame=2041 lastHit=1 hybridUpdate=5.52
+frame=2047 lastHit=1 restoreQueue=4.86
+frame=2047 lastHit=1 hybridUpdate=5.37
+frame=2053 lastHit=1 restoreQueue=4.94
+frame=2053 lastHit=1 hybridUpdate=5.43
+frame=2059 lastHit=1 restoreQueue=5.41
+frame=2059 lastHit=1 hybridUpdate=6.04
+frame=2066 lastHit=1 restoreQueue=5.21
+frame=2066 lastHit=1 hybridUpdate=5.79
+frame=2074 lastHit=1 restoreQueue=4.95
+frame=2074 lastHit=1 hybridUpdate=5.51
+frame=2076 lastHit=1 caveDirtyModules=1
+frame=2076 lastHit=1 cavePortGeometry=7.87
+frame=2076 lastHit=1 cavePortGeometry=13.65
+frame=2076 lastHit=1 cavePortGeometry=6.25
+frame=2076 lastHit=1 caveDirtyPorts=6
+frame=2076 lastHit=1 cavePortBuilds=3
+frame=2076 lastHit=1 cavePortCacheHits=0
+frame=2076 lastHit=1 caveSeams=27.90
+frame=2076 lastHit=1 caveLate=28.33
+frame=2077 lastHit=1 frameMs=57.68
+frame=2078 lastHit=1 hybridUpdate=1.01
+frame=2079 lastHit=1 caveUpdate=1.23
+frame=2079 lastHit=1 restoreQueue=5.08
+frame=2079 lastHit=1 hybridUpdate=5.70
+frame=2081 lastHit=1 caveDirtyModules=2
+frame=2081 lastHit=1 cavePortGeometry=9.38
+frame=2081 lastHit=1 cavePortGeometry=13.60
+frame=2081 lastHit=1 cavePortGeometry=12.03
+frame=2081 lastHit=1 caveDirtyPorts=12
+frame=2081 lastHit=1 cavePortBuilds=3
+frame=2081 lastHit=1 cavePortCacheHits=0
+frame=2081 lastHit=1 caveSeams=35.25
+frame=2081 lastHit=1 caveLate=35.79
+frame=2082 lastHit=1 restoreQueue=6.87
+frame=2082 lastHit=1 hybridUpdate=7.62
+frame=2082 lastHit=1 frameMs=75.15
+frame=2085 lastHit=1 hybridUpdate=1.35
+frame=2086 lastHit=1 restoreQueue=6.64
+frame=2086 lastHit=1 hybridUpdate=7.29
+frame=2090 lastHit=1 restoreQueue=7.47
+frame=2090 lastHit=1 hybridUpdate=8.46
+frame=2090 lastHit=1 caveOwnershipCollect=1.01
+frame=2090 lastHit=1 caveLate=1.05
+frame=2091 lastHit=1 frameMs=56.42
+frame=2092 lastHit=1 frameMs=68.80
+frame=2093 lastHit=1 brushPreview=1.02
+frame=2093 lastHit=1 restoreQueue=7.12
+frame=2093 lastHit=1 hybridUpdate=8.22
+frame=2093 lastHit=1 frameMs=51.68
+frame=2094 lastHit=1 frameMs=53.38
+frame=2095 lastHit=1 frameMs=68.10
+frame=2096 lastHit=1 restoreQueue=5.15
+frame=2096 lastHit=1 hybridUpdate=5.67
+frame=2100 lastHit=1 restoreQueue=4.70
+frame=2100 lastHit=1 hybridUpdate=5.19
+frame=2104 lastHit=1 restoreQueue=4.98
+frame=2104 lastHit=1 hybridUpdate=5.49
+frame=2109 lastHit=1 restoreQueue=4.96
+frame=2109 lastHit=1 hybridUpdate=5.49
+frame=2115 lastHit=1 restoreQueue=4.94
+frame=2115 lastHit=1 hybridUpdate=5.44
+frame=2119 lastHit=1 hybridUpdate=1.22
+frame=2120 lastHit=1 caveUpdate=1.44
+frame=2120 lastHit=1 restoreQueue=5.07
+frame=2120 lastHit=1 hybridUpdate=5.76
+frame=2125 lastHit=1 restoreQueue=5.06
+frame=2125 lastHit=1 hybridUpdate=5.72
+frame=2126 lastHit=1 caveDirtyModules=3
+frame=2126 lastHit=1 cavePortGeometry=19.21
+frame=2126 lastHit=1 cavePortGeometry=7.57
+frame=2126 lastHit=1 cavePortGeometry=7.29
+frame=2126 lastHit=1 cavePortGeometry=7.27
+frame=2126 lastHit=1 cavePortGeometry=6.61
+frame=2126 lastHit=1 caveDirtyPorts=18
+frame=2126 lastHit=1 cavePortBuilds=5
+frame=2126 lastHit=1 cavePortCacheHits=3
+frame=2126 lastHit=1 caveSeams=48.62
+frame=2126 lastHit=1 caveLate=49.19
+frame=2127 lastHit=1 frameMs=78.19
+frame=2129 lastHit=1 restoreQueue=5.05
+frame=2129 lastHit=1 hybridUpdate=5.58
+frame=2134 lastHit=1 restoreQueue=5.04
+frame=2134 lastHit=1 hybridUpdate=5.67
+frame=2138 lastHit=1 caveUpdate=1.28
+frame=2138 lastHit=1 brushPreview=7.40
+frame=2138 lastHit=1 restoreQueue=5.42
+frame=2138 lastHit=1 hybridUpdate=13.23
+frame=2138 lastHit=1 caveDirtyModules=2
+frame=2138 lastHit=1 cavePortGeometry=19.59
+frame=2138 lastHit=1 cavePortGeometry=7.27
+frame=2138 lastHit=1 cavePortGeometry=7.37
+frame=2138 lastHit=1 caveDirtyPorts=12
+frame=2138 lastHit=1 cavePortBuilds=3
+frame=2138 lastHit=1 cavePortCacheHits=0
+frame=2138 lastHit=1 caveSeams=34.96
+frame=2138 lastHit=1 caveLate=35.43
+frame=2139 lastHit=1 frameMs=85.29
+frame=2142 lastHit=1 restoreQueue=5.48
+frame=2142 lastHit=1 hybridUpdate=6.15
+frame=2147 lastHit=1 restoreQueue=4.97
+frame=2147 lastHit=1 hybridUpdate=5.50
+frame=2152 lastHit=1 restoreQueue=4.88
+frame=2152 lastHit=1 hybridUpdate=5.41
+frame=2153 lastHit=1 brushPreview=7.96
+frame=2153 lastHit=1 hybridUpdate=8.00
+frame=2154 lastHit=1 frameMs=53.97
+frame=2156 lastHit=1 restoreQueue=4.79
+frame=2156 lastHit=1 hybridUpdate=5.66
+frame=2160 lastHit=1 restoreQueue=5.20
+frame=2160 lastHit=1 hybridUpdate=5.78
+frame=2166 lastHit=1 restoreQueue=4.82
+frame=2166 lastHit=1 hybridUpdate=5.38
+frame=2172 lastHit=1 restoreQueue=4.97
+frame=2172 lastHit=1 hybridUpdate=5.55
+frame=2177 lastHit=1 restoreQueue=5.01
+frame=2177 lastHit=1 hybridUpdate=6.29
+frame=2181 lastHit=1 restoreQueue=5.00
+frame=2181 lastHit=1 hybridUpdate=5.53
+frame=2185 lastHit=1 restoreQueue=6.05
+frame=2185 lastHit=1 hybridUpdate=6.59
+frame=2186 lastHit=1 frameMs=60.68
+frame=2189 lastHit=1 restoreQueue=4.97
+frame=2189 lastHit=1 hybridUpdate=5.53
+frame=2194 lastHit=1 restoreQueue=5.07
+frame=2194 lastHit=1 hybridUpdate=6.31
+frame=2199 lastHit=1 restoreQueue=4.87
+frame=2199 lastHit=1 hybridUpdate=5.35
+frame=2204 lastHit=1 restoreQueue=4.93
+frame=2204 lastHit=1 hybridUpdate=5.45
+frame=2211 lastHit=1 restoreQueue=5.16
+frame=2211 lastHit=1 hybridUpdate=5.73
+frame=2219 lastHit=1 restoreQueue=5.13
+frame=2219 lastHit=1 hybridUpdate=5.99
+frame=2220 lastHit=1 hybridUpdate=1.19
+frame=2226 lastHit=1 restoreQueue=5.07
+frame=2226 lastHit=1 hybridUpdate=5.64
+frame=2233 lastHit=1 restoreQueue=4.83
+frame=2233 lastHit=1 hybridUpdate=5.40
+frame=2240 lastHit=1 restoreQueue=5.93
+frame=2240 lastHit=1 hybridUpdate=6.50
+frame=2247 lastHit=1 restoreQueue=4.72
+frame=2247 lastHit=1 hybridUpdate=5.56
+frame=2249 lastHit=1 frameMs=54.92
+frame=2251 lastHit=1 restoreQueue=5.44
+frame=2251 lastHit=1 hybridUpdate=6.22
+frame=2257 lastHit=1 restoreQueue=4.73
+frame=2257 lastHit=1 hybridUpdate=5.24
+frame=2264 lastHit=1 restoreQueue=4.93
+frame=2264 lastHit=1 hybridUpdate=5.51
+frame=2272 lastHit=1 restoreQueue=5.22
+frame=2272 lastHit=1 hybridUpdate=6.65
+frame=2278 lastHit=1 restoreQueue=4.82
+frame=2278 lastHit=1 hybridUpdate=5.33
+frame=2278 lastHit=1 frameMs=50.13
+frame=2283 lastHit=1 restoreQueue=4.82
+frame=2283 lastHit=1 hybridUpdate=5.34
+frame=2289 lastHit=1 restoreQueue=4.88
+frame=2289 lastHit=1 hybridUpdate=5.38
+frame=2295 lastHit=1 restoreQueue=5.04
+frame=2295 lastHit=1 hybridUpdate=5.58
+frame=2302 lastHit=1 restoreQueue=4.84
+frame=2302 lastHit=1 hybridUpdate=5.36
+frame=2308 lastHit=1 restoreQueue=4.92
+frame=2308 lastHit=1 hybridUpdate=5.47
+frame=2314 lastHit=1 restoreQueue=4.82
+frame=2314 lastHit=1 hybridUpdate=5.37
+frame=2322 lastHit=1 restoreQueue=4.76
+frame=2322 lastHit=1 hybridUpdate=5.32
+frame=2329 lastHit=1 restoreQueue=6.06
+frame=2329 lastHit=1 hybridUpdate=6.62
+frame=2336 lastHit=1 restoreQueue=4.95
+frame=2336 lastHit=1 hybridUpdate=5.49
+frame=2343 lastHit=1 restoreQueue=5.03
+frame=2343 lastHit=1 hybridUpdate=5.65
+frame=2349 lastHit=1 restoreQueue=4.77
+frame=2349 lastHit=1 hybridUpdate=5.34
+frame=2357 lastHit=1 restoreQueue=5.86
+frame=2357 lastHit=1 hybridUpdate=6.43
+frame=2365 lastHit=1 restoreQueue=6.26
+frame=2365 lastHit=1 hybridUpdate=6.85
+frame=2372 lastHit=1 brushPreview=1.07
+frame=2372 lastHit=1 restoreQueue=10.66
+frame=2372 lastHit=1 hybridUpdate=11.81
+frame=2378 lastHit=1 restoreQueue=5.10
+frame=2378 lastHit=1 hybridUpdate=5.74
+frame=2384 lastHit=1 restoreQueue=4.81
+frame=2384 lastHit=1 hybridUpdate=5.38
+frame=2390 lastHit=1 restoreQueue=4.91
+frame=2390 lastHit=1 hybridUpdate=5.50
+frame=2397 lastHit=1 restoreQueue=4.89
+frame=2397 lastHit=1 hybridUpdate=5.46
+frame=2404 lastHit=1 restoreQueue=4.72
+frame=2404 lastHit=1 hybridUpdate=5.30
+frame=2411 lastHit=1 restoreQueue=4.99
+frame=2411 lastHit=1 hybridUpdate=5.61
+begin hit=2 frame=2413 pos=-1625.5,-19.4,4889.3 build=False patches=17 history=2992
+hit=2 frame=2413 total=30.12 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.05 sectionNative=0.29 normals=0.08 mesh=6.22 rockMesh=0.00 stitch=12.10 colliderAssign=0.03 geometry=19.07 cubicCommit=2.12 xyzIndex=0.06 physicsSync=0.01 debrisEmit=2.32 affected=1 brushSourcePoints=22 brushWindowPoints=8 brushLocalColumns=4 sections=2 sectionNativePoints=4155 cubicChangedColumns=576 cubicIndexedPoints=2073 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2413 lastHit=2 hybridUpdate=30.77
+frame=2414 lastHit=2 frameMs=58.26
+frame=2416 lastHit=2 restoreQueue=4.96
+frame=2416 lastHit=2 hybridUpdate=5.53
+frame=2422 lastHit=2 restoreQueue=4.83
+frame=2422 lastHit=2 hybridUpdate=5.42
+frame=2429 lastHit=2 restoreQueue=4.96
+frame=2429 lastHit=2 hybridUpdate=5.59
+frame=2435 lastHit=2 restoreQueue=4.92
+frame=2435 lastHit=2 hybridUpdate=5.50
+begin hit=3 frame=2437 pos=-1626.8,-18.9,4887.2 build=False patches=17 history=2993
+hit=3 frame=2437 total=28.37 cubicOpen=0.01 backup=0.02 brush=0.06 debrisCollect=0.05 sectionNative=0.29 normals=0.09 mesh=6.21 rockMesh=0.00 stitch=12.76 colliderAssign=0.03 geometry=19.78 cubicCommit=0.03 xyzIndex=0.04 physicsSync=0.01 debrisEmit=2.48 affected=1 brushSourcePoints=12 brushWindowPoints=4 brushLocalColumns=3 sections=2 sectionNativePoints=4191 cubicChangedColumns=2 cubicIndexedPoints=17 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2437 lastHit=3 hybridUpdate=29.03
+frame=2438 lastHit=3 frameMs=66.05
+frame=2438 lastHit=3 caveDirtyModules=0
+frame=2438 lastHit=3 caveDirtyPorts=0
+frame=2438 lastHit=3 cavePortBuilds=0
+frame=2438 lastHit=3 cavePortCacheHits=0
+frame=2439 lastHit=3 restoreQueue=5.05
+frame=2439 lastHit=3 hybridUpdate=5.61
+frame=2444 lastHit=3 restoreQueue=5.04
+frame=2444 lastHit=3 hybridUpdate=5.62
+frame=2450 lastHit=3 restoreQueue=4.94
+frame=2450 lastHit=3 hybridUpdate=5.51
+frame=2456 lastHit=3 restoreQueue=4.87
+frame=2456 lastHit=3 hybridUpdate=5.43
+frame=2462 lastHit=3 restoreQueue=5.02
+frame=2462 lastHit=3 hybridUpdate=5.67
+frame=2468 lastHit=3 restoreQueue=4.86
+frame=2468 lastHit=3 hybridUpdate=5.41
+frame=2471 lastHit=3 frameMs=55.22
+frame=2473 lastHit=3 restoreQueue=4.94
+frame=2473 lastHit=3 hybridUpdate=5.50
+frame=2479 lastHit=3 restoreQueue=5.05
+frame=2479 lastHit=3 hybridUpdate=5.68
+frame=2483 lastHit=3 restoreQueue=5.33
+frame=2483 lastHit=3 hybridUpdate=6.03
+frame=2487 lastHit=3 caveDirtyModules=1
+frame=2487 lastHit=3 cavePortGeometry=20.69
+frame=2487 lastHit=3 cavePortGeometry=9.10
+frame=2487 lastHit=3 caveDirtyPorts=6
+frame=2487 lastHit=3 cavePortBuilds=2
+frame=2487 lastHit=3 cavePortCacheHits=0
+frame=2487 lastHit=3 caveSeams=30.34
+frame=2487 lastHit=3 caveLate=30.79
+frame=2488 lastHit=3 restoreQueue=5.06
+frame=2488 lastHit=3 hybridUpdate=5.58
+frame=2488 lastHit=3 frameMs=97.05
+frame=2489 lastHit=3 caveResolve=1.91
+frame=2489 lastHit=3 caveUpdate=3.50
+frame=2489 lastHit=3 brushPreview=1.49
+frame=2489 lastHit=3 hybridUpdate=1.55
+frame=2489 lastHit=3 frameMs=62.18
+frame=2490 lastHit=3 restoreQueue=4.98
+frame=2490 lastHit=3 hybridUpdate=5.96
+frame=2490 lastHit=3 frameMs=163.08
+frame=2490 lastHit=3 caveDirtyModules=1
+frame=2490 lastHit=3 cavePortGeometry=24.09
+frame=2490 lastHit=3 cavePortGeometry=13.22
+frame=2490 lastHit=3 caveDirtyPorts=6
+frame=2490 lastHit=3 cavePortBuilds=2
+frame=2490 lastHit=3 cavePortCacheHits=0
+frame=2490 lastHit=3 caveSeams=37.88
+frame=2490 lastHit=3 caveLate=38.30
+frame=2491 lastHit=3 frameMs=87.19
+frame=2493 lastHit=3 restoreQueue=4.86
+frame=2493 lastHit=3 hybridUpdate=5.38
+frame=2498 lastHit=3 restoreQueue=5.06
+frame=2498 lastHit=3 hybridUpdate=5.58
+frame=2503 lastHit=3 restoreQueue=4.95
+frame=2503 lastHit=3 hybridUpdate=5.47
+frame=2508 lastHit=3 restoreQueue=4.97
+frame=2508 lastHit=3 hybridUpdate=5.85
+frame=2513 lastHit=3 restoreQueue=5.17
+frame=2513 lastHit=3 hybridUpdate=5.79
+frame=2519 lastHit=3 restoreQueue=5.36
+frame=2519 lastHit=3 hybridUpdate=6.12
+begin hit=4 frame=2520 pos=-1628.8,-19.7,4886.5 build=False patches=17 history=2994
+hit=4 frame=2520 total=27.26 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.06 sectionNative=0.30 normals=0.09 mesh=6.52 rockMesh=0.00 stitch=12.62 colliderAssign=0.03 geometry=19.89 cubicCommit=0.03 xyzIndex=0.09 physicsSync=0.01 debrisEmit=1.06 affected=1 brushSourcePoints=20 brushWindowPoints=10 brushLocalColumns=4 sections=2 sectionNativePoints=4213 cubicChangedColumns=3 cubicIndexedPoints=18 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2520 lastHit=4 hybridUpdate=27.90
+frame=2521 lastHit=4 frameMs=54.85
+frame=2524 lastHit=4 restoreQueue=4.89
+frame=2524 lastHit=4 hybridUpdate=5.47
+begin hit=5 frame=2530 pos=-1627.2,-19.4,4887.9 build=False patches=17 history=2995
+hit=5 frame=2530 total=27.25 cubicOpen=0.01 backup=0.02 brush=0.44 debrisCollect=0.06 sectionNative=0.31 normals=0.09 mesh=6.29 rockMesh=0.00 stitch=12.41 colliderAssign=0.03 geometry=19.46 cubicCommit=0.05 xyzIndex=0.04 physicsSync=0.01 debrisEmit=1.04 affected=1 brushSourcePoints=21 brushWindowPoints=15 brushLocalColumns=3 sections=2 sectionNativePoints=4224 cubicChangedColumns=2 cubicIndexedPoints=15 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2530 lastHit=5 hybridUpdate=28.21
+frame=2531 lastHit=5 saveMain=5.98
+frame=2531 lastHit=5 restoreQueue=5.34
+frame=2531 lastHit=5 hybridUpdate=12.89
+frame=2531 lastHit=5 frameMs=57.96
+frame=2532 lastHit=5 frameMs=55.18
+frame=2533 lastHit=5 frameMs=53.27
+begin hit=6 frame=2534 pos=-1627.0,-19.1,4888.4 build=False patches=17 history=2996
+hit=6 frame=2534 total=38.20 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.06 sectionNative=0.31 normals=0.09 mesh=6.97 rockMesh=0.00 stitch=19.02 colliderAssign=0.03 geometry=26.99 cubicCommit=0.04 xyzIndex=0.08 physicsSync=0.01 debrisEmit=1.31 affected=1 brushSourcePoints=12 brushWindowPoints=8 brushLocalColumns=2 sections=2 sectionNativePoints=4222 cubicChangedColumns=2 cubicIndexedPoints=13 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2534 lastHit=6 hybridUpdate=38.88
+frame=2535 lastHit=6 restoreQueue=5.06
+frame=2535 lastHit=6 hybridUpdate=5.67
+frame=2535 lastHit=6 frameMs=89.52
+frame=2536 lastHit=6 frameMs=54.19
+frame=2538 lastHit=6 brushPreview=1.38
+frame=2538 lastHit=6 restoreQueue=18.59
+frame=2538 lastHit=6 hybridUpdate=20.43
+frame=2538 lastHit=6 frameMs=84.81
+begin hit=7 frame=2539 pos=-1624.7,-16.7,4890.2 build=False patches=17 history=2997
+hit=7 frame=2539 total=35.95 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.06 sectionNative=0.38 normals=0.12 mesh=7.79 rockMesh=0.00 stitch=19.58 colliderAssign=0.03 geometry=28.34 cubicCommit=0.03 xyzIndex=0.05 physicsSync=0.01 debrisEmit=1.55 affected=1 brushSourcePoints=15 brushWindowPoints=5 brushLocalColumns=3 sections=2 sectionNativePoints=4241 cubicChangedColumns=1 cubicIndexedPoints=8 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2539 lastHit=7 hybridUpdate=36.75
+frame=2539 lastHit=7 frameMs=85.59
+frame=2539 lastHit=7 caveDirtyModules=0
+frame=2539 lastHit=7 caveDirtyPorts=0
+frame=2539 lastHit=7 cavePortBuilds=0
+frame=2539 lastHit=7 cavePortCacheHits=0
+frame=2540 lastHit=7 restoreQueue=5.63
+frame=2540 lastHit=7 hybridUpdate=6.45
+frame=2540 lastHit=7 frameMs=80.89
+frame=2541 lastHit=7 frameMs=63.58
+frame=2544 lastHit=7 restoreQueue=6.25
+frame=2544 lastHit=7 hybridUpdate=6.84
+frame=2550 lastHit=7 restoreQueue=5.00
+frame=2550 lastHit=7 hybridUpdate=5.58
+begin hit=8 frame=2551 pos=-1623.7,-16.4,4890.3 build=False patches=17 history=2998
+hit=8 frame=2551 total=33.83 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.05 sectionNative=0.32 normals=0.11 mesh=7.41 rockMesh=0.00 stitch=17.79 colliderAssign=0.03 geometry=25.98 cubicCommit=0.03 xyzIndex=0.08 physicsSync=0.01 debrisEmit=1.51 affected=1 brushSourcePoints=14 brushWindowPoints=4 brushLocalColumns=4 sections=2 sectionNativePoints=4283 cubicChangedColumns=2 cubicIndexedPoints=18 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2551 lastHit=8 hybridUpdate=34.51
+frame=2552 lastHit=8 frameMs=70.41
+frame=2554 lastHit=8 restoreQueue=4.93
+frame=2554 lastHit=8 hybridUpdate=5.51
+begin hit=9 frame=2557 pos=-1622.9,-18.1,4890.4 build=False patches=17 history=2999
+hit=9 frame=2557 total=27.96 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.05 sectionNative=0.34 normals=0.09 mesh=6.87 rockMesh=0.00 stitch=12.71 colliderAssign=0.03 geometry=20.41 cubicCommit=0.02 xyzIndex=0.05 physicsSync=0.01 debrisEmit=1.33 affected=1 brushSourcePoints=16 brushWindowPoints=8 brushLocalColumns=3 sections=2 sectionNativePoints=4291 cubicChangedColumns=1 cubicIndexedPoints=12 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2557 lastHit=9 hybridUpdate=28.62
+frame=2558 lastHit=9 restoreQueue=6.10
+frame=2558 lastHit=9 hybridUpdate=6.71
+frame=2558 lastHit=9 frameMs=60.37
+begin hit=10 frame=2563 pos=-1623.8,-18.9,4890.7 build=False patches=17 history=3000
+hit=10 frame=2563 total=31.16 cubicOpen=0.01 backup=0.03 brush=0.05 debrisCollect=0.07 sectionNative=0.36 normals=0.09 mesh=7.06 rockMesh=0.00 stitch=14.49 colliderAssign=0.03 geometry=22.43 cubicCommit=0.03 xyzIndex=0.04 physicsSync=0.01 debrisEmit=2.10 affected=1 brushSourcePoints=24 brushWindowPoints=18 brushLocalColumns=3 sections=2 sectionNativePoints=4277 cubicChangedColumns=2 cubicIndexedPoints=19 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2563 lastHit=10 hybridUpdate=31.80
+frame=2564 lastHit=10 restoreQueue=6.13
+frame=2564 lastHit=10 hybridUpdate=6.75
+frame=2564 lastHit=10 frameMs=66.60
+begin hit=11 frame=2567 pos=-1626.5,-18.9,4889.7 build=False patches=17 history=3001
+hit=11 frame=2567 total=58.37 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.06 sectionNative=0.33 normals=0.09 mesh=6.69 rockMesh=0.00 stitch=42.38 colliderAssign=0.05 geometry=49.88 cubicCommit=0.03 xyzIndex=0.04 physicsSync=0.01 debrisEmit=1.75 affected=1 brushSourcePoints=25 brushWindowPoints=15 brushLocalColumns=4 sections=2 sectionNativePoints=4290 cubicChangedColumns=2 cubicIndexedPoints=14 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2567 lastHit=11 hybridUpdate=59.07
+frame=2568 lastHit=11 restoreQueue=5.25
+frame=2568 lastHit=11 hybridUpdate=5.85
+frame=2568 lastHit=11 frameMs=99.94
+frame=2573 lastHit=11 restoreQueue=6.01
+frame=2573 lastHit=11 hybridUpdate=6.60
+begin hit=12 frame=2576 pos=-1629.3,-18.4,4885.7 build=False patches=17 history=3002
+hit=12 frame=2576 total=35.90 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.06 sectionNative=0.33 normals=0.12 mesh=8.02 rockMesh=0.00 stitch=19.55 colliderAssign=0.03 geometry=28.38 cubicCommit=0.03 xyzIndex=0.06 physicsSync=0.01 debrisEmit=1.03 affected=1 brushSourcePoints=16 brushWindowPoints=6 brushLocalColumns=3 sections=2 sectionNativePoints=4323 cubicChangedColumns=2 cubicIndexedPoints=17 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2576 lastHit=12 hybridUpdate=36.59
+frame=2577 lastHit=12 restoreQueue=6.51
+frame=2577 lastHit=12 hybridUpdate=7.90
+frame=2577 lastHit=12 frameMs=72.59
+frame=2577 lastHit=12 clipBoxes=2
+frame=2577 lastHit=12 clipNewBoxes=1
+frame=2577 lastHit=12 caveClipApply=30.12
+frame=2577 lastHit=12 caveRebuild=81.59
+frame=2577 lastHit=12 caveCheck=82.00
+frame=2577 lastHit=12 caveClipRefresh=82.02
+frame=2577 lastHit=12 caveDirtyModules=1
+frame=2577 lastHit=12 caveDirtyPorts=6
+frame=2577 lastHit=12 cavePortBuilds=0
+frame=2577 lastHit=12 cavePortCacheHits=0
+frame=2577 lastHit=12 caveLate=82.73
+frame=2578 lastHit=12 frameMs=130.86
+begin hit=13 frame=2579 pos=-1630.4,-19.5,4883.6 build=False patches=17 history=3003
+hit=13 frame=2579 total=161.13 caveImport=18.58 rockSetup=1.31 sectionNative=2.21 normals=0.43 mesh=53.32 rockMesh=0.01 stitch=52.28 colliderAssign=0.12 restoreTryBuild=17.60 restoreActivate=1.67 restoreTerrainHoles=0.49 restoreCreateSync=0.01 cubicCommit=3.10 createPatch=23.45 xyzIndex=0.15 cubicOpen=0.03 backup=0.15 brush=0.14 debrisCollect=0.07 geometry=102.72 physicsSync=0.01 debrisEmit=2.21 importMetres=117 importSamples=67392 sections=7 sectionNativePoints=11515 uniformSectionsSkipped=2 cubicChangedColumns=1154 cubicIndexedPoints=2529 cubicBlocks=76 xyzSections=8 localImportedBands=4 brushSourcePoints=58 brushWindowPoints=28 brushLocalColumns=13 affected=2 retainedSections=2
+frame=2579 lastHit=13 hybridUpdate=161.84
+frame=2579 lastHit=13 frameMs=52.63
+frame=2580 lastHit=13 restoreQueue=5.14
+frame=2580 lastHit=13 hybridUpdate=5.96
+frame=2580 lastHit=13 frameMs=233.31
+frame=2580 lastHit=13 clipBoxes=3
+frame=2580 lastHit=13 clipNewBoxes=1
+frame=2580 lastHit=13 caveClipApply=38.54
+frame=2580 lastHit=13 caveRebuild=75.91
+frame=2580 lastHit=13 caveCheck=75.94
+frame=2580 lastHit=13 caveClipRefresh=75.96
+frame=2580 lastHit=13 caveDirtyModules=1
+frame=2580 lastHit=13 caveDirtyPorts=11
+frame=2580 lastHit=13 cavePortBuilds=0
+frame=2580 lastHit=13 cavePortCacheHits=0
+frame=2580 lastHit=13 caveLate=77.25
+begin hit=14 frame=2581 pos=-1626.7,-16.9,4887.2 build=False patches=18 history=3004
+hit=14 frame=2581 total=59.26 cubicOpen=0.01 backup=0.04 brush=0.08 debrisCollect=0.07 sectionNative=0.34 normals=0.11 mesh=7.56 rockMesh=0.00 stitch=43.36 colliderAssign=0.03 geometry=51.76 cubicCommit=0.04 xyzIndex=0.06 physicsSync=0.01 debrisEmit=1.07 affected=1 brushSourcePoints=18 brushWindowPoints=8 brushLocalColumns=3 sections=2 sectionNativePoints=4372 cubicChangedColumns=2 cubicIndexedPoints=19 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2581 lastHit=14 hybridUpdate=60.23
+frame=2581 lastHit=14 frameMs=154.88
+begin hit=15 frame=2582 pos=-1627.2,-16.6,4887.4 build=False patches=18 history=3005
+hit=15 frame=2582 total=49.69 cubicOpen=0.02 backup=0.05 brush=0.06 debrisCollect=0.06 sectionNative=0.68 normals=0.17 mesh=15.23 rockMesh=0.01 stitch=22.48 colliderAssign=0.05 geometry=39.28 cubicCommit=0.05 xyzIndex=0.11 physicsSync=0.01 debrisEmit=1.70 affected=2 brushSourcePoints=25 brushWindowPoints=17 brushLocalColumns=3 sections=4 sectionNativePoints=7146 cubicChangedColumns=3 cubicIndexedPoints=26 cubicBlocks=58 retainedSections=4 xyzSections=7
+frame=2582 lastHit=15 hybridUpdate=50.66
+frame=2582 lastHit=15 frameMs=108.03
+frame=2582 lastHit=15 caveOwnershipCollect=1.02
+frame=2582 lastHit=15 caveLate=1.09
+frame=2583 lastHit=15 restoreQueue=6.89
+frame=2583 lastHit=15 hybridUpdate=8.51
+frame=2583 lastHit=15 frameMs=111.98
+frame=2584 lastHit=15 frameMs=57.27
+begin hit=16 frame=2585 pos=-1627.1,-16.1,4888.0 build=False patches=18 history=3006
+hit=16 frame=2585 total=57.00 cubicOpen=0.03 backup=0.07 brush=0.08 debrisCollect=0.09 sectionNative=0.80 normals=0.17 mesh=17.22 rockMesh=0.01 stitch=28.21 colliderAssign=0.07 geometry=47.45 cubicCommit=0.04 xyzIndex=0.12 physicsSync=0.01 debrisEmit=1.28 affected=2 brushSourcePoints=22 brushWindowPoints=13 brushLocalColumns=3 sections=4 sectionNativePoints=7160 cubicChangedColumns=2 cubicIndexedPoints=20 cubicBlocks=58 retainedSections=4 xyzSections=7
+frame=2585 lastHit=16 hybridUpdate=58.09
+frame=2586 lastHit=16 restoreQueue=6.45
+frame=2586 lastHit=16 hybridUpdate=7.17
+frame=2586 lastHit=16 frameMs=103.27
+frame=2587 lastHit=16 frameMs=52.33
+begin hit=17 frame=2588 pos=-1626.6,-16.0,4888.7 build=False patches=18 history=3007
+hit=17 frame=2588 total=28.99 cubicOpen=0.01 backup=0.03 brush=0.04 debrisCollect=0.07 sectionNative=0.34 normals=0.09 mesh=6.94 rockMesh=0.00 stitch=13.56 colliderAssign=0.03 geometry=21.43 cubicCommit=0.03 xyzIndex=0.06 physicsSync=0.01 debrisEmit=1.02 affected=1 brushSourcePoints=28 brushWindowPoints=10 brushLocalColumns=4 sections=2 sectionNativePoints=4398 cubicChangedColumns=1 cubicIndexedPoints=10 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2588 lastHit=17 hybridUpdate=29.73
+frame=2589 lastHit=17 restoreQueue=5.26
+frame=2589 lastHit=17 hybridUpdate=5.94
+frame=2589 lastHit=17 frameMs=66.58
+frame=2590 lastHit=17 frameMs=67.63
+begin hit=18 frame=2591 pos=-1624.9,-15.6,4890.7 build=False patches=18 history=3008
+hit=18 frame=2591 total=36.87 cubicOpen=0.01 backup=0.03 brush=0.05 debrisCollect=0.06 sectionNative=0.35 normals=0.09 mesh=7.11 rockMesh=0.00 stitch=20.88 colliderAssign=0.03 geometry=28.93 cubicCommit=0.07 xyzIndex=0.13 physicsSync=0.01 debrisEmit=1.36 affected=1 brushSourcePoints=28 brushWindowPoints=15 brushLocalColumns=3 sections=2 sectionNativePoints=4396 cubicChangedColumns=2 cubicIndexedPoints=18 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2591 lastHit=18 hybridUpdate=37.63
+frame=2592 lastHit=18 restoreQueue=6.37
+frame=2592 lastHit=18 hybridUpdate=6.98
+frame=2592 lastHit=18 frameMs=74.37
+frame=2593 lastHit=18 frameMs=66.90
+frame=2594 lastHit=18 hybridUpdate=1.16
+begin hit=19 frame=2595 pos=-1623.8,-16.0,4891.1 build=False patches=18 history=3009
+hit=19 frame=2595 total=48.94 cubicOpen=0.17 backup=0.31 brush=0.17 debrisCollect=0.06 sectionNative=0.75 normals=0.10 mesh=24.21 rockMesh=0.00 stitch=13.12 colliderAssign=0.04 geometry=40.93 cubicCommit=0.04 xyzIndex=0.07 physicsSync=0.01 debrisEmit=0.93 affected=1 brushSourcePoints=21 brushWindowPoints=15 brushLocalColumns=3 sections=2 sectionNativePoints=4411 cubicChangedColumns=3 cubicIndexedPoints=23 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2595 lastHit=19 hybridUpdate=49.63
+frame=2596 lastHit=19 restoreQueue=5.25
+frame=2596 lastHit=19 hybridUpdate=5.89
+frame=2596 lastHit=19 frameMs=89.21
+frame=2600 lastHit=19 restoreQueue=5.22
+frame=2600 lastHit=19 hybridUpdate=5.85
+begin hit=20 frame=2601 pos=-1623.9,-14.6,4890.8 build=False patches=18 history=3010
+hit=20 frame=2601 total=29.58 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.06 sectionNative=0.34 normals=0.09 mesh=7.99 rockMesh=0.00 stitch=12.97 colliderAssign=0.03 geometry=21.78 cubicCommit=0.04 xyzIndex=0.06 physicsSync=0.01 debrisEmit=1.06 affected=1 brushSourcePoints=16 brushWindowPoints=7 brushLocalColumns=3 sections=2 sectionNativePoints=4421 cubicChangedColumns=2 cubicIndexedPoints=19 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2601 lastHit=20 hybridUpdate=30.38
+frame=2602 lastHit=20 frameMs=65.47
+frame=2603 lastHit=20 restoreQueue=5.03
+frame=2603 lastHit=20 hybridUpdate=5.72
+begin hit=21 frame=2607 pos=-1625.0,-12.7,4890.2 build=False patches=18 history=3011
+hit=21 frame=2607 total=36.09 cubicOpen=0.01 backup=0.03 brush=0.03 debrisCollect=0.06 sectionNative=0.33 normals=0.10 mesh=7.90 rockMesh=0.00 stitch=16.75 colliderAssign=0.03 geometry=25.49 cubicCommit=0.03 xyzIndex=0.08 physicsSync=0.01 debrisEmit=1.34 affected=1 brushSourcePoints=18 brushWindowPoints=5 brushLocalColumns=2 sections=2 sectionNativePoints=4425 cubicChangedColumns=1 cubicIndexedPoints=11 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2607 lastHit=21 hybridUpdate=36.75
+frame=2608 lastHit=21 restoreQueue=5.04
+frame=2608 lastHit=21 hybridUpdate=5.66
+frame=2608 lastHit=21 frameMs=68.63
+begin hit=22 frame=2612 pos=-1625.4,-13.4,4889.9 build=False patches=18 history=3012
+hit=22 frame=2612 total=27.96 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.06 sectionNative=0.34 normals=0.09 mesh=7.15 rockMesh=0.00 stitch=12.86 colliderAssign=0.03 geometry=20.83 cubicCommit=0.02 xyzIndex=0.05 physicsSync=0.01 debrisEmit=0.90 affected=1 brushSourcePoints=16 brushWindowPoints=2 brushLocalColumns=2 sections=2 sectionNativePoints=4443 cubicChangedColumns=1 cubicIndexedPoints=14 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2612 lastHit=22 hybridUpdate=28.61
+frame=2613 lastHit=22 restoreQueue=4.90
+frame=2613 lastHit=22 hybridUpdate=5.52
+frame=2613 lastHit=22 frameMs=58.21
+begin hit=23 frame=2617 pos=-1626.2,-13.6,4889.7 build=False patches=18 history=3013
+hit=23 frame=2617 total=34.56 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.07 sectionNative=0.33 normals=0.10 mesh=7.69 rockMesh=0.00 stitch=16.12 colliderAssign=0.04 geometry=24.69 cubicCommit=0.05 xyzIndex=0.07 physicsSync=0.01 debrisEmit=1.10 affected=1 brushSourcePoints=28 brushWindowPoints=11 brushLocalColumns=3 sections=2 sectionNativePoints=4447 cubicChangedColumns=2 cubicIndexedPoints=21 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2617 lastHit=23 hybridUpdate=35.26
+frame=2618 lastHit=23 restoreQueue=5.02
+frame=2618 lastHit=23 hybridUpdate=5.64
+frame=2618 lastHit=23 frameMs=67.69
+frame=2620 lastHit=23 frameMs=55.52
+begin hit=24 frame=2621 pos=-1626.3,-12.9,4888.4 build=False patches=18 history=3014
+hit=24 frame=2621 total=85.08 cubicOpen=0.09 backup=0.16 brush=0.13 debrisCollect=0.06 sectionNative=0.65 normals=0.10 mesh=12.52 rockMesh=0.00 stitch=56.70 colliderAssign=0.03 geometry=71.47 cubicCommit=0.04 xyzIndex=0.06 physicsSync=0.01 debrisEmit=1.18 affected=1 brushSourcePoints=31 brushWindowPoints=8 brushLocalColumns=4 sections=2 sectionNativePoints=4459 cubicChangedColumns=2 cubicIndexedPoints=24 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2621 lastHit=24 hybridUpdate=85.74
+frame=2622 lastHit=24 restoreQueue=5.41
+frame=2622 lastHit=24 hybridUpdate=6.02
+frame=2622 lastHit=24 frameMs=120.32
+begin hit=25 frame=2624 pos=-1626.4,-11.3,4888.0 build=False patches=18 history=3015
+hit=25 frame=2624 total=35.77 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.06 sectionNative=0.42 normals=0.12 mesh=8.30 rockMesh=0.00 stitch=19.15 colliderAssign=0.03 geometry=28.31 cubicCommit=0.03 xyzIndex=0.05 physicsSync=0.01 debrisEmit=0.87 affected=1 brushSourcePoints=17 brushWindowPoints=5 brushLocalColumns=2 sections=2 sectionNativePoints=4463 cubicChangedColumns=1 cubicIndexedPoints=13 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2624 lastHit=25 hybridUpdate=36.55
+frame=2625 lastHit=25 frameMs=66.70
+frame=2626 lastHit=25 restoreQueue=5.12
+frame=2626 lastHit=25 hybridUpdate=5.72
+begin hit=26 frame=2631 pos=-1626.2,-9.6,4889.1 build=False patches=18 history=3016
+hit=26 frame=2631 total=20.21 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.07 sectionNative=0.16 normals=0.04 mesh=4.79 rockMesh=0.00 stitch=6.75 colliderAssign=0.02 geometry=12.19 cubicCommit=0.05 xyzIndex=0.07 physicsSync=0.01 debrisEmit=1.20 affected=1 brushSourcePoints=29 brushWindowPoints=8 brushLocalColumns=3 sections=1 sectionNativePoints=2235 cubicChangedColumns=2 cubicIndexedPoints=32 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2631 lastHit=26 hybridUpdate=21.03
+frame=2632 lastHit=26 restoreQueue=5.00
+frame=2632 lastHit=26 hybridUpdate=5.56
+frame=2632 lastHit=26 frameMs=53.93
+begin hit=27 frame=2637 pos=-1625.5,-10.1,4890.2 build=False patches=18 history=3017
+hit=27 frame=2637 total=15.90 cubicOpen=0.01 backup=0.02 brush=0.06 debrisCollect=0.07 sectionNative=0.23 normals=0.03 mesh=4.20 rockMesh=0.00 stitch=4.75 colliderAssign=0.01 geometry=9.56 cubicCommit=0.04 xyzIndex=0.04 physicsSync=0.01 debrisEmit=1.16 affected=1 brushSourcePoints=38 brushWindowPoints=13 brushLocalColumns=4 sections=1 sectionNativePoints=2241 cubicChangedColumns=3 cubicIndexedPoints=32 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2637 lastHit=27 hybridUpdate=16.56
+frame=2638 lastHit=27 restoreQueue=8.20
+frame=2638 lastHit=27 hybridUpdate=8.87
+frame=2638 lastHit=27 frameMs=52.70
+frame=2639 lastHit=27 frameMs=53.37
+begin hit=28 frame=2642 pos=-1625.6,-9.8,4890.9 build=False patches=18 history=3018
+hit=28 frame=2642 total=15.59 cubicOpen=0.01 backup=0.02 brush=0.06 debrisCollect=0.07 sectionNative=0.16 normals=0.03 mesh=4.07 rockMesh=0.00 stitch=4.63 colliderAssign=0.01 geometry=9.31 cubicCommit=0.03 xyzIndex=0.04 physicsSync=0.01 debrisEmit=1.09 affected=1 brushSourcePoints=32 brushWindowPoints=16 brushLocalColumns=3 sections=1 sectionNativePoints=2243 cubicChangedColumns=2 cubicIndexedPoints=23 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2642 lastHit=28 hybridUpdate=16.42
+frame=2643 lastHit=28 restoreQueue=5.01
+frame=2643 lastHit=28 hybridUpdate=5.62
+begin hit=29 frame=2647 pos=-1625.2,-11.7,4891.1 build=False patches=18 history=3019
+hit=29 frame=2647 total=34.17 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.07 sectionNative=0.34 normals=0.10 mesh=7.77 rockMesh=0.00 stitch=16.30 colliderAssign=0.03 geometry=24.94 cubicCommit=0.04 xyzIndex=0.07 physicsSync=0.01 debrisEmit=1.33 affected=1 brushSourcePoints=27 brushWindowPoints=18 brushLocalColumns=3 sections=2 sectionNativePoints=4531 cubicChangedColumns=2 cubicIndexedPoints=20 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2647 lastHit=29 hybridUpdate=34.82
+frame=2648 lastHit=29 restoreQueue=5.00
+frame=2648 lastHit=29 hybridUpdate=5.60
+frame=2648 lastHit=29 frameMs=64.35
+begin hit=30 frame=2652 pos=-1625.2,-11.7,4891.8 build=False patches=18 history=3020
+hit=30 frame=2652 total=30.19 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.07 sectionNative=0.35 normals=0.09 mesh=7.25 rockMesh=0.00 stitch=14.75 colliderAssign=0.03 geometry=22.84 cubicCommit=0.03 xyzIndex=0.06 physicsSync=0.01 debrisEmit=0.92 affected=1 brushSourcePoints=25 brushWindowPoints=16 brushLocalColumns=3 sections=2 sectionNativePoints=4554 cubicChangedColumns=2 cubicIndexedPoints=18 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2652 lastHit=30 hybridUpdate=30.88
+frame=2653 lastHit=30 restoreQueue=4.95
+frame=2653 lastHit=30 hybridUpdate=5.58
+frame=2653 lastHit=30 frameMs=64.05
+frame=2657 lastHit=30 restoreQueue=6.13
+frame=2657 lastHit=30 hybridUpdate=6.72
+begin hit=31 frame=2659 pos=-1624.7,-9.4,4890.9 build=False patches=18 history=3021
+hit=31 frame=2659 total=50.94 cubicOpen=0.20 backup=0.30 brush=0.29 debrisCollect=0.08 sectionNative=0.70 normals=0.03 mesh=9.56 rockMesh=0.00 stitch=29.11 colliderAssign=0.07 geometry=40.62 cubicCommit=0.03 xyzIndex=0.07 physicsSync=0.01 debrisEmit=1.06 affected=1 brushSourcePoints=31 brushWindowPoints=8 brushLocalColumns=3 sections=1 sectionNativePoints=2273 cubicChangedColumns=2 cubicIndexedPoints=28 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2659 lastHit=31 hybridUpdate=51.91
+frame=2659 lastHit=31 frameMs=52.24
+frame=2660 lastHit=31 restoreQueue=5.22
+frame=2660 lastHit=31 hybridUpdate=5.78
+frame=2660 lastHit=31 frameMs=96.57
+frame=2666 lastHit=31 restoreQueue=5.02
+frame=2666 lastHit=31 hybridUpdate=5.61
+frame=2673 lastHit=31 restoreQueue=5.59
+frame=2673 lastHit=31 hybridUpdate=6.33
+frame=2679 lastHit=31 restoreQueue=5.09
+frame=2679 lastHit=31 hybridUpdate=5.74
+frame=2686 lastHit=31 restoreQueue=4.85
+frame=2686 lastHit=31 hybridUpdate=5.43
+frame=2689 lastHit=31 hybridUpdate=1.28
+frame=2693 lastHit=31 brushPreview=1.51
+frame=2693 lastHit=31 hybridUpdate=1.59
+frame=2694 lastHit=31 brushPreview=1.04
+frame=2694 lastHit=31 restoreQueue=11.58
+frame=2694 lastHit=31 hybridUpdate=12.71
+frame=2694 lastHit=31 frameMs=132.86
+frame=2695 lastHit=31 caveDirtyModules=0
+frame=2695 lastHit=31 caveDirtyPorts=12
+frame=2695 lastHit=31 cavePortBuilds=0
+frame=2695 lastHit=31 cavePortCacheHits=0
+frame=2700 lastHit=31 restoreQueue=5.05
+frame=2700 lastHit=31 hybridUpdate=5.66
+frame=2708 lastHit=31 restoreQueue=5.04
+frame=2708 lastHit=31 hybridUpdate=5.61
+frame=2714 lastHit=31 caveDirtyModules=0
+frame=2714 lastHit=31 caveDirtyPorts=62
+frame=2714 lastHit=31 cavePortBuilds=0
+frame=2714 lastHit=31 cavePortCacheHits=0
+frame=2715 lastHit=31 restoreQueue=4.99
+frame=2715 lastHit=31 hybridUpdate=5.55
+frame=2721 lastHit=31 restoreQueue=4.93
+frame=2721 lastHit=31 hybridUpdate=5.49
+frame=2721 lastHit=31 caveDirtyModules=0
+frame=2721 lastHit=31 caveDirtyPorts=6
+frame=2721 lastHit=31 cavePortBuilds=0
+frame=2721 lastHit=31 cavePortCacheHits=0
+frame=2727 lastHit=31 restoreQueue=5.01
+frame=2727 lastHit=31 hybridUpdate=5.58
+frame=2733 lastHit=31 restoreQueue=5.16
+frame=2733 lastHit=31 hybridUpdate=5.75
+frame=2737 lastHit=31 restoreQueue=4.92
+frame=2737 lastHit=31 hybridUpdate=5.49
+frame=2737 lastHit=31 frameMs=113.95
+frame=2743 lastHit=31 restoreQueue=5.09
+frame=2743 lastHit=31 hybridUpdate=5.72
+frame=2748 lastHit=31 restoreQueue=4.70
+frame=2748 lastHit=31 hybridUpdate=5.20
+frame=2750 lastHit=31 brushPreview=1.15
+frame=2750 lastHit=31 hybridUpdate=1.22
+frame=2750 lastHit=31 frameMs=50.65
+frame=2752 lastHit=31 restoreQueue=7.88
+frame=2752 lastHit=31 hybridUpdate=8.50
+frame=2755 lastHit=31 restoreQueue=4.92
+frame=2755 lastHit=31 hybridUpdate=5.52
+frame=2755 lastHit=31 frameMs=95.88
+frame=2756 lastHit=31 frameMs=68.79
+frame=2758 lastHit=31 restoreQueue=5.51
+frame=2758 lastHit=31 hybridUpdate=6.14
+frame=2764 lastHit=31 restoreQueue=5.95
+frame=2764 lastHit=31 hybridUpdate=6.51
+frame=2768 lastHit=31 restoreQueue=5.64
+frame=2768 lastHit=31 hybridUpdate=6.20
+frame=2769 lastHit=31 hybridUpdate=1.44
+frame=2769 lastHit=31 frameMs=96.10
+frame=2771 lastHit=31 restoreQueue=4.84
+frame=2771 lastHit=31 hybridUpdate=5.40
+frame=2774 lastHit=31 frameMs=76.35
+frame=2775 lastHit=31 restoreQueue=4.88
+frame=2775 lastHit=31 hybridUpdate=5.43
+frame=2775 lastHit=31 frameMs=80.47
+frame=2779 lastHit=31 restoreQueue=5.96
+frame=2779 lastHit=31 hybridUpdate=6.51
+frame=2779 lastHit=31 frameMs=75.35
+frame=2780 lastHit=31 saveMain=4.49
+frame=2780 lastHit=31 hybridUpdate=5.25
+frame=2783 lastHit=31 restoreQueue=28.60
+frame=2783 lastHit=31 hybridUpdate=29.28
+frame=2783 lastHit=31 frameMs=82.78
+frame=2789 lastHit=31 restoreQueue=23.09
+frame=2789 lastHit=31 hybridUpdate=23.75
+frame=2794 lastHit=31 brushPreview=5.18
+frame=2794 lastHit=31 restoreQueue=5.39
+frame=2794 lastHit=31 hybridUpdate=10.63
+frame=2798 lastHit=31 restoreQueue=4.88
+frame=2798 lastHit=31 hybridUpdate=5.45
+frame=2800 lastHit=31 frameMs=74.77
+frame=2801 lastHit=31 restoreQueue=4.99
+frame=2801 lastHit=31 hybridUpdate=5.57
+frame=2801 lastHit=31 frameMs=70.00
+frame=2802 lastHit=31 hybridUpdate=1.03
+frame=2806 lastHit=31 restoreQueue=4.90
+frame=2806 lastHit=31 hybridUpdate=5.53
+frame=2807 lastHit=31 frameMs=52.22
+frame=2812 lastHit=31 restoreQueue=4.95
+frame=2812 lastHit=31 hybridUpdate=5.54
+frame=2820 lastHit=31 restoreQueue=6.30
+frame=2820 lastHit=31 hybridUpdate=6.89
+frame=2827 lastHit=31 restoreQueue=4.84
+frame=2827 lastHit=31 hybridUpdate=5.42
+frame=2831 lastHit=31 hybridUpdate=1.15
+frame=2834 lastHit=31 restoreQueue=4.96
+frame=2834 lastHit=31 hybridUpdate=5.58
+frame=2839 lastHit=31 restoreQueue=4.99
+frame=2839 lastHit=31 hybridUpdate=5.59
+frame=2846 lastHit=31 restoreQueue=4.99
+frame=2846 lastHit=31 hybridUpdate=5.58
+frame=2853 lastHit=31 restoreQueue=5.02
+frame=2853 lastHit=31 hybridUpdate=5.62
+frame=2858 lastHit=31 hybridUpdate=1.41
+frame=2860 lastHit=31 restoreQueue=5.67
+frame=2860 lastHit=31 hybridUpdate=6.34
+frame=2867 lastHit=31 restoreQueue=6.34
+frame=2867 lastHit=31 hybridUpdate=7.00
+frame=2872 lastHit=31 restoreQueue=8.54
+frame=2872 lastHit=31 hybridUpdate=9.41
+frame=2873 lastHit=31 frameMs=53.71
+frame=2876 lastHit=31 restoreQueue=5.18
+frame=2876 lastHit=31 hybridUpdate=5.80
+frame=2879 lastHit=31 brushPreview=1.20
+frame=2879 lastHit=31 caveEntranceStream=1.10
+frame=2879 lastHit=31 hybridUpdate=2.39
+begin hit=32 frame=2880 pos=-1625.9,38.6,4890.5 build=False patches=18 history=3022
+hit=32 frame=2880 total=20.06 cubicOpen=0.01 backup=0.03 brush=0.04 debrisCollect=0.06 sectionNative=0.15 normals=0.04 mesh=3.90 rockMesh=0.00 stitch=7.21 colliderAssign=0.02 geometry=11.84 cubicCommit=2.18 xyzIndex=0.04 physicsSync=0.04 debrisEmit=1.21 affected=1 brushSourcePoints=32 brushWindowPoints=2 brushLocalColumns=3 sections=1 sectionNativePoints=1954 uniformSectionsSkipped=1 cubicChangedColumns=576 cubicIndexedPoints=2192 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2880 lastHit=32 hybridUpdate=20.72
+frame=2880 lastHit=32 frameMs=51.31
+frame=2881 lastHit=32 restoreQueue=4.97
+frame=2881 lastHit=32 hybridUpdate=5.58
+frame=2881 lastHit=32 frameMs=52.76
+frame=2882 lastHit=32 frameMs=53.16
+frame=2886 lastHit=32 restoreQueue=36.83
+frame=2886 lastHit=32 hybridUpdate=37.43
+frame=2887 lastHit=32 frameMs=71.86
+frame=2887 lastHit=32 caveDirtyModules=0
+frame=2887 lastHit=32 caveDirtyPorts=12
+frame=2887 lastHit=32 cavePortBuilds=0
+frame=2887 lastHit=32 cavePortCacheHits=0
+begin hit=33 frame=2888 pos=-1627.7,39.0,4887.9 build=False patches=18 history=3023
+hit=33 frame=2888 total=64.35 cubicOpen=0.19 backup=0.35 brush=0.04 debrisCollect=0.06 sectionNative=0.95 normals=0.07 mesh=16.38 rockMesh=0.00 stitch=34.85 colliderAssign=0.03 geometry=52.82 cubicCommit=5.13 xyzIndex=0.06 physicsSync=0.04 debrisEmit=0.87 affected=2 brushSourcePoints=36 brushWindowPoints=4 brushLocalColumns=3 sections=2 sectionNativePoints=3262 uniformSectionsSkipped=1 cubicChangedColumns=578 cubicIndexedPoints=1390 cubicBlocks=58 retainedSections=5 xyzSections=7
+frame=2888 lastHit=33 hybridUpdate=64.99
+frame=2888 lastHit=33 frameMs=81.75
+frame=2889 lastHit=33 restoreQueue=5.67
+frame=2889 lastHit=33 hybridUpdate=6.28
+frame=2889 lastHit=33 frameMs=103.68
+begin hit=34 frame=2890 pos=-1624.5,35.6,4890.4 build=False patches=18 history=3024
+hit=34 frame=2890 total=62.13 cubicOpen=0.04 backup=0.07 brush=0.05 debrisCollect=0.07 sectionNative=0.47 normals=0.06 mesh=19.45 rockMesh=0.07 stitch=36.16 colliderAssign=0.03 geometry=56.78 cubicCommit=0.04 xyzIndex=0.04 physicsSync=0.05 debrisEmit=1.10 affected=1 brushSourcePoints=39 brushWindowPoints=4 brushLocalColumns=4 sections=2 sectionNativePoints=3955 cubicChangedColumns=2 cubicIndexedPoints=36 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2890 lastHit=34 hybridUpdate=62.88
+frame=2890 lastHit=34 caveDirtyModules=0
+frame=2890 lastHit=34 caveDirtyPorts=6
+frame=2890 lastHit=34 cavePortBuilds=0
+frame=2890 lastHit=34 cavePortCacheHits=0
+frame=2891 lastHit=34 restoreQueue=5.02
+frame=2891 lastHit=34 hybridUpdate=6.49
+frame=2891 lastHit=34 frameMs=125.32
+begin hit=35 frame=2892 pos=-1622.2,33.6,4889.9 build=False patches=18 history=3025
+hit=35 frame=2892 total=22.35 cubicOpen=0.01 backup=0.03 brush=0.04 debrisCollect=0.06 sectionNative=0.32 normals=0.05 mesh=6.47 rockMesh=0.06 stitch=10.09 colliderAssign=0.03 geometry=17.38 cubicCommit=0.02 xyzIndex=0.04 physicsSync=0.05 debrisEmit=0.91 affected=1 brushSourcePoints=12 brushWindowPoints=2 brushLocalColumns=3 sections=2 sectionNativePoints=3967 cubicChangedColumns=1 cubicIndexedPoints=8 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2892 lastHit=35 hybridUpdate=22.99
+frame=2893 lastHit=35 frameMs=50.37
+frame=2893 lastHit=35 caveDirtyModules=0
+frame=2893 lastHit=35 caveDirtyPorts=0
+frame=2893 lastHit=35 cavePortBuilds=0
+frame=2893 lastHit=35 cavePortCacheHits=0
+begin hit=36 frame=2895 pos=-1627.1,38.6,4886.9 build=False patches=18 history=3026
+hit=36 frame=2895 total=46.38 cubicOpen=0.01 backup=0.04 brush=0.05 debrisCollect=0.06 sectionNative=0.25 normals=0.08 mesh=8.61 rockMesh=0.00 stitch=14.00 colliderAssign=0.03 geometry=23.77 cubicCommit=0.04 xyzIndex=0.08 physicsSync=0.04 debrisEmit=0.98 affected=2 brushSourcePoints=23 brushWindowPoints=7 brushLocalColumns=3 sections=2 sectionNativePoints=3284 cubicChangedColumns=3 cubicIndexedPoints=27 cubicBlocks=58 retainedSections=5 xyzSections=7
+frame=2895 lastHit=36 hybridUpdate=47.06
+frame=2895 lastHit=36 frameMs=168.08
+frame=2896 lastHit=36 restoreQueue=5.03
+frame=2896 lastHit=36 hybridUpdate=5.64
+frame=2896 lastHit=36 frameMs=117.94
+begin hit=37 frame=2897 pos=-1621.5,33.8,4887.0 build=False patches=18 history=3027
+hit=37 frame=2897 total=28.74 cubicOpen=0.01 backup=0.03 brush=0.05 debrisCollect=0.10 sectionNative=0.49 normals=0.07 mesh=9.32 rockMesh=0.08 stitch=13.12 colliderAssign=0.03 geometry=23.62 cubicCommit=0.02 xyzIndex=0.04 physicsSync=0.05 debrisEmit=0.94 affected=1 brushSourcePoints=8 brushWindowPoints=2 brushLocalColumns=2 sections=2 sectionNativePoints=3999 cubicChangedColumns=1 cubicIndexedPoints=10 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2897 lastHit=37 hybridUpdate=29.83
+frame=2897 lastHit=37 frameMs=123.73
+frame=2898 lastHit=37 restoreQueue=4.95
+frame=2898 lastHit=37 hybridUpdate=5.55
+frame=2898 lastHit=37 frameMs=74.80
+begin hit=38 frame=2900 pos=-1621.1,33.2,4886.9 build=False patches=18 history=3028
+hit=38 frame=2900 total=22.34 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.06 sectionNative=0.30 normals=0.05 mesh=6.38 rockMesh=0.06 stitch=9.89 colliderAssign=0.03 geometry=17.11 cubicCommit=0.04 xyzIndex=0.07 physicsSync=0.04 debrisEmit=0.89 affected=1 brushSourcePoints=18 brushWindowPoints=10 brushLocalColumns=3 sections=2 sectionNativePoints=4011 cubicChangedColumns=2 cubicIndexedPoints=16 cubicBlocks=35 retainedSections=3 xyzSections=5
+frame=2900 lastHit=38 hybridUpdate=22.98
+frame=2902 lastHit=38 restoreQueue=4.86
+frame=2902 lastHit=38 hybridUpdate=5.44
+frame=2909 lastHit=38 restoreQueue=4.89
+frame=2909 lastHit=38 hybridUpdate=5.48
+frame=2916 lastHit=38 restoreQueue=4.91
+frame=2916 lastHit=38 hybridUpdate=5.48
+frame=2922 lastHit=38 restoreQueue=5.08
+frame=2922 lastHit=38 hybridUpdate=5.67
+frame=2923 lastHit=38 hybridUpdate=1.17
+frame=2923 lastHit=38 frameMs=112.02
+frame=2924 lastHit=38 restoreQueue=5.03
+frame=2924 lastHit=38 hybridUpdate=5.67
+begin hit=39 frame=2926 pos=-1626.6,39.4,4884.6 build=False patches=18 history=3029
+hit=39 frame=2926 total=16.47 cubicOpen=0.01 backup=0.03 brush=0.06 debrisCollect=0.05 sectionNative=0.15 normals=0.04 mesh=4.10 rockMesh=0.00 stitch=6.99 colliderAssign=0.01 geometry=11.71 cubicCommit=0.04 xyzIndex=0.04 physicsSync=0.01 debrisEmit=1.03 affected=1 brushSourcePoints=16 brushWindowPoints=8 brushLocalColumns=4 sections=1 sectionNativePoints=2012 cubicChangedColumns=4 cubicIndexedPoints=24 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2926 lastHit=39 hybridUpdate=17.26
+frame=2927 lastHit=39 frameMs=50.77
+frame=2928 lastHit=39 restoreQueue=4.88
+frame=2928 lastHit=39 hybridUpdate=5.47
+begin hit=40 frame=2932 pos=-1625.8,38.9,4883.9 build=False patches=18 history=3030
+hit=40 frame=2932 total=17.00 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.05 sectionNative=0.15 normals=0.04 mesh=4.08 rockMesh=0.00 stitch=7.38 colliderAssign=0.02 geometry=12.17 cubicCommit=0.05 xyzIndex=0.04 physicsSync=0.04 debrisEmit=0.98 affected=1 brushSourcePoints=14 brushWindowPoints=8 brushLocalColumns=3 sections=1 sectionNativePoints=2022 cubicChangedColumns=3 cubicIndexedPoints=20 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2932 lastHit=40 hybridUpdate=17.66
+frame=2933 lastHit=40 restoreQueue=5.17
+frame=2933 lastHit=40 hybridUpdate=5.77
+frame=2933 lastHit=40 frameMs=55.74
+begin hit=41 frame=2937 pos=-1625.6,38.1,4884.2 build=False patches=18 history=3031
+hit=41 frame=2937 total=16.83 cubicOpen=0.01 backup=0.03 brush=0.06 debrisCollect=0.06 sectionNative=0.14 normals=0.04 mesh=4.28 rockMesh=0.00 stitch=7.09 colliderAssign=0.01 geometry=11.98 cubicCommit=0.04 xyzIndex=0.06 physicsSync=0.01 debrisEmit=0.95 affected=1 brushSourcePoints=20 brushWindowPoints=14 brushLocalColumns=3 sections=1 sectionNativePoints=2024 cubicChangedColumns=3 cubicIndexedPoints=22 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2937 lastHit=41 hybridUpdate=17.52
+frame=2938 lastHit=41 restoreQueue=5.02
+frame=2938 lastHit=41 hybridUpdate=5.97
+frame=2938 lastHit=41 frameMs=122.38
+begin hit=42 frame=2939 pos=-1624.3,39.2,4883.9 build=False patches=18 history=3032
+hit=42 frame=2939 total=28.04 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.05 sectionNative=0.16 normals=0.04 mesh=5.48 rockMesh=0.00 stitch=16.10 colliderAssign=0.01 geometry=22.23 cubicCommit=0.07 xyzIndex=0.04 physicsSync=0.81 debrisEmit=1.03 affected=1 brushSourcePoints=16 brushWindowPoints=10 brushLocalColumns=3 sections=1 sectionNativePoints=2033 cubicChangedColumns=2 cubicIndexedPoints=13 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2939 lastHit=42 hybridUpdate=28.68
+frame=2940 lastHit=42 restoreQueue=6.18
+frame=2940 lastHit=42 hybridUpdate=7.49
+frame=2940 lastHit=42 frameMs=141.89
+begin hit=43 frame=2941 pos=-1622.9,39.9,4884.2 build=False patches=18 history=3033
+hit=43 frame=2941 total=38.60 cubicOpen=0.13 backup=0.24 brush=0.04 debrisCollect=0.05 sectionNative=19.32 normals=0.04 mesh=23.61 rockMesh=0.00 stitch=7.17 colliderAssign=0.01 geometry=33.47 cubicCommit=0.03 xyzIndex=0.04 physicsSync=0.04 debrisEmit=0.89 affected=1 brushSourcePoints=12 brushWindowPoints=6 brushLocalColumns=3 sections=1 sectionNativePoints=2042 cubicChangedColumns=2 cubicIndexedPoints=13 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2941 lastHit=43 hybridUpdate=39.25
+frame=2942 lastHit=43 frameMs=76.60
+frame=2943 lastHit=43 restoreQueue=5.09
+frame=2943 lastHit=43 hybridUpdate=5.70
+begin hit=44 frame=2944 pos=-1621.6,40.1,4883.9 build=False patches=18 history=3034
+hit=44 frame=2944 total=18.12 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.05 sectionNative=0.15 normals=0.04 mesh=5.43 rockMesh=0.00 stitch=7.25 colliderAssign=0.01 geometry=13.34 cubicCommit=0.04 xyzIndex=0.04 physicsSync=0.04 debrisEmit=0.96 affected=1 brushSourcePoints=14 brushWindowPoints=8 brushLocalColumns=3 sections=1 sectionNativePoints=2046 cubicChangedColumns=3 cubicIndexedPoints=16 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2944 lastHit=44 hybridUpdate=18.77
+frame=2945 lastHit=44 frameMs=51.30
+frame=2947 lastHit=44 restoreQueue=4.98
+frame=2947 lastHit=44 hybridUpdate=5.58
+begin hit=45 frame=2948 pos=-1620.5,40.3,4884.7 build=False patches=18 history=3035
+hit=45 frame=2948 total=16.93 cubicOpen=0.01 backup=0.02 brush=0.05 debrisCollect=0.05 sectionNative=0.14 normals=0.04 mesh=4.21 rockMesh=0.00 stitch=7.30 colliderAssign=0.02 geometry=12.17 cubicCommit=0.05 xyzIndex=0.04 physicsSync=0.01 debrisEmit=0.98 affected=1 brushSourcePoints=18 brushWindowPoints=10 brushLocalColumns=4 sections=1 sectionNativePoints=2058 cubicChangedColumns=3 cubicIndexedPoints=18 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2948 lastHit=45 hybridUpdate=17.57
+frame=2949 lastHit=45 frameMs=57.23
+frame=2951 lastHit=45 restoreQueue=5.09
+frame=2951 lastHit=45 hybridUpdate=5.68
+begin hit=46 frame=2953 pos=-1621.0,39.6,4886.7 build=False patches=18 history=3036
+hit=46 frame=2953 total=16.76 cubicOpen=0.01 backup=0.03 brush=0.04 debrisCollect=0.05 sectionNative=0.15 normals=0.04 mesh=4.31 rockMesh=0.00 stitch=7.12 colliderAssign=0.01 geometry=12.06 cubicCommit=0.03 xyzIndex=0.04 physicsSync=0.04 debrisEmit=0.91 affected=1 brushSourcePoints=16 brushWindowPoints=4 brushLocalColumns=2 sections=1 sectionNativePoints=2063 cubicChangedColumns=2 cubicIndexedPoints=21 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2953 lastHit=46 hybridUpdate=17.41
+frame=2954 lastHit=46 frameMs=52.72
+frame=2955 lastHit=46 restoreQueue=6.02
+frame=2955 lastHit=46 hybridUpdate=6.61
+begin hit=47 frame=2958 pos=-1620.5,39.4,4886.9 build=False patches=18 history=3037
+hit=47 frame=2958 total=19.05 cubicOpen=0.01 backup=0.03 brush=0.04 debrisCollect=0.05 sectionNative=0.15 normals=0.04 mesh=5.70 rockMesh=0.00 stitch=7.58 colliderAssign=0.02 geometry=13.92 cubicCommit=0.03 xyzIndex=0.05 physicsSync=0.05 debrisEmit=1.00 affected=1 brushSourcePoints=14 brushWindowPoints=6 brushLocalColumns=2 sections=1 sectionNativePoints=2066 cubicChangedColumns=2 cubicIndexedPoints=15 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2958 lastHit=47 hybridUpdate=19.71
+frame=2959 lastHit=47 frameMs=53.22
+frame=2960 lastHit=47 restoreQueue=5.04
+frame=2960 lastHit=47 hybridUpdate=5.62
+begin hit=48 frame=2962 pos=-1621.1,38.7,4888.7 build=False patches=18 history=3038
+hit=48 frame=2962 total=16.98 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.05 sectionNative=0.15 normals=0.04 mesh=4.25 rockMesh=0.00 stitch=7.36 colliderAssign=0.02 geometry=12.25 cubicCommit=0.02 xyzIndex=0.04 physicsSync=0.04 debrisEmit=0.96 affected=1 brushSourcePoints=12 brushWindowPoints=4 brushLocalColumns=3 sections=1 sectionNativePoints=2072 cubicChangedColumns=1 cubicIndexedPoints=8 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2962 lastHit=48 hybridUpdate=17.62
+frame=2964 lastHit=48 restoreQueue=5.18
+frame=2964 lastHit=48 hybridUpdate=5.84
+begin hit=49 frame=2966 pos=-1621.8,38.2,4890.2 build=False patches=18 history=3039
+hit=49 frame=2966 total=19.31 cubicOpen=0.01 backup=0.02 brush=0.04 debrisCollect=0.06 sectionNative=0.15 normals=0.04 mesh=4.36 rockMesh=0.00 stitch=9.02 colliderAssign=0.02 geometry=14.01 cubicCommit=0.03 xyzIndex=0.06 physicsSync=0.04 debrisEmit=1.38 affected=1 brushSourcePoints=16 brushWindowPoints=4 brushLocalColumns=3 sections=1 sectionNativePoints=2081 cubicChangedColumns=2 cubicIndexedPoints=13 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2966 lastHit=49 hybridUpdate=19.96
+frame=2967 lastHit=49 frameMs=57.50
+frame=2968 lastHit=49 restoreQueue=4.96
+frame=2968 lastHit=49 hybridUpdate=5.55
+begin hit=50 frame=2971 pos=-1625.3,38.9,4891.1 build=False patches=18 history=3040
+hit=50 frame=2971 total=21.83 cubicOpen=0.01 backup=0.04 brush=0.06 debrisCollect=0.07 sectionNative=0.23 normals=0.04 mesh=5.23 rockMesh=0.00 stitch=7.90 colliderAssign=0.02 geometry=13.91 cubicCommit=0.03 xyzIndex=0.08 physicsSync=0.04 debrisEmit=2.50 affected=1 brushSourcePoints=44 brushWindowPoints=13 brushLocalColumns=3 sections=1 sectionNativePoints=2083 cubicChangedColumns=2 cubicIndexedPoints=32 cubicBlocks=35 retainedSections=4 xyzSections=5
+frame=2971 lastHit=50 hybridUpdate=22.84
+frame=2971 lastHit=50 caveOwnershipCollect=1.07
+frame=2971 lastHit=50 caveLate=1.11
+frame=2972 lastHit=50 restoreQueue=5.25
+frame=2972 lastHit=50 hybridUpdate=5.91
+frame=2972 lastHit=50 frameMs=68.60
+begin hit=51 frame=2975 pos=-1627.1,39.1,4889.3 build=False patches=18 history=3041
+hit=51 frame=2975 total=36.98 cubicOpen=0.02 backup=0.06 brush=0.07 debrisCollect=0.07 sectionNative=0.26 normals=0.08 mesh=8.82 rockMesh=0.00 stitch=18.29 colliderAssign=0.04 geometry=28.43 cubicCommit=0.06 xyzIndex=0.09 physicsSync=0.04 debrisEmit=1.81 affected=2 brushSourcePoints=34 brushWindowPoints=6 brushLocalColumns=3 sections=2 sectionNativePoints=3395 cubicChangedColumns=3 cubicIndexedPoints=40 cubicBlocks=58 retainedSections=5 xyzSections=7
+frame=2975 lastHit=51 hybridUpdate=37.80
+frame=2976 lastHit=51 restoreQueue=5.40
+frame=2976 lastHit=51 hybridUpdate=6.03
+frame=2976 lastHit=51 frameMs=81.39
+frame=2977 lastHit=51 frameMs=52.01
+begin hit=52 frame=2978 pos=-1627.3,38.2,4889.5 build=False patches=18 history=3042
+hit=52 frame=2978 total=55.49 cubicOpen=0.02 backup=0.04 brush=0.06 debrisCollect=0.07 sectionNative=0.26 normals=0.07 mesh=11.62 rockMesh=0.00 stitch=22.71 colliderAssign=0.03 geometry=35.77 cubicCommit=0.14 xyzIndex=0.29 physicsSync=0.05 debrisEmit=1.07 affected=2 brushSourcePoints=44 brushWindowPoints=14 brushLocalColumns=4 sections=2 sectionNativePoints=3399 cubicChangedColumns=4 cubicIndexedPoints=46 cubicBlocks=58 retainedSections=5 xyzSections=7
+frame=2978 lastHit=52 hybridUpdate=56.27
+frame=2979 lastHit=52 restoreQueue=4.75
+frame=2979 lastHit=52 hybridUpdate=5.35
+frame=2979 lastHit=52 frameMs=109.02
+frame=2980 lastHit=52 frameMs=65.65
+frame=2981 lastHit=52 restoreQueue=4.97
+frame=2981 lastHit=52 hybridUpdate=5.55
+frame=2981 lastHit=52 frameMs=94.04
+frame=2982 lastHit=52 frameMs=54.04
+frame=2986 lastHit=52 restoreQueue=5.15
+frame=2986 lastHit=52 hybridUpdate=6.56
+frame=2993 lastHit=52 restoreQueue=4.99
+frame=2993 lastHit=52 hybridUpdate=5.58
+frame=2994 lastHit=52 frameMs=56.00
+frame=2998 lastHit=52 restoreQueue=5.09
+frame=2998 lastHit=52 hybridUpdate=5.68
+frame=3000 lastHit=52 frameMs=76.40
+frame=3002 lastHit=52 restoreQueue=5.29
+frame=3002 lastHit=52 hybridUpdate=5.90
+frame=3008 lastHit=52 restoreQueue=5.02
+frame=3008 lastHit=52 hybridUpdate=5.61
+frame=3015 lastHit=52 restoreQueue=5.12
+frame=3015 lastHit=52 hybridUpdate=5.79
+frame=3017 lastHit=52 brushPreview=1.05
+frame=3017 lastHit=52 hybridUpdate=1.09
+frame=3020 lastHit=52 restoreQueue=5.21
+frame=3020 lastHit=52 hybridUpdate=5.80
+frame=3026 lastHit=52 restoreQueue=5.06
+frame=3026 lastHit=52 hybridUpdate=5.75
+frame=3032 lastHit=52 restoreQueue=4.95
+frame=3032 lastHit=52 hybridUpdate=5.55
+frame=3038 lastHit=52 restoreQueue=5.03
+frame=3038 lastHit=52 hybridUpdate=5.62
+frame=3042 lastHit=52 brushPreview=1.01
+frame=3042 lastHit=52 hybridUpdate=1.06
+frame=3043 lastHit=52 restoreQueue=17.98
+frame=3043 lastHit=52 hybridUpdate=18.83
+frame=3044 lastHit=52 frameMs=64.93
+frame=3047 lastHit=52 restoreQueue=5.90
+frame=3047 lastHit=52 hybridUpdate=6.52
+frame=3054 lastHit=52 restoreQueue=5.02
+frame=3054 lastHit=52 hybridUpdate=5.78
+frame=3062 lastHit=52 restoreQueue=5.19
+frame=3062 lastHit=52 hybridUpdate=5.77
+frame=3066 lastHit=52 frameMs=52.37
+frame=3067 lastHit=52 restoreQueue=4.77
+frame=3067 lastHit=52 hybridUpdate=5.36
+frame=3069 lastHit=52 brushPreview=1.16
+frame=3069 lastHit=52 hybridUpdate=1.22
+frame=3070 lastHit=52 frameMs=66.46
+frame=3072 lastHit=52 restoreQueue=8.20
+frame=3072 lastHit=52 hybridUpdate=8.86
+frame=3074 lastHit=52 saveMain=8882.58
+frame=3075 lastHit=52 restoreQueue=7.32
+frame=3075 lastHit=52 hybridUpdate=9.01
+frame=3075 lastHit=52 frameMs=8926.11
+frame=3076 lastHit=52 restoreQueue=7.63
+frame=3076 lastHit=52 hybridUpdate=9.37
+frame=3076 lastHit=52 frameMs=55488.06
+frame=3077 lastHit=52 frameMs=129.12
+frame=3078 lastHit=52 restoreQueue=7.25
+frame=3078 lastHit=52 hybridUpdate=8.00
+frame=3082 lastHit=52 brushPreview=1.18
+frame=3082 lastHit=52 hybridUpdate=1.23
+frame=3082 lastHit=52 frameMs=51.32
+frame=3083 lastHit=52 restoreQueue=10.83
+frame=3083 lastHit=52 hybridUpdate=11.62
+frame=3085 lastHit=52 restoreQueue=8.41
+frame=3085 lastHit=52 hybridUpdate=9.81
+frame=3085 lastHit=52 frameMs=312.47
+frame=3086 lastHit=52 brushPreview=1.13
+frame=3086 lastHit=52 restoreQueue=7.08
+frame=3086 lastHit=52 hybridUpdate=9.12
+frame=3086 lastHit=52 frameMs=742895.30
+frame=3086 lastHit=52 caveOwnershipCollect=1.08
+frame=3086 lastHit=52 caveLate=1.14
+frame=3087 lastHit=52 restoreQueue=4.89
+frame=3087 lastHit=52 hybridUpdate=5.77
+frame=3087 lastHit=52 frameMs=3813.62
+frame=3088 lastHit=52 restoreQueue=7.55
+frame=3088 lastHit=52 hybridUpdate=8.34
+frame=3088 lastHit=52 frameMs=307.75
+frame=3089 lastHit=52 frameMs=86.97
+frame=3091 lastHit=52 restoreQueue=4.98
+frame=3091 lastHit=52 hybridUpdate=5.58
+frame=3091 lastHit=52 frameMs=52.82
+frame=3096 lastHit=52 restoreQueue=5.02
+frame=3096 lastHit=52 hybridUpdate=5.61
+frame=3101 lastHit=52 restoreQueue=4.87
+frame=3101 lastHit=52 hybridUpdate=5.43
+frame=3107 lastHit=52 restoreQueue=5.15
+frame=3107 lastHit=52 hybridUpdate=5.72
+frame=3113 lastHit=52 restoreQueue=5.06
+frame=3113 lastHit=52 hybridUpdate=5.62
+frame=3115 lastHit=52 frameMs=68.30
+frame=3116 lastHit=52 restoreQueue=5.05
+frame=3116 lastHit=52 hybridUpdate=5.80
+frame=3120 lastHit=52 restoreQueue=5.16
+frame=3120 lastHit=52 hybridUpdate=5.74
+frame=3120 lastHit=52 frameMs=54.71
+frame=3125 lastHit=52 restoreQueue=5.16
+frame=3125 lastHit=52 hybridUpdate=5.85
+frame=3131 lastHit=52 brushPreview=1.03
+frame=3131 lastHit=52 restoreQueue=10.78
+frame=3131 lastHit=52 hybridUpdate=11.88
+frame=3132 lastHit=52 frameMs=121.64
+frame=3133 lastHit=52 brushPreview=1.58
+frame=3133 lastHit=52 hybridUpdate=1.66
+frame=3134 lastHit=52 restoreQueue=7.04
+frame=3134 lastHit=52 hybridUpdate=8.70
+frame=3134 lastHit=52 frameMs=151.11
