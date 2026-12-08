@@ -1,0 +1,13 @@
+G4G Assets — Game Asset License, version 1.0
+
+Approved by G4G Assets on 2026-09-21. Applies to assets distributed by G4G Assets under this license, whether downloaded free or purchased.
+
+G4G Assets grants the recipient a non-exclusive, worldwide right to use and modify the included assets in personal and commercial games, interactive applications, rendered images and videos, and to distribute the assets as incorporated into those products. No per-product royalty is owed to G4G Assets.
+
+You may share working files with employees and contractors working on your projects, provided they protect the files and do not reuse them independently without their own license. You may retain backup copies.
+
+You may not resell, redistribute, sublicense or give away the assets or modified versions as standalone assets, asset packs, templates whose primary value is these assets, or a competing asset library. You may not claim exclusive authorship of the unmodified supplied content. Third-party components remain subject to their applicable terms; this license does not expand the seller's rights to them.
+
+The assets are provided as-is. To the extent permitted by law, the seller makes no warranty of fitness for a particular purpose. This does not restrict non-waivable consumer rights.
+
+No attribution to the seller is required in finished games. Preserve included third-party notices where their terms require it. See THIRD_PARTY.md for Meshy stock animation and rig provenance.

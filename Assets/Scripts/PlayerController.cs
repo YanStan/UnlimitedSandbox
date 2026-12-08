@@ -151,6 +151,7 @@ public class PlayerController : MonoBehaviour
             Cursor.visible = false;
         }
         RestorePosition();
+        if (!GetComponent<Unlimited.Mobs.TestMonsterSpawner>()) gameObject.AddComponent<Unlimited.Mobs.TestMonsterSpawner>();
         Debug.Log("PlayerController initialized. Mobile controls: " + mobile);
     }
 

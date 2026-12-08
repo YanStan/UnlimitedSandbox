@@ -23,17 +23,27 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _GrassTex:
-        m_Texture: {fileID: 2800000, guid: a5f0916c84bc4f41a8eaa23f7e06d9b2, type: 3}
+    - _HybridHoleTexture:
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _WorldScale: 1
+    - _DensityRockBrightness: 1
+    - _DensityRockDepth: 10
+    - _DensityRockEnabled: 0
+    - _DensityRockScale: 1
+    - _FarEnd: 180
+    - _FarStart: 120
+    - _HybridHoleEnabled: 0
+    - _HybridHoleResolution: 1
     - _RockBrightness: 1
-    - _RockStart: 30
     - _RockEnd: 55
+    - _RockStart: 30
     - _TransitionNoise: 4
     - _TransitionScale: 0.035
-    m_Colors: []
+    - _WorldScale: 1
+    m_Colors:
+    - _HybridHoleRect: {r: 0, g: 0, b: 1, a: 1}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1

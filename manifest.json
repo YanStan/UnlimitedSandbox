@@ -1,0 +1,109 @@
+{
+  "version": "Troglodyte V4",
+  "files": [
+    {
+      "path": "Assets/Resources/Unlimited/TroglodyteNative.glb",
+      "sha256": "a71e02033ed78ea131aa7e0728e39235bc5b201aa8eb065c557b8d475a586193"
+    },
+    {
+      "path": "Assets/Resources/Unlimited/TroglodyteNative.glb.meta",
+      "sha256": "63dd1701cfa5adde60cba3d71082832fbbaa744b681711936194715309b43439"
+    },
+    {
+      "path": "Assets/Resources/Unlimited/TroglodyteNativeMotion.bytes",
+      "sha256": "42946f25e424786b01b652a1897ec0871be4cf2927ffe28d30bc8c4c36d89066"
+    },
+    {
+      "path": "Assets/Resources/Unlimited/TroglodyteNativeMotion.bytes.meta",
+      "sha256": "1761bce835879947f98d99a8ecc6c030b43a077cfd4f9d8ae604d370265df5f7"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/TroglodyteResource.cs",
+      "sha256": "06753fe071e9c96bb7c49280858026345dd9b1ecca22334c3167f00030f91cef"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/TroglodyteResource.cs.meta",
+      "sha256": "9f2c832fc215c30effdbc788dee650a25f7f9c2519ff99dff72eba5ec57f2570"
+    },
+    {
+      "path": "Assets/Resources/Unlimited/TroglodyteSurfaceRefs.asset",
+      "sha256": "5428e8022e31b82525ad58de258a40017d0f98b39a525d2a0f261b64a3c39e9a"
+    },
+    {
+      "path": "Assets/Resources/Unlimited/TroglodyteSurfaceRefs.asset.meta",
+      "sha256": "cc086a034777a29d16eb85a82383a000fec6c3fa7cb4760df1d79ced2e0eaf88"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/MobCatalog.cs",
+      "sha256": "e8ff44e51af921c0f786170a12124b216bc31536dab9250d99728df2f1f4ed22"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/Editor/MobCatalogEditor.cs",
+      "sha256": "0812cd50932701717823ce1e6e432d8f59c000ecb51d1e754ccba425d3da0a18"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/TestMonsterSpawner.cs",
+      "sha256": "27488649a15c69fa94525cd5df67a0da860ad04a691f50850fa0bb46c3c3da0d"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/TestMonster.cs",
+      "sha256": "2d9b1b646198455304baabda0672041d9de3d384c52dedcab4a9e6adb3141ad7"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/Editor/UnlimitedAssetLayout.cs",
+      "sha256": "8a980f8464dd334d9d451ef9a22325871d134d832ca0d9c51c29b301427d20cf"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/InspectionGroundAnchor.cs",
+      "sha256": "f895ed870ca0e176e8619ca43fad2c76cb218abd7a1c71281c07d87c6f34483d"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/Editor/TroglodytePatchCheck.cs",
+      "sha256": "f910d44e57fbbaaf2d23084dae413f27fba8ccae16ce2712ac29c96d12d294ad"
+    },
+    {
+      "path": "Assets/Scripts/Mobs/Editor/TroglodytePatchCheck.cs.meta",
+      "sha256": "bfc866c04a7145519f058b6d7579aed55cd01a7487af361aa4f5a0fdf063318d"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/Body_Albedo64.png",
+      "sha256": "192c956f228c30ce4ecd931d6a74a78f0dc0433adcddddad43f896530f1f54a9"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/Body_Albedo64.png.meta",
+      "sha256": "9338b56d25888e61a910a0bcd535a2868ea5a1244e042410196188e6ac9b8789"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/Eye_Albedo64.png",
+      "sha256": "aef776e15f87b6c4394f4a559de4c28ee813ce4012f1ff96c0b3260a166fe4c7"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/Eye_Albedo64.png.meta",
+      "sha256": "beb345007dd5aff8776dda51046fa9e8d98dbac62bf71e25abdd7b8e06b03615"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/Troglodyte.mat",
+      "sha256": "b1417708e93fd2d88e9ab12a529991e2df34bb16f8a00e754310354d64dcbca5"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/Troglodyte.mat.meta",
+      "sha256": "86e7b956684c55d688a4c488749980acc2ef3f8071d345f0089bbb0f1897db33"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/TroglodyteUpperJaw.mat",
+      "sha256": "b9e70ed2d7e0e8e618d0f4829720b004af7519297c168a354c1407d751dedc1c"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/TroglodyteUpperJaw.mat.meta",
+      "sha256": "d50bbc063f689b39728e218b7c401c9bf1353d88ad7bbd277b993c2829621b43"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/TroglodyteMutantHide.shader",
+      "sha256": "85f3eb7dc68409c14592ca74690f79f9e2205a68bf43cd0d308472736e755d31"
+    },
+    {
+      "path": "Assets/Materials/Monsters/Troglodyte/TroglodyteMutantHide.shader.meta",
+      "sha256": "673df7e77f1c1cdeca82f800ade4f8512eb56d8896f64b6b538f10a54fa5f63a"
+    }
+  ]
+}

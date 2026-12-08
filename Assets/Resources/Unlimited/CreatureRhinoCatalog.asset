@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e1c2c2418734bfa81d64739d3cd3116, type: 3}
+  m_Name: CreatureRhinoCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Unlimited.Mobs.MobCatalog
+  spawnLegacyMobs: 1
+  inspectionLineup: 1
+  spawnSettingsRevision: 0
+  entries:
+  - name: Creature Rhinoceros
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 171952, guid: 0272e85502e74d2685ba93751509c7f9, type: 3}
+    material: {fileID: 2100000, guid: 39011dfa89024a219702932797ad5954, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 9000000, guid: 5a2310a57d1b4412976be0978c9a57f3, type: 3}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 7400000, guid: f11c892dc7cd49619406e3deb468fbff, type: 3}
+    - {fileID: 7400000, guid: 1c07c0dd00fe49afbed5183107c5dfae, type: 3}
+    - {fileID: 7400000, guid: dd02ac2c3f7241519a56086c20f15867, type: 3}
+    - {fileID: 7400000, guid: 5a26af80fe434ee59dd26a6f5b88d3f1, type: 3}
+    - {fileID: 7400000, guid: 3dedeb1d26aa45b3b43ddc7e9665a3a4, type: 3}
+    - {fileID: 7400000, guid: 0d08c4842dec4246b55bde6672c00aae, type: 3}
+    - {fileID: 7400000, guid: c4e39852152e409d984a144f5a3ee86d, type: 3}
+    - {fileID: 7400000, guid: 2107ccb42d184035a271ad783417b255, type: 3}
+    - {fileID: 7400000, guid: 2341431e62dc421e9d8de9fb0c9edc87, type: 3}
+    - {fileID: 7400000, guid: acfc1f5471b6456a8f79f270b04de741, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 3
+    radius: 0.85
+    visualScale: 1
+    attackRange: 3
+    visualOffset: {x: 0, y: 0, z: 0}

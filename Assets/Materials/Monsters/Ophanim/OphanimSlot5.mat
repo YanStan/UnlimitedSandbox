@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: OphanimSlot5
+  m_Shader: {fileID: 4800000, guid: cb4efc188e854cb1a01b82c432c3b722, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 6fb7b876890e46d2b076539eb93182ff, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OriginalNormal:
+        m_Texture: {fileID: 2800000, guid: c3412c7a9cca4cc1a738c070f8a4b9c2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OriginalRoughMetal:
+        m_Texture: {fileID: 2800000, guid: 8f29d66f99ba47d09e8b15f21e4f5425, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BumpDepth: 0.014
+    - _OriginalNormalStrength: 1
+    - _NormalYSign: -1
+    - _LargeCrackWidth: 0.85
+    - _PatternScale: 1
+    - _UseNormalMap: 1
+    - _UseRoughMetalMap: 1
+    - _RoughnessFactor: 0.1788854381999832
+    - _MetallicFactor: 1
+    m_Colors:
+    - _BaseTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

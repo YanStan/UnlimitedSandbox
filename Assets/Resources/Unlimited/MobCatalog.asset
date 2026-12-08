@@ -1,0 +1,1401 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e1c2c2418734bfa81d64739d3cd3116, type: 3}
+  m_Name: MobCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Unlimited.Mobs.MobCatalog
+  spawnLegacyMobs: 1
+  inspectionLineup: 1
+  spawnSettingsRevision: 2
+  entries:
+  - name: Crystal Crab
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: 8771091787928289351, guid: 26b1267343a249389721efc2e0fbdc99, type: 3}
+    material: {fileID: 2100000, guid: d7d0b2cfeefe42e7ad0ae8c22c880a4f, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: 11fcb2dffe1c475ca3bb331a8a57c6d8, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 2.475
+    radius: 0.90000004
+    visualScale: 3
+    attackRange: 1.9
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Shell Beetle
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: 8771091787928289351, guid: ce2c11a51bdf4f88bb96a172ee8ceb22, type: 3}
+    material: {fileID: 2100000, guid: 00b45a8dce2646e8b65abfc8791446b8, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: fa4cde62891a460799fd2e1c51632ddf, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 1.9323
+    radius: 0.8952
+    visualScale: 3
+    attackRange: 1.9
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Blade Mantis
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: 8771091787928289351, guid: 337a7a8947fa46749b90f88830b0dca4, type: 3}
+    material: {fileID: 2100000, guid: 9dd97e94a7004638b0c934e98ff7285f, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: a7a81692e89442f2ad85a17cf22e32ea, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 2.9377
+    radius: 0.6139
+    visualScale: 3
+    attackRange: 1.9
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Armored Rhino
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: 8771091787928289351, guid: 55f0504dfbef4718b32e940463a9b299, type: 3}
+    material: {fileID: 2100000, guid: 6c8854b446914a37811a03bdaad3defd, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: 294842c869e34f2a8b4f10ba36534c70, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 2.0507
+    radius: 0.8977
+    visualScale: 3
+    attackRange: 1.9
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Jellyfish
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: 8521508305639188868, guid: 858cf7408f0640d1aef4e81df80d10ee, type: 3}
+    material: {fileID: 2100000, guid: 0e3af8c2762f40cda652ca5bb7239f77, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: e31d920cf793417e8b8e32d5b7ac7989, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 2.145
+    radius: 0.988
+    visualScale: 7.7999997
+    attackRange: 1.9
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Ophanim
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: -1136003797138896542, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    material: {fileID: 2100000, guid: 05908cac97234a168f78a97b7ee71fd6, type: 2}
+    surfaceMaterials:
+    - {fileID: 2100000, guid: 3fa4c988d1f5468383fa23086d18fba9, type: 2}
+    - {fileID: 2100000, guid: 05908cac97234a168f78a97b7ee71fd6, type: 2}
+    - {fileID: 2100000, guid: 44a885d5f64b493985bd7de4641c5a73, type: 2}
+    - {fileID: 2100000, guid: 7b15bba7f80f43e089ec33a9dbaa64d9, type: 2}
+    - {fileID: 2100000, guid: 77092842c3784964a2084398d745985c, type: 2}
+    - {fileID: 2100000, guid: e572b4fb141c4a0f9881ce1017407fca, type: 2}
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: 796012f613df49dea1e96939076041ea, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 1
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve:
+    - -2.298524
+    - -2.2987754
+    - -2.2990906
+    - -2.2996898
+    - -2.3008187
+    - -2.3027525
+    - -2.305982
+    - -2.309779
+    - -2.3138921
+    - -2.3198845
+    - -2.330155
+    - -2.3409905
+    - -2.3517444
+    - -2.362124
+    - -2.3718095
+    - -2.3804636
+    - -2.3899536
+    - -2.398005
+    - -2.403882
+    - -2.4071288
+    - -2.4078155
+    - -2.417814
+    - -2.4337535
+    - -2.4498014
+    - -2.4615712
+    - -2.4685948
+    - -2.4739146
+    - -2.4824743
+    - -2.4863474
+    - -2.4929886
+    - -2.513475
+    - -2.5318553
+    - -2.5432937
+    - -2.548179
+    - -2.5483365
+    - -2.540509
+    - -2.5249896
+    - -2.501753
+    - -2.4944289
+    - -2.4795022
+    - -2.4558349
+    - -2.4243996
+    - -2.385413
+    - -2.3411489
+    - -2.2907948
+    - -2.2347186
+    - -2.1744535
+    - -2.1795998
+    - -2.1864047
+    - -2.1903498
+    - -2.1913583
+    - -2.1896214
+    - -2.1869223
+    - -2.1813195
+    - -2.17284
+    - -2.1614757
+    - -2.1472082
+    - -2.142179
+    - -2.1402652
+    - -2.1353786
+    - -2.1275036
+    - -2.1166673
+    - -2.1029708
+    - -2.0880234
+    - -2.0706341
+    - -2.05042
+    - -2.0275877
+    - -2.0021212
+    - -1.9740696
+    - -1.9481632
+    - -1.9286112
+    - -1.9062753
+    - -1.8811538
+    - -1.8533132
+    - -1.8228387
+    - -1.7898862
+    - -1.7548289
+    - -1.7185795
+    - -1.6803344
+    - -1.640037
+    - -1.6005068
+    - -1.5926694
+    - -1.5843927
+    - -1.5764613
+    - -1.567577
+    - -1.5577658
+    - -1.547372
+    - -1.5421596
+    - -1.5367424
+    - -1.5346674
+    - -1.5360036
+    - -1.5365635
+    - -1.569573
+    - -1.6168598
+    - -1.6654758
+    - -1.7132391
+    - -1.7603799
+    - -1.8063573
+    - -1.8508297
+    - -1.8936031
+    - -1.9346685
+    - -1.9741058
+    - -2.0112803
+    - -2.0474427
+    - -2.0812716
+    - -2.1126256
+    - -2.1415367
+    - -2.1675494
+    - -2.1905744
+    - -2.2105544
+    - -2.2337801
+    - -2.265029
+    - -2.293604
+    - -2.319448
+    - -2.3425324
+    - -2.3628936
+    - -2.3805501
+    - -2.397425
+    - -2.411808
+    - -2.4233937
+    - -2.4322221
+    - -2.4383152
+    - -2.441666
+    - -2.4595337
+    - -2.4785767
+    - -2.4951046
+    - -2.5091016
+    - -2.5205903
+    - -2.5295951
+    - -2.5386393
+    - -2.5453165
+    - -2.5494833
+    - -2.5512302
+    - -2.551913
+    - -2.5598552
+    - -2.5668118
+    - -2.5775292
+    - -2.5880487
+    - -2.5961232
+    - -2.6017458
+    - -2.6050165
+    - -2.60794
+    - -2.608333
+    - -2.6061752
+    - -2.6014156
+    - -2.603225
+    - -2.602709
+    - -2.6010945
+    - -2.5990632
+    - -2.6016245
+    - -2.6013863
+    - -2.5988522
+    - -2.5943341
+    - -2.5893855
+    - -2.5818667
+    - -2.5716302
+    - -2.5592337
+    - -2.5530827
+    - -2.5453281
+    - -2.5411756
+    - -2.540526
+    - -2.5371158
+    - -2.5309358
+    - -2.5227985
+    - -2.5137877
+    - -2.5017679
+    - -2.4867108
+    - -2.4685876
+    - -2.4492874
+    - -2.448351
+    - -2.4439964
+    - -2.4361665
+    - -2.4247649
+    - -2.409728
+    - -2.3930292
+    - -2.3733704
+    - -2.3501756
+    - -2.3233557
+    - -2.2929318
+    - -2.2589638
+    - -2.2402253
+    - -2.2176733
+    - -2.1911614
+    - -2.1607847
+    - -2.1266856
+    - -2.089373
+    - -2.0496583
+    - -2.0080602
+    - -1.9635711
+    - -1.9295645
+    - -1.925537
+    - -1.9205348
+    - -1.914766
+    - -1.9156845
+    - -1.9160328
+    - -1.9170955
+    - -1.9255084
+    - -1.9325514
+    - -1.938137
+    - -1.9425001
+    - -1.9474258
+    - -1.9506423
+    - -1.9520428
+    - -1.9515533
+    - -1.9491016
+    - -1.9625074
+    - -1.9755028
+    - -1.986138
+    - -1.9943205
+    - -1.9999621
+    - -2.0043316
+    - -2.0070622
+    - -2.007059
+    - -2.0042722
+    - -1.9986702
+    - -1.9903735
+    - -1.9918035
+    - -1.9932878
+    - -1.9913645
+    - -1.986031
+    - -1.9773508
+    - -1.9654421
+    - -1.9503998
+    - -1.936575
+    - -1.9444853
+    - -1.9522437
+    - -1.9578861
+    - -1.961371
+    - -1.9626075
+    - -1.9646887
+    - -1.9691398
+    - -1.9794188
+    - -1.987032
+    - -1.9918385
+    - -1.9936906
+    - -1.9934052
+    - -1.9907042
+    - -2.015175
+    - -2.0825927
+    - -2.1462088
+    - -2.2057621
+    - -2.2603898
+    - -2.3091886
+    - -2.352297
+    - -2.3899226
+    - -2.4204168
+    - -2.4432065
+    - -2.457808
+    - -2.4664023
+    - -2.4897928
+    - -2.5061553
+    - -2.515378
+    - -2.5174444
+    - -2.5149603
+    - -2.5071356
+    - -2.4931078
+    - -2.4733822
+    - -2.463856
+    - -2.464147
+    - -2.4599934
+    - -2.4517517
+    - -2.4429176
+    - -2.4366224
+    - -2.4263816
+    - -2.412729
+    - -2.401316
+    - -2.3932652
+    - -2.3862286
+    - -2.3848267
+    - -2.3812547
+    - -2.3759737
+    - -2.3693593
+    - -2.3617208
+    - -2.354257
+    - -2.3470519
+    - -2.339742
+    - -2.3323991
+    - -2.325292
+    - -2.3185954
+    - -2.3124168
+    - -2.307367
+    - -2.3032877
+    - -2.3001208
+    - -2.2979906
+    - -2.2972088
+    hoverClipLength: 9.458333
+    hoverIdleClip: idle
+    height: 3.02
+    radius: 1.05
+    visualScale: 0.65
+    attackRange: 1.9
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Wyvern
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: -5387896358311421527, guid: c6ff3dd574934499a2e4eaaf795ad99c, type: 3}
+    material: {fileID: 2100000, guid: 33933667a0624c60bfb2c4d95a09cb62, type: 2}
+    surfaceMaterials:
+    - {fileID: 2100000, guid: 33933667a0624c60bfb2c4d95a09cb62, type: 2}
+    - {fileID: 2100000, guid: 621c9986b0a547edb868dfa4f7c588f7, type: 2}
+    - {fileID: 2100000, guid: f5d488ddff7e4fc3a1f6dc5f7d696db9, type: 2}
+    - {fileID: 2100000, guid: 5ade6b245cd8434eb075ebe07510979a, type: 2}
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: 3f8a67aef2bd4b64bd04bebc3fa5a5c6, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 1
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve:
+    - -3.8637269
+    - -3.882727
+    - -3.9267616
+    - -3.9926515
+    - -4.077165
+    - -4.1779447
+    - -4.2928596
+    - -4.4137187
+    - -4.5375133
+    - -4.6613307
+    - -4.88568
+    - -6.7020855
+    - -8.281954
+    - -9.469375
+    - -10.832182
+    - -12.545804
+    - -14.496078
+    - -16.005844
+    - -16.627031
+    - -16.7475
+    - -16.970156
+    - -15.775788
+    - -13.877546
+    - -12.114024
+    - -11.100464
+    - -10.456578
+    - -10.037064
+    - -9.266419
+    - -7.885522
+    - -5.9756317
+    - -4.130142
+    - -4.047852
+    - -3.9776037
+    - -3.9214609
+    - -3.8815265
+    - -3.8672001
+    - -3.878118
+    - -3.9139876
+    - -3.973297
+    - -4.0531607
+    - -4.153577
+    - -4.2650537
+    - -4.383986
+    - -4.5073247
+    - -4.631958
+    - -4.752767
+    - -5.2923856
+    - -6.9871764
+    - -8.440433
+    - -9.671987
+    - -11.306625
+    - -13.137948
+    - -14.749072
+    - -15.778915
+    - -15.8636265
+    - -16.823399
+    - -17.133123
+    - -16.247313
+    - -14.637127
+    - -13.159378
+    - -12.428677
+    - -12.062551
+    - -11.508241
+    - -10.353663
+    - -8.589483
+    - -6.449968
+    - -4.860792
+    - -4.2173476
+    - -4.05918
+    - -3.9948697
+    - -3.9419796
+    - -3.9015553
+    - -3.8750162
+    - -3.8637269
+    hoverClipLength: 2.4166667
+    hoverIdleClip: metarigflaping
+    height: 8.2
+    radius: 3.52
+    visualScale: 0.4
+    attackRange: 1.9
+    visualOffset: {x: 0, y: 0, z: 1.6}
+  - name: Treant
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: 2461297176780391909, guid: 2eb79951234c4a028c87f9c41efb855f, type: 3}
+    material: {fileID: 2100000, guid: 6d98490ea5284020bb2b854027105893, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: 97721c6ce31d407c9744f96bdb3741b2, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 1
+    sourceGroundSole: -0.06975
+    sourceSoleProbe: {fileID: 4900000, guid: ca27abf2a78b4252b52a07ea7db188fe, type: 3}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 8.7
+    radius: 2.25
+    visualScale: 2.1
+    attackRange: 6.9
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Velociraptor
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: -6689036041284674117, guid: 95c4cbfe26be448e8bad9c86eb68140b, type: 3}
+    material: {fileID: 2100000, guid: e54ebd115e2a43fd9131e97d324beb68, type: 2}
+    surfaceMaterials:
+    - {fileID: 2100000, guid: e54ebd115e2a43fd9131e97d324beb68, type: 2}
+    - {fileID: 2100000, guid: 52cb1dd6c5b04b9f947d6c083074302c, type: 2}
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: fa35154558754c989a1f6761b21c6396, type: 3}
+    morphMotion: {fileID: 4900000, guid: 2d23029b2f474ed1801d7402c63eb69e, type: 3}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 4.1
+    radius: 1.1
+    visualScale: 2
+    attackRange: 4.6
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Sandworm
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: -6689036041284674117, guid: 9bd6d5c0a5a54c408294aaf167fe5c94, type: 3}
+    material: {fileID: 2100000, guid: 84faeb6441b84ce6a9a4996941cb5672, type: 2}
+    surfaceMaterials:
+    - {fileID: 2100000, guid: 84faeb6441b84ce6a9a4996941cb5672, type: 2}
+    - {fileID: 2100000, guid: 45a9d086e5244b919462e2f8b71f2221, type: 2}
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: 89549c84765348bcad30438a5e2dddba, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 2.7
+    radius: 1.1
+    visualScale: 1
+    attackRange: 1.9
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: FoxFurZombie
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 8128668236925612103, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    material: {fileID: 2100000, guid: 8281f2739a454d87b005856a54744292, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: -5796495509902266002, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: -4832708865683171987, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: -6005717269807930165, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: -8177521131835617561, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 3782744212979263647, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 8291298685565124274, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 7573349158433690540, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 3891649651877681259, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 7083430460292613019, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 9028810485768623784, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: -2176002255516922402, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 3374829418033279448, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 3623634253518449719, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: -2117104612971391772, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    - {fileID: 1011929351537046767, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 2.88
+    radius: 0.56
+    visualScale: 0.416
+    attackRange: 3.8
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Troglodyte
+    humanoid: 0
+    simpleAnimations: 1
+    staticPreview: 0
+    model: {fileID: 1380276062983749681, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    material: {fileID: 2100000, guid: 7f3be4c6f12b4fb78076c05451b2659f, type: 2}
+    surfaceMaterials:
+    - {fileID: 2100000, guid: 7f3be4c6f12b4fb78076c05451b2659f, type: 2}
+    - {fileID: 2100000, guid: 225f958fe71a45e18f176e4a2a828e59, type: 2}
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips: []
+    crabMotion: {fileID: 4900000, guid: ca01ef09f6a24a5286f4089421422309, type: 3}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 3.25
+    radius: 1.25
+    visualScale: 1.69236
+    attackRange: 3
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Troll
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 919132149155446097, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    material: {fileID: 2100000, guid: 601c0ee77bc94ecb8d8c4ee514a7bc6c, type: 2}
+    surfaceMaterials:
+    - {fileID: 2100000, guid: 601c0ee77bc94ecb8d8c4ee514a7bc6c, type: 2}
+    - {fileID: 2100000, guid: 994b03ab4075416d808c755893571e40, type: 2}
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 664848830932719366, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -1640301189666751998, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 8461184662479698715, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -942229116648244022, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 6110610858351887860, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 3317881884243128939, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 4651918683241418077, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 8810851349590130313, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -1824081534728179049, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 6279071746056857326, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -3151475289149689108, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -1921676658926276257, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 1818863761117769274, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -4297083295651006890, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 8075830068288486849, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -2466788618961394668, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -3550401863574959052, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 3374926319917002031, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 5166604619991744741, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 8511142593399001065, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 1268440387699527800, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: -4616819316070636643, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    - {fileID: 3997644277814904624, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 3.2
+    radius: 0.95
+    visualScale: 2
+    attackRange: 3.2
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Ursa Major
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 8128668236925612103, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    material: {fileID: 2100000, guid: f77d707a9cd34f2f8e1cb2024f74ade5, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 5418481282619729699, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6474319836639784563, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8096111873678682927, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4933395577279561135, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1961003793802959848, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 7331563841782755056, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -381338434748551982, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -623723212449440688, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6253471649060199714, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5796495509902266002, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4832708865683171987, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1881101361428871385, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2671831945824450779, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2700110106197197443, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8590020178277893256, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 2064845869018965925, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5763182771627634418, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3579422263321844185, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2924700841074844871, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -457939934480044423, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5925101616073772032, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5673546934080170704, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2759158525008438288, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4003793912289912788, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6353488188650618784, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3197796230841336517, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6211992068974205347, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5331455496126412487, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4653012506281567165, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5808471560133820054, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6369465039359330014, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5089739643363550031, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8735465294252505273, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -9035755462105556127, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3423355696916653748, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1901670767647258734, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3316418876372395252, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1969238292233490900, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -7839987079013387778, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3821024841984203553, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 516039026092441371, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1901257550793752056, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6323233633554339272, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3177224086797151673, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8596136187451193253, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8221170897572023315, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -8177521131835617561, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3673688193139285728, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8360745511529462804, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 2845121994958422206, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6005362993597027918, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5776483113311628701, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6482613369377655506, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1911597534520032155, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5640427389263888371, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 7548498325637587383, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6047824623702453565, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1731876400520762684, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1970669751110976472, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -233164737696511784, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4026929706443133656, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -535974180743011532, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5198289210042204650, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -433927172698605820, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4948094879385516106, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3730081500134105522, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1148204378928912112, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6692933413105428953, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3782744212979263647, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8291298685565124274, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 2025402319704000096, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3480203564388972224, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4446349649098700035, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3383942442292343653, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3965164662644985601, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6905964594758970048, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 571307406156381440, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1858452069689822173, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -8138890983975113637, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 7083430460292613019, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1919568129333838502, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3655649553561395747, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4898968149515459202, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -8221893474548539434, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6357930791605214899, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5036676332829197885, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2312477107256249560, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 9028810485768623784, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4241795684644468902, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8747180387271267183, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -211611897324825282, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5048935584962318729, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6014026757971746822, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4591637936430143899, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4348497425639439983, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -992077263331916622, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4845405327152440473, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2176002255516922402, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3374829418033279448, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4231311904550917089, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4317072185100579236, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -646412351492500012, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 9077736997511058370, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8775053717342122984, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3455015304988899423, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8100456024959570200, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1277291250674083838, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 7473677229603927427, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5541020594941148701, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3623634253518449719, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2117104612971391772, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1011929351537046767, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 3
+    radius: 1.35
+    visualScale: 1.773964
+    attackRange: 3.5
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Ursa Cub
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 8128668236925612103, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    material: {fileID: 2100000, guid: f77d707a9cd34f2f8e1cb2024f74ade5, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 5418481282619729699, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6474319836639784563, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8096111873678682927, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4933395577279561135, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1961003793802959848, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 7331563841782755056, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -381338434748551982, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -623723212449440688, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6253471649060199714, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5796495509902266002, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4832708865683171987, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1881101361428871385, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2671831945824450779, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2700110106197197443, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8590020178277893256, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 2064845869018965925, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5763182771627634418, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3579422263321844185, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2924700841074844871, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -457939934480044423, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5925101616073772032, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5673546934080170704, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2759158525008438288, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4003793912289912788, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6353488188650618784, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3197796230841336517, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6211992068974205347, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5331455496126412487, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4653012506281567165, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5808471560133820054, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6369465039359330014, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5089739643363550031, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8735465294252505273, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -9035755462105556127, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3423355696916653748, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1901670767647258734, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3316418876372395252, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1969238292233490900, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -7839987079013387778, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3821024841984203553, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 516039026092441371, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1901257550793752056, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6323233633554339272, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3177224086797151673, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8596136187451193253, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8221170897572023315, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -8177521131835617561, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3673688193139285728, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8360745511529462804, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 2845121994958422206, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6005362993597027918, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5776483113311628701, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6482613369377655506, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1911597534520032155, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5640427389263888371, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 7548498325637587383, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6047824623702453565, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1731876400520762684, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1970669751110976472, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -233164737696511784, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4026929706443133656, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -535974180743011532, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 5198289210042204650, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -433927172698605820, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4948094879385516106, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3730081500134105522, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1148204378928912112, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6692933413105428953, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3782744212979263647, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8291298685565124274, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 2025402319704000096, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3480203564388972224, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4446349649098700035, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3383942442292343653, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3965164662644985601, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 6905964594758970048, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 571307406156381440, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -1858452069689822173, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -8138890983975113637, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 7083430460292613019, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1919568129333838502, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3655649553561395747, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4898968149515459202, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -8221893474548539434, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6357930791605214899, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5036676332829197885, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2312477107256249560, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 9028810485768623784, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4241795684644468902, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8747180387271267183, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -211611897324825282, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5048935584962318729, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -6014026757971746822, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4591637936430143899, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4348497425639439983, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -992077263331916622, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -4845405327152440473, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2176002255516922402, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3374829418033279448, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4231311904550917089, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 4317072185100579236, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -646412351492500012, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 9077736997511058370, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8775053717342122984, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -3455015304988899423, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 8100456024959570200, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1277291250674083838, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 7473677229603927427, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -5541020594941148701, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 3623634253518449719, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: -2117104612971391772, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    - {fileID: 1011929351537046767, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 1
+    radius: 0.45000002
+    visualScale: 0.59132135
+    attackRange: 1.1666667
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Fire Vortex
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 8128668236925612103, guid: 5efc16590fbe4e82b5745c9c02995d45, type: 3}
+    material: {fileID: 2100000, guid: d76bae258c254b209711c34dc9964660, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 7083430460292613019, guid: 5efc16590fbe4e82b5745c9c02995d45, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 2.5
+    radius: 0.8
+    visualScale: 1
+    attackRange: 2.5
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Magnetar
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 8128668236925612103, guid: 992b61d52b494b74ae6479caee6f5587, type: 3}
+    material: {fileID: 2100000, guid: 7c57cb1b663149b48dd4c7b61d2bc47e, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 8513874004014098567, guid: 992b61d52b494b74ae6479caee6f5587, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 1
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 5
+    radius: 1.6
+    visualScale: 1
+    attackRange: 3.8
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Undead Cat
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 8128668236925612103, guid: b7422b33256f433db99d6a41004f1b7a, type: 3}
+    material: {fileID: 2100000, guid: 5eda3a59eac64eddb1eb4b9c258feb7c, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 8513874004014098567, guid: b7422b33256f433db99d6a41004f1b7a, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 1.37592
+    radius: 0.465696
+    visualScale: 1
+    attackRange: 3.8
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Moon Wolf
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 8771091787928289351, guid: 6da63cbce7484b568975508bfb118904, type: 3}
+    material: {fileID: 2100000, guid: a37883ea28be43edab6507ba9d3fb5ea, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 8440309614512552275, guid: 6da63cbce7484b568975508bfb118904, type: 3}
+    - {fileID: -2820922368828276578, guid: 6da63cbce7484b568975508bfb118904, type: 3}
+    - {fileID: -1619646539702097700, guid: 6da63cbce7484b568975508bfb118904, type: 3}
+    - {fileID: -6968571517170590019, guid: 6da63cbce7484b568975508bfb118904, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 3
+    radius: 1
+    visualScale: 1
+    attackRange: 4
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Undead Horse
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 8771091787928289351, guid: fa7991a1d1c3424895b531e10be0a19b, type: 3}
+    material: {fileID: 2100000, guid: d57bf8bad864466b9451117be7137dd1, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 8440309614512552275, guid: fa7991a1d1c3424895b531e10be0a19b, type: 3}
+    - {fileID: -3037743872656068987, guid: fa7991a1d1c3424895b531e10be0a19b, type: 3}
+    - {fileID: -1619646539702097700, guid: fa7991a1d1c3424895b531e10be0a19b, type: 3}
+    - {fileID: 6725013813701932132, guid: fa7991a1d1c3424895b531e10be0a19b, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 2.3
+    radius: 0.75
+    visualScale: 1
+    attackRange: 3.8
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Necromancer
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 100000, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    material: {fileID: 2100000, guid: 4cac375474ae4c07a18d5277c7518804, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 7400000, guid: a74ccf5a868a480dade8446afd582741, type: 3}
+    - {fileID: 7400000, guid: 0d417e06c7e6431db87aa23d1d2eb5aa, type: 3}
+    - {fileID: 7400000, guid: 4e1859c433444efbb6ee08be63986310, type: 3}
+    - {fileID: 7400000, guid: f014965bf68748b3bd4e96a07a651857, type: 3}
+    - {fileID: 7400000, guid: d7e5e863482147949815a6073497531a, type: 3}
+    - {fileID: 7400000, guid: 51666a0078a04dafb5c6dd5bb976ddde, type: 3}
+    - {fileID: 7400000, guid: 44fde7dba3984a9d8f7f480c43251f83, type: 3}
+    - {fileID: 7400000, guid: 7d201309b5ee4437b07a9c94b6a5cae3, type: 3}
+    - {fileID: 7400000, guid: 5901778dbcf440ae8c41e883883b3c3c, type: 3}
+    - {fileID: 7400000, guid: baebb01e28b24068a9a7eca8a72193d6, type: 3}
+    - {fileID: 7400000, guid: 6545e384ac504b3099a857e2e1ccf276, type: 3}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 1
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 12.5
+    radius: 3.25
+    visualScale: 5
+    attackRange: 3.8
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Ice Monster
+    humanoid: 0
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: -9114945752510672990, guid: f3863625ba8d6af4dabc5b33f38c7d1b, type: 3}
+    material: {fileID: 2100000, guid: f66dc000d42573e4fbb5b2cabfbdf1e9, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 0}
+    controller: {fileID: 0}
+    clips:
+    - {fileID: 7400000, guid: 90c70e3ca10636142a09f839368b2bdf, type: 2}
+    - {fileID: 7400000, guid: 4796eba6461a1b144ac3c738d85eb872, type: 2}
+    - {fileID: 7400000, guid: 9ad11eec9425e2d41a675c6c8532157a, type: 2}
+    - {fileID: 7400000, guid: 35150dd281e8a604c9a06192c85fd29f, type: 2}
+    - {fileID: 7400000, guid: f3f9926663bd29545b6a7cd2e7c3fc05, type: 2}
+    - {fileID: 7400000, guid: 691e40885bded6942ac1a5ccaa02f406, type: 2}
+    - {fileID: 7400000, guid: ca0e7cce05fe0ce49bae247aa7089aae, type: 2}
+    - {fileID: 7400000, guid: 26deb6168e97efa458bde7883ded5289, type: 2}
+    - {fileID: 7400000, guid: 667270b981b659d439ad1d99f1ca3723, type: 2}
+    - {fileID: 7400000, guid: 550324bd07df94d4bbc75b6b0fe465a2, type: 2}
+    - {fileID: 7400000, guid: e8d8537fa0f96d9479b69e34cb1a18c9, type: 2}
+    - {fileID: 7400000, guid: 7c06b7579fa4d7549b9c733299cdfec2, type: 2}
+    - {fileID: 7400000, guid: 67e91583675c38447b546001842bbcaf, type: 2}
+    - {fileID: 7400000, guid: 97637681a03bad947afc82b146e5c011, type: 2}
+    - {fileID: 7400000, guid: 797df496f0f42aa4db5d363fd74f6171, type: 2}
+    - {fileID: 7400000, guid: 9a9db8952fff83c4382be48478468e8f, type: 2}
+    - {fileID: 7400000, guid: 69afaf4d50e717c4bb5ac6f706d01771, type: 2}
+    - {fileID: 7400000, guid: 1603f557a97e071499d3f871ace405d2, type: 2}
+    - {fileID: 7400000, guid: de6259c906d1dd8499057755e3762e1a, type: 2}
+    - {fileID: 7400000, guid: a9c58bb17d5b5f84883c2ae8d0dbf047, type: 2}
+    - {fileID: 7400000, guid: ada3a50e6d675d745a57f9c01f0f0b19, type: 2}
+    - {fileID: 7400000, guid: 6b2e0d8946eaa7b4c97310d6eb89c5d8, type: 2}
+    - {fileID: 7400000, guid: a0b59bdedb5e83c4d83b0221dca0169b, type: 2}
+    - {fileID: 7400000, guid: b1b19153bdfec59448e8068be3698602, type: 2}
+    - {fileID: 7400000, guid: 8808e20f60229ca49a6ae9bcc8631fe1, type: 2}
+    - {fileID: 7400000, guid: 2c393c2d66574db48876b4ef0c4209a6, type: 2}
+    - {fileID: 7400000, guid: 876d60bbc156ba749941ad90d9c6c596, type: 2}
+    - {fileID: 7400000, guid: 75abf23deb895f24b976633e2b08c795, type: 2}
+    - {fileID: 7400000, guid: 9cb53df1d25f1aa46addd0fa97ab4ee4, type: 2}
+    - {fileID: 7400000, guid: 5078fa8436ea066478f7dcfce67b2049, type: 2}
+    - {fileID: 7400000, guid: 97a0970f8671c0c44be952fbd084ccb6, type: 2}
+    - {fileID: 7400000, guid: 9637ed9f770cb9843b4494c157c2c6b5, type: 2}
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: 0}
+    walk: {fileID: 0}
+    animationRoot: 
+    animationRootOnPivot: 1
+    directSampling: 0
+    animationModelName: Monster_Skin1
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 3.6
+    radius: 0.68
+    visualScale: 2
+    attackRange: 3.8
+    visualOffset: {x: 0, y: 0, z: 0}
+  - name: Stone Sentinel
+    humanoid: 1
+    simpleAnimations: 0
+    staticPreview: 0
+    model: {fileID: 919132149155446097, guid: f29e0de771f8c634ba4e2fcf53b533b2, type: 3}
+    material: {fileID: 2100000, guid: c1e65225d38f631478b2edaf3e4c2fba, type: 2}
+    surfaceMaterials: []
+    avatar: {fileID: 9000000, guid: f29e0de771f8c634ba4e2fcf53b533b2, type: 3}
+    controller: {fileID: 9100000, guid: 80fca5f884ba0604ea92c356b2054775, type: 2}
+    clips: []
+    crabMotion: {fileID: 0}
+    morphMotion: {fileID: 0}
+    attack: {fileID: -203655887218126122, guid: 003edeccff36de64586c2e860118277a, type: 3}
+    walk: {fileID: -203655887218126122, guid: 54654fce3963af340990832f70553317, type: 3}
+    animationRoot: 
+    animationRootOnPivot: 0
+    directSampling: 0
+    animationModelName: Visual
+    hoverHeight: 0
+    sourceGrounding: 0
+    sourceGroundSole: 0
+    sourceSoleProbe: {fileID: 0}
+    hoverSoleCurve: []
+    hoverClipLength: 0
+    hoverIdleClip: idle
+    height: 1.9439998
+    radius: 0.43549213
+    visualScale: 0.7399133
+    attackRange: 1
+    visualOffset: {x: 0.042973425, y: 0.000108579785, z: -0.047307752}

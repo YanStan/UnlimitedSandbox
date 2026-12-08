@@ -900,6 +900,8 @@ namespace Unlimited.HybridWorld
             if(!preview) {
                 Ray actionRay = dig && digPosition.HasValue ? cam.ScreenPointToRay(digPosition.Value) : new Ray(cam.transform.position, cam.transform.forward);
                 if (!TryBrushTarget(actionRay, out var point, out var tree, out var surfaceHit)) return;
+                var mob = surfaceHit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>();
+                if (mob != null) { if (dig) mob.Hit(); return; }
                 if (tree != null) { if (dig) tree.Hit(); return; }
                 DigAcross(point,build,!build && debrisEnabled?HitSurfaceMaterial(surfaceHit):null); return;
             }
@@ -919,7 +921,7 @@ namespace Unlimited.HybridWorld
             for(int i=0;i<count;i++) {
                 var hit=hits[i]; if(hit.distance>=nearest || !hit.collider) continue;
                 var candidate=hit.collider.GetComponentInParent<Unlimited.Vegetation.TreeDamagePreview>();
-                bool valid=candidate!=null || hit.collider is TerrainCollider || hit.collider.GetComponentInParent<Unlimited.Caves.CaveReplacementClip>() != null;
+                bool valid=hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>() != null || candidate!=null || hit.collider is TerrainCollider || hit.collider.GetComponentInParent<Unlimited.Caves.CaveReplacementClip>() != null;
                 if(!valid && hit.collider.GetComponentInParent<Unlimited.Caves.UndergroundCaveWorld>() && hit.collider.GetComponent<MeshRenderer>()) valid=true;
                 if(!valid) valid=sectionColliders.Contains(hit.collider);
                 if(!valid) continue;
@@ -930,7 +932,7 @@ namespace Unlimited.HybridWorld
         void UpdateBrushPreview() {
             using var timing=Unlimited.DigTiming.Measure("brushPreview");
             var cam=FindPlayerCamera();
-            if(!cam || !TryBrushTarget(new Ray(cam.transform.position,cam.transform.forward),out var point,out var tree,out _) || tree!=null) { BrushPreview.Hide(); return; }
+            if(!cam || !TryBrushTarget(new Ray(cam.transform.position,cam.transform.forward),out var point,out var tree,out var hit) || tree!=null || hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>() != null) { BrushPreview.Hide(); return; }
             BrushPreview.Show(point,brushShape,BrushSize());
         }
         void ClearPatches() {

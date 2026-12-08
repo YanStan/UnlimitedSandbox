@@ -33,6 +33,8 @@ namespace Unlimited.Vegetation
    next=Mathf.Min(next,max);
    while(next<max && d>Threshold(next)+h)next++;
    while(next>0 && d<Threshold(next-1)-h)next--;
+   Texture2D runtimeAtlas=null;
+   if(next==4 && !RuntimeTreeImpostors.TryGet(this,out runtimeAtlas)) next=3;
    if(next!=CurrentLod || !applied)Apply(next);
    if(impostor && next==4){
     Vector3 local=transform.InverseTransformDirection(delta); local.y=0;
@@ -42,7 +44,7 @@ namespace Unlimited.Vegetation
      impostor.transform.localRotation=Quaternion.LookRotation(local.normalized,Vector3.up);
      
      if(block==null)block=new MaterialPropertyBlock();
-     impostor.GetPropertyBlock(block);block.SetFloat("_Frame",frame);impostor.SetPropertyBlock(block);
+     impostor.GetPropertyBlock(block);block.SetFloat("_Frame",frame);block.SetTexture("_MainTex",runtimeAtlas);impostor.SetPropertyBlock(block);
     }
    }
   }

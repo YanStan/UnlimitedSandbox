@@ -1,0 +1,19 @@
+Unlimited asset audit
+Project generated PNGs: 0
+
+Standalone animations outside Assets/Animations: 0
+
+Own shaders/materials outside Assets/Materials: 0
+
+Build dependency violations: 10
+Assets/MapMagic/Demo/Grass/Textures/Sedge.tif
+Assets/MapMagic/Demo/LandTextures/CliffBright.tif
+Assets/MapMagic/Demo/LandTextures/CliffBright_nrm.tif
+Assets/MapMagic/Demo/LandTextures/CliffDark.tif
+Assets/MapMagic/Demo/LandTextures/CliffDark_nrm.tif
+Assets/MapMagic/Demo/LandTextures/GrassGreen.tif
+Assets/MapMagic/Demo/LandTextures/GrassGreen_nrm.tif
+Assets/MapMagic/Demo/LandTextures/GrassYellow.tif
+Assets/MapMagic/Demo/LandTextures/Gravel.tif
+Assets/MapMagic/Demo/LandTextures/Gravel_nrm.tif
+Note: asset dependencies are a conservative estimate; the post-build report lists actual packed paths. Imported mixed model subassets are not standalone clips.

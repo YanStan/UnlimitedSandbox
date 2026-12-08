@@ -1,0 +1,379 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.Animations;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace Unlimited.Mobs.Editor
+{
+    // Only maintains an asset-reference catalog. Does not create prefabs,
+    // copy clips, reimport FBX, generate textures, or modify any scene.
+    internal static class AssetFolders
+    {
+        public static void Ensure(string path)
+        {
+            if(AssetDatabase.IsValidFolder(path))return;
+            int i=path.LastIndexOf('/');if(i<0)throw new InvalidOperationException(path);
+            string parent=path.Substring(0,i);Ensure(parent);AssetDatabase.CreateFolder(parent,path.Substring(i+1));
+        }
+    }
+    [InitializeOnLoad]
+    public sealed class MobCatalogEditor : IPreprocessBuildWithReport
+    {
+        const string Path="Assets/Resources/Unlimited/MobCatalog.asset";
+        const string Models="Assets/Models/Monsters/";
+        const string Motions="Assets/Animations/Humanoid/";
+        static readonly string[] IceNames={"idle1","idle2","idle3","walk","walk2","walk3","walk4","walk5","run","run2","run3","attack1","attack2","attack3","attack4","attack5","attack6","attack7","gethit1","gethit2","gethit3","death1","death2","death3","rage1","rage2","strafeleft","straferight","walkback","turn180","crawl","standup"};
+        static MobCatalogEditor()
+        {
+            EditorApplication.playModeStateChanged += OnPlay;
+        }
+        static void OnPlay(PlayModeStateChange state)
+        {
+            if(state!=PlayModeStateChange.ExitingEditMode)return;
+            try { Sync(); } catch(Exception e){Debug.LogError("[MobCatalog] "+e.Message+". The player can still run; mob spawn requires a valid catalog.");}
+        }
+        [MenuItem("Unlimited/Assets/Validate mob catalog")]
+        public static void ValidateMenu(){try{Sync();}catch(Exception e){Debug.LogError("[MobCatalog] "+e.Message);}}
+        public int callbackOrder=>-200;
+        public void OnPreprocessBuild(BuildReport report)
+        {try{Sync();}catch(Exception e){throw new BuildFailedException("[MobCatalog] "+e.Message);}}
+        static T Load<T>(string path) where T:UnityEngine.Object
+        {var o=AssetDatabase.LoadAssetAtPath<T>(path);if(!o)throw new InvalidOperationException("Missing "+path);return o;}
+        static AnimationClip Clip(string path)
+        {
+            var a=AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Where(c=>!c.legacy&&c.humanMotion&&!c.name.StartsWith("__preview__",StringComparison.Ordinal)).ToArray();
+            if(a.Length!=1)throw new InvalidOperationException("Expected one valid Humanoid clip: "+path+"; found "+a.Length);
+            return a[0];
+        }
+        static Material MaterialAt(string file)
+        {
+            var m=Load<Material>("Assets/Materials/Monsters/"+file);
+            if(!m.shader||ShaderUtil.ShaderHasError(m.shader))throw new InvalidOperationException("Invalid procedural shader: "+file);
+            return m;
+        }
+        // Resolve and test on a disposable instance using the same layout as the runtime spawner.
+        // Never rename bones, edit clip assets, change importer settings or create a prefab.
+        static void ValidateIceBindings(MobCatalog.Entry ice, string[] paths)
+        {
+            var pivot = new GameObject("VisualScale");
+            pivot.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                pivot.transform.localScale = Vector3.one * ice.visualScale;
+                var model = UnityEngine.Object.Instantiate(ice.model, pivot.transform, false);
+                model.name = "Visual";
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                model.transform.localScale = Vector3.one;
+                var bones = model.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .SelectMany(r => r.bones).Where(b => b).Distinct().ToArray();
+                if (bones.Length == 0) throw new InvalidOperationException(ice.name + ": skin has no bones.");
+                var candidates = model.GetComponentsInChildren<Transform>(true)
+                    .Where(t => bones.All(b => b == t || b.IsChildOf(t))).ToArray();
+                Transform anchor = candidates.FirstOrDefault(t => Matches(t, paths));
+                // The old imported GLB had a scene wrapper above Monster_Skin1. If the
+                // stripped GLB imports with Monster_Skin1 itself as its root, recreate
+                // only that relationship: VisualScale -> Monster_Skin1 -> root -> pelvis.
+                if (!anchor)
+                {
+                    string prefix = paths.FirstOrDefault(x => !string.IsNullOrEmpty(x))?.Split('/')[0];
+                    if (!string.IsNullOrEmpty(prefix) && paths.All(x => !string.IsNullOrEmpty(x) &&
+                        x.StartsWith(prefix + "/", StringComparison.Ordinal)) &&
+                        paths.All(x => model.transform.Find(x.Substring(prefix.Length + 1))))
+                    {
+                        model.name = prefix;
+                        if (Matches(pivot.transform, paths)) anchor = pivot.transform;
+                    }
+                }
+                if (!anchor)
+                {
+                    var best = candidates.OrderByDescending(t => paths.Count(x => string.IsNullOrEmpty(x) || t.Find(x))).FirstOrDefault();
+                    var missing = paths.Where(x => !string.IsNullOrEmpty(x) && (!best || !best.Find(x)));
+                    var actual = bones.Take(8).Select(b => AnimationUtility.CalculateTransformPath(b, model.transform));
+                    throw new InvalidOperationException(ice.name + " binding paths missing: " + string.Join(", ", missing.Take(8)) +
+                        "; actual bone paths from model root: " + string.Join(", ", actual));
+                }
+                ice.animationModelName = model.name;
+                ice.animationRootOnPivot = anchor == pivot.transform;
+                ice.animationRoot = ice.animationRootOnPivot ? "" : AnimationUtility.CalculateTransformPath(anchor, model.transform);
+                foreach (var a in model.GetComponentsInChildren<Animation>(true)) UnityEngine.Object.DestroyImmediate(a);
+                var animator = anchor.GetComponent<Animator>();
+                if (!animator) animator = anchor.gameObject.AddComponent<Animator>();
+                foreach (var a in model.GetComponentsInChildren<Animator>(true)) if (a != animator) UnityEngine.Object.DestroyImmediate(a);
+                animator.avatar = null;
+                animator.runtimeAnimatorController = null;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.enabled = true;
+                var pose = new IcePose(pivot.GetComponentsInChildren<Transform>(true));
+                var failed = ice.clips.Where(c => !ProbeIceClip(animator, c, bones, pose, false)).Select(c => c.name).ToArray();
+                if (failed.Length != 0)
+                {
+                    animator.enabled = false;
+                    failed = ice.clips.Where(c => !ProbeIceClip(animator, c, bones, pose, true)).Select(c => c.name).ToArray();
+                    if (failed.Length != 0) throw new InvalidOperationException(ice.name + " clips do not move bones: " + string.Join(", ", failed));
+                    ice.directSampling = true;
+                }
+                Debug.Log("[MobCatalog] " + ice.name + " PASS: " + paths.Length + "/" + paths.Length + " paths; " + ice.clips.Length +
+                    "/" + ice.clips.Length + " clips move skinned bones; model=" + ice.animationModelName +
+                    "; anchor=" + (ice.animationRootOnPivot ? "VisualScale" : "model/" + ice.animationRoot) +
+                    "; playback=" + (ice.directSampling ? "direct sampling" : "Playables"));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(pivot); }
+        }
+        static bool Matches(Transform anchor, string[] paths)
+        { return anchor && paths.All(p => string.IsNullOrEmpty(p) || anchor.Find(p)); }
+        static bool ProbeIceClip(Animator animator, AnimationClip clip, Transform[] bones, IcePose pose, bool direct)
+        {
+            PlayableGraph graph = default;
+            try
+            {
+                pose.Restore();
+                Action<float> sample;
+                if (direct) sample = t => clip.SampleAnimation(animator.gameObject, t);
+                else
+                {
+                    graph = PlayableGraph.Create("Ice catalog verification");
+                    graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                    var playable = AnimationClipPlayable.Create(graph, clip);
+                    playable.SetApplyFootIK(false); playable.SetApplyPlayableIK(false);
+                    var output = AnimationPlayableOutput.Create(graph, "Ice bones", animator);
+                    output.SetSourcePlayable(playable); graph.Play();
+                    // Copy the graph handle instead of capturing a mutable variable.
+                    var g = graph;
+                    sample = t => { playable.SetTime(t); g.Evaluate(0f); };
+                }
+                sample(0f);
+                var first = new IcePose(bones);
+                foreach (float f in new[] { .17f, .37f, .61f, .83f, .97f })
+                { sample(clip.length * f); if (first.Changed()) return true; }
+                return false;
+            }
+            catch (Exception) { return false; }
+            finally { if (graph.IsValid()) graph.Destroy(); pose.Restore(); }
+        }
+        sealed class IcePose
+        {
+            readonly Transform[] items;
+            readonly Vector3[] positions, scales;
+            readonly Quaternion[] rotations;
+            public IcePose(Transform[] transforms)
+            { items = transforms; positions = items.Select(t => t.localPosition).ToArray(); scales = items.Select(t => t.localScale).ToArray(); rotations = items.Select(t => t.localRotation).ToArray(); }
+            public bool Changed()
+            {
+                for (int i=0;i<items.Length;i++)
+                    if ((items[i].localPosition-positions[i]).sqrMagnitude>1e-10f || (items[i].localScale-scales[i]).sqrMagnitude>1e-10f || Quaternion.Angle(items[i].localRotation,rotations[i])>.05f) return true;
+                return false;
+            }
+            public void Restore()
+            { for (int i=0;i<items.Length;i++) { items[i].localPosition=positions[i]; items[i].localRotation=rotations[i]; items[i].localScale=scales[i]; } }
+        }
+        static void SaveCatalog(MobCatalog catalog, MobCatalog.Entry[] entries)
+        {
+            catalog.entries=entries;
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+        }
+        static MobCatalog.Entry BuildCrab()
+        {
+            var model = Load<GameObject>(Models+"CrystalCrab.glb");
+            var material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/CrystalCrab/CrystalCrab.mat");
+            var motion = CrystalCrabMotionImporter.Load();
+            if (!motion) Debug.LogError("[CrystalCrab] Motion data missing; spawning model anyway.");
+            if (!material) Debug.LogError("[CrystalCrab] Material missing; spawning model with its imported material.");
+            return MobCatalog.CreateCrabEntry(model, material, motion);
+        }
+        static MobCatalog.Entry BuildCreature(string id)
+        {
+            if(id=="CrystalCrab") return BuildCrab();
+            var model = Load<GameObject>(MobCatalog.CreatureModelPath(id));
+            // A valid model should remain visible in Play Mode even if a material or motion import failed.
+            var material=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/"+(MobCatalog.IsCosmicBear(id)?"UrsaMajor/UrsaMajor":id+"/"+id)+".mat");
+            var motion=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Animations/"+id+"/"+id+".bytes");
+            var entry=MobCatalog.CreateCreatureEntry(id,model,material,motion);
+            if(id=="Troglodyte")entry.surfaceMaterials=new[]{material,MaterialAt("Troglodyte/TroglodyteUpperJaw.mat")};
+            if(id=="FoxFurZombie" || MobCatalog.IsNativeFbx(id) || MobCatalog.IsCosmicBear(id) || id=="FireVortex" || id=="Magnetar" || id=="UndeadCat" || id=="MoonWolf" || id=="UndeadHorse")
+                entry.clips=AssetDatabase.LoadAllAssetsAtPath(MobCatalog.CreatureModelPath(id)).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__preview__") && c.length>0).ToArray();
+            if(MobCatalog.IsNativeFbx(id))
+            {
+                if(entry.clips.Length==0)throw new InvalidOperationException(id+": no imported animation clips.");
+                if(!model.GetComponentInChildren<SkinnedMeshRenderer>(true))throw new InvalidOperationException(id+": skinned mesh missing.");
+                if(id=="Troll2")entry.surfaceMaterials=new[]{material,MaterialAt("Troll2/Troll2Sword.mat")};
+                // Only native 64x64 albedo atlases may be packaged. Relief is procedural.
+                var sources=new List<string>{MobCatalog.CreatureModelPath(id)};
+                foreach(var m in entry.surfaceMaterials)
+                {
+                    if(!m)throw new InvalidOperationException(id+": missing procedural material.");
+                    sources.Add(AssetDatabase.GetAssetPath(m));
+                }
+                string[] allowed={"Assets/Materials/Monsters/Troll2/Body_D_64.png"};
+                var textures=AssetDatabase.GetDependencies(sources.ToArray(),true)
+                    .Where(path=>AssetImporter.GetAtPath(path) is TextureImporter && !allowed.Contains(path)).ToArray();
+                foreach(string path in allowed)
+                {
+                    var nativeAlbedo=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                    if(!nativeAlbedo || nativeAlbedo.width!=64 || nativeAlbedo.height!=64)
+                        throw new InvalidOperationException(id+": expected original 64x64 albedo: "+path);
+                }
+                if(textures.Length>0)throw new InvalidOperationException(id+": unexpected texture dependencies: "+string.Join(", ",textures));
+            }
+            if(id=="Treant") entry.sourceSoleProbe=Load<TextAsset>(Models+"TreantSoles.bytes");
+                if(id=="Velociraptor")entry.morphMotion=Load<TextAsset>("Assets/Animations/Velociraptor/VelociraptorMorph.bytes");
+            int slotCount=id=="Ophanim"?6:id=="Wyvern"?4:id=="Velociraptor"||id=="Sandworm"?2:0;
+            if(slotCount>0)
+            {
+                entry.surfaceMaterials=new Material[slotCount];
+                for(int i=0;i<slotCount;i++)entry.surfaceMaterials[i]=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/"+id+"/"+id+"Slot"+i+".mat");
+                entry.material=entry.surfaceMaterials[id=="Ophanim"?1:0];
+            }
+            return entry;
+        }
+        static void Sync()
+        {
+            RemoveKnownAsset("Assets/Resources/Unlimited/TroglodyteNative.glb", "749e85e097ce49819b60e6eb8980b3f2");
+            RemoveKnownAsset("Assets/Resources/Unlimited/TroglodyteNativeMotion.bytes", "e3f9ec55da564624ae3d36b090f7f98f");
+            RemoveKnownAsset("Assets/Resources/Unlimited/TroglodyteSurfaceRefs.asset", "75306cf79650442eb68fe47ce9efcca2");
+            AssetFolders.Ensure("Assets/Resources/Unlimited");
+            var catalog=AssetDatabase.LoadAssetAtPath<MobCatalog>(Path);
+            if(!catalog){catalog=ScriptableObject.CreateInstance<MobCatalog>();AssetDatabase.CreateAsset(catalog,Path);}
+            // One-time migration: previous test catalog had the old mobs disabled.
+            // Keep the Inspector toggle usable after migration.
+            if (catalog.spawnSettingsRevision < 1)
+            {
+                catalog.spawnLegacyMobs = true;
+                catalog.spawnSettingsRevision = 1;
+            }
+            if (catalog.spawnSettingsRevision < 2)
+            {
+                catalog.inspectionLineup = true;
+                catalog.spawnSettingsRevision = 2;
+            }
+            var entries = new List<MobCatalog.Entry>();
+            var errors = new List<string>();
+            foreach(string id in MobCatalog.CreatureIds)
+            {
+                try
+                {
+                    var e=BuildCreature(id);
+                    entries.Add(e);
+                    if(!e.material || !e.material.shader || ShaderUtil.ShaderHasError(e.material.shader))
+                        errors.Add(id+": missing/invalid material. Preview may use imported material.");
+                    if(e.surfaceMaterials!=null)
+                        for(int i=0;i<e.surfaceMaterials.Length;i++)
+                        {
+                            var mat=e.surfaceMaterials[i];
+                            if(!mat || !mat.shader || ShaderUtil.ShaderHasError(mat.shader))errors.Add(id+": invalid material slot "+i);
+                        }
+                    if(e.simpleAnimations && !e.crabMotion) errors.Add(id+": missing motion data.");
+                    if(id=="Troglodyte")
+                    {
+                        if(!e.crabMotion || e.crabMotion.bytes.Length<8)
+                            errors.Add("Troglodyte: missing native motion resource.");
+                        if(!e.model.GetComponentInChildren<SkinnedMeshRenderer>(true))
+                            errors.Add("Troglodyte: missing skinned mesh.");
+                        const string folder="Assets/Materials/Monsters/Troglodyte/";
+                        string[] allowed={folder+"Body_Albedo64.png",folder+"Eye_Albedo64.png"};
+                        foreach(string path in allowed)
+                        {
+                            var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                            if(!texture || texture.width!=64 || texture.height!=64)errors.Add("Troglodyte: missing native 64x64: "+path);
+                        }
+                        var paths=new List<string>{MobCatalog.CreatureModelPath(id)};
+                        if(e.surfaceMaterials!=null)foreach(var mat in e.surfaceMaterials)if(mat)paths.Add(AssetDatabase.GetAssetPath(mat));
+                        var extra=AssetDatabase.GetDependencies(paths.ToArray(),true).Where(path=>AssetImporter.GetAtPath(path) is TextureImporter && !allowed.Contains(path)).ToArray();
+                        if(extra.Length>0)errors.Add("Troglodyte: unexpected texture dependencies: "+string.Join(", ",extra));
+                    }
+                    if(id=="FireVortex" && (e.clips==null || e.clips.Length==0))errors.Add(id+": missing original morph animation.");
+                    if(MobCatalog.IsCosmicBear(id) && (e.clips==null || !e.clips.Any(c=>c && c.name=="idle1")))errors.Add(id+": idle1 missing; reimport UrsaMajor.glb.");
+                    if(id=="FoxFurZombie" && (e.clips==null || !e.clips.Any(c=>c && c.name=="idle1") || !e.clips.Any(c=>c && c.name=="run")))errors.Add(id+": separated clips missing; reimport FoxFurZombie.glb.");
+                }
+                catch(Exception e){errors.Add(id+": "+e.Message);}
+            }
+
+            // Old assets remain untouched; excluding their catalog entries also avoids
+            // pulling their meshes and animations into the test APK through Resources.
+            if (!catalog.spawnLegacyMobs)
+            {
+                SaveCatalog(catalog, entries.ToArray());
+                CrystalCrabMotionImporter.RemoveObsoleteSource();
+                if (errors.Count != 0) throw new InvalidOperationException(string.Join("; ", errors));
+                RemoveReplacedDryad();
+                Debug.Log("[MobCatalog] Eight creatures enabled; ice and stone temporarily disabled.");
+                return;
+            }
+            try { entries.Add(BuildNecromancer()); } catch(Exception e){errors.Add("Necromancer: "+e.Message);}
+            try { entries.Add(BuildIce()); }
+            catch (Exception e) { errors.Add("Ice Monster: " + e.Message); }
+            try { entries.Add(BuildGolem()); }
+            catch (Exception e) { errors.Add("Stone Sentinel: " + e.Message); }
+            SaveCatalog(catalog, entries.ToArray());
+            CrystalCrabMotionImporter.RemoveObsoleteSource();
+            if (errors.Count != 0)
+                throw new InvalidOperationException("Enabled mob validation failed: " + string.Join("; ", errors));
+            RemoveReplacedDryad();
+            Debug.Log("[MobCatalog] All ten mob species enabled.");
+        }
+        static void RemoveReplacedDryad()
+        {
+            // Only the exact assets generated for the old Dryad patch, not any user additions.
+            RemoveKnownAsset("Assets/Animations/Dryad/Dryad.bytes", "a06a549b06ac4a639b93c4bd9c95009c");
+            RemoveKnownAsset("Assets/Models/Monsters/Dryad.glb", "510f9da540644c8a902e9074f49f7e8f");
+            RemoveKnownAsset("Assets/Materials/Monsters/Dryad/Dryad.mat", "1dc082daa30c43b0b85abeac17a36194");
+            RemoveKnownAsset("Assets/Materials/Monsters/Dryad/ProceduralDryadSurface.shader", "d69fd76981c24f59b9ff117b07bc822b");
+            foreach (string folder in new[] { "Assets/Animations/Dryad", "Assets/Materials/Monsters/Dryad" })
+                if (AssetDatabase.IsValidFolder(folder) && !System.IO.Directory.EnumerateFileSystemEntries(folder).Any())
+                    AssetDatabase.DeleteAsset(folder);
+        }
+        static void RemoveKnownAsset(string path, string guid)
+        {
+            if (AssetDatabase.AssetPathToGUID(path) == guid) AssetDatabase.DeleteAsset(path);
+        }
+        static MobCatalog.Entry BuildNecromancer()
+        {
+            var e=new MobCatalog.Entry{name="Necromancer",model=Load<GameObject>(Models+"Necromancer.fbx"),material=MaterialAt("Necromancer/Necromancer.mat"),height=12.5f,radius=3.25f,visualScale=5f,directSampling=true};
+            e.clips=AssetDatabase.FindAssets("t:AnimationClip",new[]{"Assets/Animations/Necromancer"}).SelectMany(g=>AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GUIDToAssetPath(g))).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__preview__")).Distinct().ToArray();
+            if(e.clips.Length==0)throw new InvalidOperationException("No Necromancer clips");
+            return e;
+        }
+        static MobCatalog.Entry BuildIce()
+        {
+            var ice=new MobCatalog.Entry{name="Ice Monster",model=Load<GameObject>(Models+"Monster_MaxOptimized.glb"),material=MaterialAt("Ice/MonsterIce.mat"),clips=IceNames.Select(n=>Load<AnimationClip>("Assets/Animations/IceMonster/Imported/"+n+".anim")).ToArray()};
+            var paths=ice.clips.SelectMany(AnimationUtility.GetCurveBindings).Where(b=>b.type==typeof(Transform)).Select(b=>b.path).Distinct().ToArray();
+            if(paths.Length==0||ice.clips.Any(c=>c.legacy||c.length<=0))throw new InvalidOperationException("Ice animation bindings invalid.");
+            ValidateIceBindings(ice, paths);
+            return ice;
+        }
+        static MobCatalog.Entry BuildGolem()
+        {
+            var golem=new MobCatalog.Entry{name="Stone Sentinel",humanoid=true,model=Load<GameObject>(Models+"StoneSentinel_Mixamo.fbx"),material=MaterialAt("MossyStone/StoneSentinelRock.mat"),height=3.6f/2.5f*1.5f*.9f,attackRange=1f};
+            golem.avatar=AssetDatabase.LoadAllAssetsAtPath(Models+"StoneSentinel_Mixamo.fbx").OfType<Avatar>().FirstOrDefault(a=>a.isValid&&a.isHuman);
+            if(!golem.avatar)throw new InvalidOperationException("StoneSentinel_Mixamo.fbx: valid Humanoid Avatar required.");
+            golem.attack=Clip(Motions+"StoneSentinel_Mixamo@Mutant Swiping.fbx");golem.walk=Clip(Motions+"StoneSentinel_Mixamo@Walking.fbx");
+            var controller=Load<AnimatorController>(Motions+"GolemMixamoTest.controller");golem.controller=controller;
+            var states=controller.layers[0].stateMachine.states;
+            if(!states.Any(s=>s.state.name=="JumpAttack"&&s.state.motion==golem.attack)||!states.Any(s=>s.state.name=="ReadyPose"&&s.state.motion==golem.attack)||!states.Any(s=>s.state.name=="ChaseWalk"&&s.state.motion==golem.walk))throw new InvalidOperationException("Golem controller clip references invalid.");
+            // Read model bounds once in the editor. Same normalization as the previous golem builder.
+            var obj=UnityEngine.Object.Instantiate(golem.model);obj.hideFlags=HideFlags.HideAndDontSave;
+            try
+            {
+                obj.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);obj.transform.localScale=Vector3.one;
+                var renderers=obj.GetComponentsInChildren<SkinnedMeshRenderer>(true);Bounds bounds=default;bool valid=false;
+                foreach(var r in renderers)
+                {
+                    if(!r.sharedMesh||r.bones.Length==0)continue;
+                    var mesh=new Mesh();try{r.BakeMesh(mesh);foreach(var v in mesh.vertices){var p=obj.transform.InverseTransformPoint(r.transform.TransformPoint(v));if(!valid){bounds=new Bounds(p,Vector3.zero);valid=true;}else bounds.Encapsulate(p);}}finally{UnityEngine.Object.DestroyImmediate(mesh);}
+                }
+                if(!valid||bounds.size.y<.001f||float.IsNaN(bounds.size.y)||float.IsInfinity(bounds.size.y))throw new InvalidOperationException("Invalid golem skin bounds.");
+                float scale=golem.height/bounds.size.y;golem.visualScale=scale;golem.visualOffset=new Vector3(-bounds.center.x*scale,-bounds.min.y*scale,-bounds.center.z*scale);golem.radius=Mathf.Clamp(Mathf.Max(bounds.size.x,bounds.size.z)*scale*.32f,.68f/2.5f*1.5f*.9f,1.05f/2.5f*1.5f*.9f);
+            }
+            finally{UnityEngine.Object.DestroyImmediate(obj);}
+            return golem;
+        }
+    }
+}

@@ -33,8 +33,8 @@ public sealed class TreeLodBaker : EditorWindow
             if(!m || !m.isReadable || m.subMeshCount!=1 || m.GetTopology(0)!=MeshTopology.Triangles) { Debug.LogError("Need readable single-submesh triangle mesh: "+f.name); return; }
             parts.Add(new TreeDistanceLod.Part{filter=f,meshes=new Mesh[]{m,null,null,null}});
         }
-        const string folder="Assets/Scripts/Vegetation/GeneratedLOD";
-        if(!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Scripts/Vegetation","GeneratedLOD");
+        const string folder="Assets/Models/Vegetation/LOD";
+        if(!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Models/Vegetation","LOD");
         float[] fractions={l1,l2,l3};
         foreach(var p in parts)
         {
