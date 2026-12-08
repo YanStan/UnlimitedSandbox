@@ -24,15 +24,33 @@ public sealed class MobileTouchControls : MonoBehaviour
     private float nextDig;
     private int brushIndex = 1;
     private int brushQueued = -1;
-    private Text brushLabel;
+    private Text brushLabel, gridLabel, tapLabel;
+    private GameObject tapButton;
+    private Vector2? buildPosition;
+    private bool tapBuild;
+    public bool GridTapBuild => Unlimited.HybridWorld.GridBrush.Enabled && tapBuild;
+    private Image gridBackground;
+    public Vector2? GridAimPosition { get; private set; }
+    private void RefreshGridLabel() {
+        bool enabled = Unlimited.HybridWorld.GridBrush.Enabled;
+        if (!enabled) tapBuild=false;
+        if (tapButton && tapButton.activeSelf!=enabled) tapButton.SetActive(enabled);
+        if (tapLabel) tapLabel.text = tapBuild ? "TAP: BUILD" : "TAP: DIG";
+        if (gridLabel) gridLabel.text = enabled ? "[X] GRID" : "[ ] GRID";
+        if (gridBackground) gridBackground.color = enabled ? new Color(0.1f,0.45f,0.38f,0.85f) : new Color(0f,0f,0f,0.55f);
+    }
     private Vector2? digPosition;
     public bool ConsumeDig(out Vector2? position) { bool v = digQueued; position = digPosition; digQueued = false; digPosition = null; return v; }
     private void QueueDig(Vector2? position) { digPosition = position; digQueued = true; }
-    public bool ConsumeBuild() { bool v = buildQueued; buildQueued = false; return v; }
+    public bool ConsumeBuild(out Vector2? position) { bool v = buildQueued; position=buildPosition; buildQueued=false; buildPosition=null; return v; }
+    public bool ConsumeBuild() => ConsumeBuild(out _);
+    private void QueueBuild(Vector2? position) { buildPosition=position; buildQueued=true; }
+    private void QueueTap(Vector2 position) { if(GridTapBuild) QueueBuild(position); else QueueDig(position); }
     public int ConsumeBrush() { int v = brushQueued; brushQueued = -1; return v; }
     private void OnEnable() { Active = this; }
     private void OnDisable() { if (Active == this) Active = null; digHeld = digQueued = buildQueued = jumpHeld = downHeld = jumpQueued = false; Running = false; Move = Vector2.zero; }
     private void Update() {
+        RefreshGridLabel();
         if (digHeld && Time.unscaledTime >= nextDig) { QueueDig(null); nextDig = Time.unscaledTime + 0.35f; }
     }
     private void SetDig(bool held) {
@@ -148,6 +166,14 @@ public sealed class MobileTouchControls : MonoBehaviour
         AddAction(root, "DigButton", "DIG", new Vector2(-155f, 350f), TouchArea.Kind.Dig);
         AddAction(root, "BuildButton", "BUILD", new Vector2(-155f, 515f), TouchArea.Kind.Build);
         brushLabel = AddAction(root, "BrushButton", "SPHERE", new Vector2(-155f, 680f), TouchArea.Kind.Brush);
+        var grid = Panel(root, "GridToggle", new Vector2(0f,1f), new Vector2(230f,100f), new Vector2(140f,-72f), new Color(0f,0f,0f,0.55f));
+        Label(grid,"[ ] GRID");
+        gridLabel=grid.GetComponentInChildren<Text>(); gridBackground=grid.GetComponent<Image>();
+        var gridHandler=grid.gameObject.AddComponent<TouchArea>(); gridHandler.owner=this; gridHandler.kind=TouchArea.Kind.Grid;
+        var tap = Panel(root, "GridTouchMode", new Vector2(0f,1f), new Vector2(245f,100f), new Vector2(390f,-72f), new Color(0f,0f,0f,0.55f));
+        Label(tap,"TAP: DIG"); tapButton=tap.gameObject; tapLabel=tap.GetComponentInChildren<Text>();
+        var tapHandler=tap.gameObject.AddComponent<TouchArea>(); tapHandler.owner=this; tapHandler.kind=TouchArea.Kind.TapMode;
+        RefreshGridLabel();
         var downLabel = AddAction(root, "DownButton", "DOWN", new Vector2(-325f, 160f), TouchArea.Kind.Down);
         downButton = downLabel.transform.parent.gameObject;
         downButton.SetActive(false);
@@ -179,7 +205,7 @@ public sealed class MobileTouchControls : MonoBehaviour
 
     private sealed class TouchArea : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
     {
-        internal enum Kind { Look, Joystick, Run, Jump, Dig, Build, Brush, Down }
+        internal enum Kind { Look, Joystick, Run, Jump, Dig, Build, Brush, Down, Grid, TapMode }
         internal Kind kind;
         internal MobileTouchControls owner;
         private int activePointer = int.MinValue;
@@ -192,35 +218,40 @@ public sealed class MobileTouchControls : MonoBehaviour
             if (activePointer != int.MinValue) return;
             activePointer = eventData.pointerId;
             startPosition = eventData.position; startTime = Time.unscaledTime; dragged = false;
+            if (kind == Kind.Look) owner.GridAimPosition=eventData.position;
             if (kind == Kind.Joystick) owner.SetStick(eventData.position, eventData.pressEventCamera);
             else if (kind == Kind.Run) owner.SetRun(true);
             else if (kind == Kind.Jump) { owner.jumpHeld = true; owner.Jump(); }
             else if (kind == Kind.Down) owner.downHeld = true;
             else if (kind == Kind.Dig) owner.SetDig(true);
-            else if (kind == Kind.Build) owner.buildQueued = true;
+            else if (kind == Kind.Build) owner.QueueBuild(null);
             else if (kind == Kind.Brush) owner.CycleBrush();
+            else if (kind == Kind.Grid) { Unlimited.HybridWorld.GridBrush.Enabled = !Unlimited.HybridWorld.GridBrush.Enabled; owner.RefreshGridLabel(); }
+            else if (kind == Kind.TapMode) { owner.tapBuild = !owner.tapBuild; owner.RefreshGridLabel(); }
         }
         public void OnDrag(PointerEventData eventData)
         {
             if (activePointer != eventData.pointerId) return;
             if (kind == Kind.Joystick) owner.SetStick(eventData.position, eventData.pressEventCamera);
-            else if (kind == Kind.Look) { dragged = true; owner.AddLook(eventData.delta); }
+            else if (kind == Kind.Look) { dragged = true; owner.GridAimPosition=null; owner.AddLook(eventData.delta); }
         }
         public void OnPointerUp(PointerEventData eventData)
         {
             if (activePointer != eventData.pointerId) return;
             activePointer = int.MinValue;
+            if (kind == Kind.Look) owner.GridAimPosition=null;
             if (kind == Kind.Joystick) owner.ResetStick();
             else if (kind == Kind.Run) owner.SetRun(false);
             else if (kind == Kind.Jump) owner.jumpHeld = false;
             else if (kind == Kind.Down) owner.downHeld = false;
             else if (kind == Kind.Dig) owner.SetDig(false);
-            else if (kind == Kind.Look && !dragged && Time.unscaledTime - startTime <= 0.3f && Vector2.Distance(startPosition, eventData.position) <= 12f) owner.QueueDig(eventData.position);
+            else if (kind == Kind.Look && !dragged && Time.unscaledTime - startTime <= 0.3f && Vector2.Distance(startPosition, eventData.position) <= 12f) owner.QueueTap(eventData.position);
         }
         private void OnDisable()
         {
             activePointer = int.MinValue;
             if (owner == null) return;
+            if (kind == Kind.Look) owner.GridAimPosition=null;
             if (kind == Kind.Joystick) owner.ResetStick();
             if (kind == Kind.Run) owner.SetRun(false);
             if (kind == Kind.Dig) owner.SetDig(false);

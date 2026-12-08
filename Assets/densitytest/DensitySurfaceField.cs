@@ -251,33 +251,70 @@ namespace Unlimited.DensityTest
         }
 
         private readonly HashSet<Vector3Int> sharpCells = new HashSet<Vector3Int>();
+        private readonly Dictionary<Vector3Int,bool> gridSamples = new Dictionary<Vector3Int,bool>();
+        // Reserved X addresses in the existing saved sharp-cell array. Real local
+        // sample indices are small; the marker retains Y for cube indexing/rebasing.
+        private const int GridAirTag = 1000000, GridSolidTag = 2000000;
+        public IReadOnlyDictionary<Vector3Int,bool> GridSamples => gridSamples;
 
         public Vector3Int[] CopySharpCells()
         {
-            var copy = new Vector3Int[sharpCells.Count];
+            var copy = new Vector3Int[sharpCells.Count + gridSamples.Count];
             sharpCells.CopyTo(copy);
+            int i = sharpCells.Count;
+            foreach (var entry in gridSamples)
+            {
+                var key = entry.Key;
+                copy[i++] = new Vector3Int(key.x + (entry.Value ? GridSolidTag : GridAirTag), key.y, key.z);
+            }
             return copy;
         }
 
         public void RestoreSharpCells(Vector3Int[] cells, int shiftY)
         {
             sharpCells.Clear();
-            foreach (var cell in cells) sharpCells.Add(new Vector3Int(cell.x, cell.y + shiftY, cell.z));
+            gridSamples.Clear();
+            foreach (var cell in cells)
+            {
+                if (cell.x >= GridAirTag)
+                {
+                    bool solid = cell.x >= GridSolidTag;
+                    MarkGridSample(cell.x - (solid ? GridSolidTag : GridAirTag), cell.y + shiftY, cell.z, solid);
+                }
+                else sharpCells.Add(new Vector3Int(cell.x, cell.y + shiftY, cell.z));
+            }
         }
 
-        public bool HasSharpCells => sharpCells.Count != 0;
-
+        public bool HasSharpCells => sharpCells.Count != 0 || gridSamples.Count != 0;
         public bool IsSharpCell(int x, int y, int z) => sharpCells.Contains(new Vector3Int(x,y,z));
+
+        public void MarkGridSample(int x, int y, int z, bool solid)
+        {
+            if (x < 0 || x >= W || y < 0 || y >= H || z < 0 || z >= D) return;
+            gridSamples[new Vector3Int(x,y,z)] = solid;
+        }
+
+        public bool HasGridSamplesInBand(int low, int high)
+        {
+            foreach (var entry in gridSamples)
+                if (entry.Key.y >= low && entry.Key.y <= high) return true;
+            return false;
+        }
 
         public void MarkBrushCells(DensityDigResult result, bool sharp)
         {
             foreach (var column in result.TouchedColumns)
-            for (int x = column.x - 1; x <= column.x; x++)
-            for (int z = column.z - 1; z <= column.z; z++)
-            for (int y = Mathf.FloorToInt(column.minY) - 1; y <= Mathf.CeilToInt(column.maxY); y++)
             {
-                var key = new Vector3Int(x,y,z);
-                if (sharp) sharpCells.Add(key); else sharpCells.Remove(key);
+                // Free-form edits take precedence for the specific samples they edit.
+                for (int y = Mathf.CeilToInt(column.minY); gridSamples.Count != 0 && y <= Mathf.FloorToInt(column.maxY); y++)
+                    gridSamples.Remove(new Vector3Int(column.x,y,column.z));
+                for (int x = column.x - 1; x <= column.x; x++)
+                for (int z = column.z - 1; z <= column.z; z++)
+                for (int y = Mathf.FloorToInt(column.minY) - 1; y <= Mathf.CeilToInt(column.maxY); y++)
+                {
+                    var key = new Vector3Int(x,y,z);
+                    if (sharp) sharpCells.Add(key); else sharpCells.Remove(key);
+                }
             }
         }
 
@@ -467,6 +504,7 @@ namespace Unlimited.DensityTest
         public void BuildSurfaceCache()
         {
             sharpCells.Clear();
+            gridSamples.Clear();
             Array.Clear(
                 surfaceCache,
                 0,

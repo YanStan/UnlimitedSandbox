@@ -200,6 +200,16 @@ namespace Unlimited.DensityTest
                 }
                 else FillFromCubes(densityOrigin, densitySize, densities);
 
+                // Explicit block edits override cave wall-cut blended signs only at
+                // the edited lattice sample. The density columns still carry the edit.
+                foreach (var entry in field.GridSamples)
+                {
+                    var k = entry.Key;
+                    int3 d = new int3(k.x,k.y,k.z) - densityOrigin;
+                    if (math.any(d < 0) || math.any(d >= densitySize)) continue;
+                    densities[(d.x * densitySize.y + d.y) * densitySize.z + d.z] = entry.Value ? -0.5f : 0.5f;
+                }
+
                 // JOB 2: Surface Nets for all cells; replace only marked sharp cells.
                 bool hasSharp = false;
                 var maskTimer = System.Diagnostics.Stopwatch.StartNew();
@@ -212,6 +222,23 @@ namespace Unlimited.DensityTest
                         bool sharp = field.IsSharpCell(c.x, c.y, c.z);
                         sharpMask[i] = (byte)(sharp ? 1 : 0);
                         hasSharp |= sharp;
+                    }
+                    // Each edited sample owns eight surrounding dual cells. Their
+                    // vertices sit at the cell midpoint, so its six voxel faces
+                    // are exactly on the 1 m grid (shared by both adjacent blocks).
+                    foreach (var entry in field.GridSamples)
+                    {
+                        var k = entry.Key;
+                        int3 sample = new int3(k.x,k.y,k.z) - cellOrigin;
+                        for (int dx = -1; dx <= 0; dx++)
+                        for (int dy = -1; dy <= 0; dy++)
+                        for (int dz = -1; dz <= 0; dz++)
+                        {
+                            int3 c = sample + new int3(dx,dy,dz);
+                            if (math.any(c < 0) || math.any(c >= cellSize)) continue;
+                            sharpMask[(c.x*cellSize.y+c.y)*cellSize.z+c.z] = 2;
+                            hasSharp = true;
+                        }
                     }
                 }
                 SharpMaskMilliseconds += maskTimer.Elapsed.TotalMilliseconds;

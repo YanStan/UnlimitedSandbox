@@ -40,6 +40,14 @@ namespace Unlimited.DensityTest
             int3 p = new int3(index / (CellGridSize.y * CellGridSize.z),
                 index / CellGridSize.z % CellGridSize.y, index % CellGridSize.z);
             int3 cell = CellGridOrigin + p;
+            if (SharpMask[index] == 2)
+            {
+                CellVertices[index] = new DensityCellVertex {
+                    active = 1,
+                    position = (float3)cell + new float3(0.5f) - new float3(WorldWidth * 0.5f, 0f, WorldDepth * 0.5f)
+                };
+                return;
+            }
             var hits = new FixedList512Bytes<DensityHermiteSample>();
             DensityHermite.Collect(Densities, DensityGridOrigin, DensityGridSize, cell, ref hits);
             if (!DensityQef.Solve(in hits, out float3 vertex))

@@ -22,6 +22,8 @@ namespace Unlimited.HybridWorld
             TestCubicSnapshot();
             TestCubicRuntimeStorage();
             TestLocalBrushWindow();
+            try { GridBrush.TestTargets(); TestGridDensity(); Debug.Log("[GridBrush] PASS: targeting, density and saved grid masks"); }
+            catch(Exception e) { Debug.LogError("[GridBrush] FAIL: "+e); }
             var probe = new GameObject("Hybrid Density Patch Probe").AddComponent<HybridDensityPatchProbe>();
             var settings = UnityEngine.Object.FindFirstObjectByType<HybridWorldSettings>();
             if (settings != null) {
@@ -860,6 +862,7 @@ namespace Unlimited.HybridWorld
             if(Keyboard.current!=null && Keyboard.current.f9Key.wasPressedThisFrame) { SaveWorld(); return; }
             var keyboard=Keyboard.current;
             if(keyboard!=null) {
+                if(keyboard.gKey.wasPressedThisFrame && !Unlimited.RuntimePerformance.IsOpen && global::MobileTouchControls.Active == null) GridBrush.Enabled = !GridBrush.Enabled;
                 var nextShape=brushShape;
                 if(keyboard.digit1Key.wasPressedThisFrame) nextShape=DensityBrushShape.Hemisphere;
                 else if(keyboard.digit2Key.wasPressedThisFrame) nextShape=DensityBrushShape.Sphere;
@@ -876,13 +879,13 @@ namespace Unlimited.HybridWorld
                     SaveWorld();
                 }
             }
-            if(Unlimited.RuntimePerformance.IsOpen) { BrushPreview.Hide(); LoadOne(); return; }
+            if(Unlimited.RuntimePerformance.IsOpen) { BrushPreview.Hide(); GridBrushPreview.Hide(); LoadOne(); return; }
             bool preview=false; // Disable destructive preview/reset hotkey in diagnostic builds.
             var mobileControls = global::MobileTouchControls.Active;
             bool mobileInput = Application.isMobilePlatform || mobileControls != null;
-            Vector2? digPosition = null;
-            bool dig = mobileInput ? mobileControls != null && mobileControls.ConsumeDig(out digPosition) : Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-            bool build = mobileInput ? mobileControls != null && mobileControls.ConsumeBuild() : Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+            Vector2? digPosition = null, buildPosition = null;
+            bool dig = mobileInput ? mobileControls != null && mobileControls.ConsumeDig(out digPosition) : Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && !GridBrush.BlocksDesktopClick();
+            bool build = mobileInput ? mobileControls != null && mobileControls.ConsumeBuild(out buildPosition) : Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame && !GridBrush.BlocksDesktopClick();
             if (mobileControls != null) {
                 switch (mobileControls.ConsumeBrush()) {
                     case 0: brushShape = DensityBrushShape.Hemisphere; break;
@@ -894,16 +897,26 @@ namespace Unlimited.HybridWorld
             if (build) dig = false;
             if(preview && (patches.Count>0 || strikes.Count>0 || pending.Count>0)) { dirtyPatches.Clear(); ClearPatches(); pending.Clear(); savedCache.Clear(); saveDirty=true; SaveWorld(true); return; }
             if(!preview && !dig && !build) { UpdateBrushPreview(); int before=pending.Count; LoadOne(); if(before==pending.Count) TickSurfaceEntrances(); return; }
-            BrushPreview.Hide();
+            BrushPreview.Hide(); GridBrushPreview.Hide();
             var cam=FindPlayerCamera(); if(!cam) { Debug.LogWarning("[HybridDig] No player camera"); return; }
             Vector3? targetPoint=null;
             if(!preview) {
-                Ray actionRay = dig && digPosition.HasValue ? cam.ScreenPointToRay(digPosition.Value) : new Ray(cam.transform.position, cam.transform.forward);
+                Vector2? actionPosition = build ? buildPosition : digPosition;
+                Ray actionRay = actionPosition.HasValue ? cam.ScreenPointToRay(actionPosition.Value) : new Ray(cam.transform.position, cam.transform.forward);
                 if (!TryBrushTarget(actionRay, out var point, out var tree, out var surfaceHit)) return;
                 var mob = surfaceHit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>();
                 if (mob != null) { if (dig) mob.Hit(); return; }
                 if (tree != null) { if (dig) tree.Hit(); return; }
-                DigAcross(point,build,!build && debrisEnabled?HitSurfaceMaterial(surfaceHit):null); return;
+                var shape = brushShape;
+                var size = BrushSize();
+                if (GridBrush.Enabled) {
+                    GridBrush.Targets(surfaceHit.point,surfaceHit.normal,actionRay.direction,out var digCell,out var buildCell);
+                    point = build ? buildCell : digCell;
+                    if(build && GridBrush.OverlapsPlayer(point,cam)) return;
+                    shape = DensityBrushShape.SharpCube;
+                    size = GridBrush.Size;
+                }
+                DigAcross(point,build,!build && debrisEnabled?HitSurfaceMaterial(surfaceHit):null,shape,size); return;
             }
             var go=new GameObject("Hybrid Patch State"); go.transform.SetParent(transform,false);
             var next=go.AddComponent<HybridDensityPatchProbe>(); next.worker=true; next.owner=this;
@@ -932,8 +945,19 @@ namespace Unlimited.HybridWorld
         void UpdateBrushPreview() {
             using var timing=Unlimited.DigTiming.Measure("brushPreview");
             var cam=FindPlayerCamera();
-            if(!cam || !TryBrushTarget(new Ray(cam.transform.position,cam.transform.forward),out var point,out var tree,out var hit) || tree!=null || hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>() != null) { BrushPreview.Hide(); return; }
-            BrushPreview.Show(point,brushShape,BrushSize());
+            var mobile = global::MobileTouchControls.Active;
+            Vector2? touch = GridBrush.Enabled && mobile != null ? mobile.GridAimPosition : null;
+            if(!cam) { BrushPreview.Hide(); GridBrushPreview.Hide(); return; }
+            Ray ray = touch.HasValue ? cam.ScreenPointToRay(touch.Value) : new Ray(cam.transform.position,cam.transform.forward);
+            if(!TryBrushTarget(ray,out var point,out var tree,out var hit) || tree!=null || hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>() != null) { BrushPreview.Hide(); GridBrushPreview.Hide(); return; }
+            if (GridBrush.Enabled) {
+                BrushPreview.Hide();
+                GridBrush.Targets(hit.point,hit.normal,ray.direction,out var digCell,out var adjacentCell);
+                GridBrushPreview.Show(digCell,adjacentCell-digCell);
+            } else {
+                GridBrushPreview.Hide();
+                BrushPreview.Show(point,brushShape,BrushSize());
+            }
         }
         void ClearPatches() {
             foreach(var w in patches) if(w) { w.Restore(); Destroy(w.gameObject); }
@@ -1026,7 +1050,7 @@ namespace Unlimited.HybridWorld
             var key=ColumnKey(WorldCoordinates.DensityAt(o));
             return columnOwners.TryGetValue(key,out var w) && w && w.patch ? w : null;
         }
-        void DigAcross(Vector3 p, bool build, Material debrisMaterial) {
+        void DigAcross(Vector3 p, bool build, Material debrisMaterial, DensityBrushShape shape, Vector2 size) {
             using var timing = Unlimited.DigTiming.Strike(p, build, patches.Count, strikes.Count);
             var added=new List<HybridDensityPatchProbe>();
             var affected=new List<HybridDensityPatchProbe>();
@@ -1040,7 +1064,6 @@ namespace Unlimited.HybridWorld
             var rebuildSections=new List<Func<int,bool>>();
             var debris = new List<Vector3>();
             try {
-                var size=BrushSize();
                 float reach=size.x+1f;
                 int x0=Mathf.FloorToInt((p.x-reach)/16), x1=Mathf.FloorToInt((p.x+reach)/16);
                 int z0=Mathf.FloorToInt((p.z-reach)/16), z1=Mathf.FloorToInt((p.z+reach)/16);
@@ -1096,13 +1119,13 @@ namespace Unlimited.HybridWorld
                     // Import virgin cave density before comparing removed matter. The rollback
                     // copy above must remain from before the import, in case the transaction fails.
                     bool touchesBrush=Mathf.Abs(p.x-c.x)<=12+size.x && Mathf.Abs(p.z-c.z)<=12+size.x;
-                    bool seeded=touchesBrush && w.PrepareLocalDensity(p,size.x*(brushShape==DensityBrushShape.Hemisphere?1.5f:1f));
+                    bool seeded=touchesBrush && w.PrepareLocalDensity(p,size.x*(shape==DensityBrushShape.Hemisphere?1.5f:1f));
                     var debrisBefore=backup; int debrisBase=oldBases[oldBases.Count-1];
                     if(seeded && !build && debrisEnabled) {
                         debrisBefore=w.activeField.SnapshotColumnReferences();
                         debrisBase=w.activeBaseY;
                     }
-                    using (Unlimited.DigTiming.Measure("brush")) w.ApplyStrike(p,build,brushShape,size,false);
+                    using (Unlimited.DigTiming.Measure("brush")) w.ApplyStrike(p,build,shape,size,false);
                     if (!build && debrisEnabled) {
                         using (Unlimited.DigTiming.Measure("debrisCollect")) CollectRemoved(w, debrisBefore, debrisBase, p, size.x, debris);
                     }
@@ -1112,7 +1135,7 @@ namespace Unlimited.HybridWorld
                     // Selection is in WORLD section coordinates, even when the patch's base shifts.
                     // A new horizontal neighbour changes only the heightfield stitching, not cave sections.
                     int oldBase=oldBases[oldBases.Count-1], oldTop=oldTops[oldTops.Count-1];
-                    float margin=size.x*(brushShape==DensityBrushShape.Hemisphere?1.5f:1f)+4f;
+                    float margin=size.x*(shape==DensityBrushShape.Hemisphere?1.5f:1f)+4f;
                     float lo=p.y-margin, hi=p.y+margin;
                     bool lower=w.activeBaseY<oldBase, upper=w.activeTopY>oldTop;
                     float groundLo=w.rockDepthHeights!=null?Mathf.Min(w.surfaceMinY,w.rockDepthMin):w.terrain.GetPosition().y;
@@ -1152,8 +1175,8 @@ namespace Unlimited.HybridWorld
                 }
                 foreach(var w in affected) { w.virginEntrance=false; dirtyPatches.Add(w); }
                 saveDirty=true;
-                strikes.Add(p); buildStrikes.Add(build); shapeStrikes.Add(brushShape); sizeStrikes.Add(size); using (Unlimited.DigTiming.Measure("physicsSync")) Physics.SyncTransforms();
-                if(build) { lastBuildBrush=p; lastBuildExtent=size.x; safetyFrames=3; LiftPlayerAboveBuild(p); }
+                strikes.Add(p); buildStrikes.Add(build); shapeStrikes.Add(shape); sizeStrikes.Add(size); using (Unlimited.DigTiming.Measure("physicsSync")) Physics.SyncTransforms();
+                if(build && size.y>=0f) { lastBuildBrush=p; lastBuildExtent=size.x; safetyFrames=3; LiftPlayerAboveBuild(p); }
                 if (!build && debrisEnabled && debris.Count > 0) {
                     try { using var debrisTiming=Unlimited.DigTiming.Measure("debrisEmit"); TriangularDigDebris.Emit(debris, p, debrisMaterial, debrisPerHit, debrisPickupDelay, debrisPickupSpeed, FindPlayerCamera()); }
                     catch(Exception effectError) { Debug.LogWarning("[DigDebris] " + effectError.Message); }
@@ -1344,6 +1367,38 @@ namespace Unlimited.HybridWorld
             } catch(Exception e) { Debug.LogError("[CaveDensityLocalBrush] FAIL: "+e); }
             finally { Destroy(go); }
         }
+        static void TestGridDensity() {
+            var go = new GameObject("Grid density self-test");
+            try {
+                var cfg=go.AddComponent<DensityWorldConfig>();
+                cfg.width=8; cfg.depth=8; cfg.height=32; cfg.noDigBorderVoxels=0;
+                var field=new DensitySurfaceField(cfg);
+                var center=new Vector3(0,8,0);
+                var box=new Bounds(center,Vector3.one);
+                var op=new DensityDigOperation(field,cfg,true);
+                var built=op.BuildBox(box);
+                if(built.TouchedColumns.Count!=1) throw new Exception("Grid build must touch exactly one column");
+                field.MarkGridSample(4,8,4,true);
+                using (var pipeline = new DensityMeshPipeline(field)) {
+                    var mesh = pipeline.BuildChunkMesh(2,6,2,6,10,6);
+                    try {
+                        if (!mesh || mesh.vertexCount!=8 || mesh.GetIndexCount(0)!=36) throw new Exception("Grid cube mesh topology");
+                        foreach(var v in mesh.vertices)
+                            if(Mathf.Abs(Mathf.Abs(v.x)-0.5f)>0.001f || Mathf.Abs(Mathf.Abs(v.y-8f)-0.5f)>0.001f || Mathf.Abs(Mathf.Abs(v.z)-0.5f)>0.001f)
+                                throw new Exception("Grid vertex not on lattice: "+v);
+                    } finally { if(mesh) Destroy(mesh); }
+                }
+                var restored=new DensitySurfaceField(cfg);
+                restored.RestoreSharpCells(field.CopySharpCells(),1);
+                if(!restored.GridSamples.TryGetValue(new Vector3Int(4,9,4),out bool solid) || !solid) throw new Exception("Grid snapshot/shift");
+                var dug=op.DigBox(box);
+                if(dug.TouchedColumns.Count!=1) throw new Exception("Grid dig must touch exactly one column");
+                field.MarkGridSample(4,8,4,false);
+                if(field.GridSamples[new Vector3Int(4,8,4)]) throw new Exception("Grid removal sign");
+                field.MarkBrushCells(dug,false);
+                if(field.GridSamples.Count!=0) throw new Exception("Freeform must release grid sample");
+            } finally { Destroy(go); }
+        }
         void EnsureVerticalRange(float worldY, float extent)
         {
             int bottom=Mathf.Min(activeBaseY, Mathf.FloorToInt((worldY-Mathf.Max(48f,extent+48f))/16f)*16);
@@ -1389,7 +1444,11 @@ namespace Unlimited.HybridWorld
                 if(shape==DensityBrushShape.Hemisphere) local.y+=build?-size.x*0.5f:size.x*0.5f;
                 result=build?operation.BuildSphere(local,size.x):operation.DigSphere(local,size.x);
             }
-            activeField.MarkBrushCells(result,shape==DensityBrushShape.SharpCube);
+            if(shape==DensityBrushShape.SharpCube && size.y<0f) {
+                // Record this sample even if the column interval was already empty/solid:
+                // cave wall cuts can otherwise override the sign in the density sampler.
+                activeField.MarkGridSample(activeField.WorldToGridX(local.x),Mathf.RoundToInt(local.y),activeField.WorldToGridZ(local.z),build);
+            } else activeField.MarkBrushCells(result,shape==DensityBrushShape.SharpCube);
         }
         static Camera FindPlayerCamera()
         {
@@ -1439,7 +1498,7 @@ namespace Unlimited.HybridWorld
             if(worker) {
                 if(owner && owner.dirtyPatches.Contains(this)) owner.CachePatch(this);
                 Restore();
-            } else { BrushPreview.Hide(); ShutdownSave(); ClearPatches(); }
+            } else { BrushPreview.Hide(); GridBrushPreview.Hide(); ShutdownSave(); ClearPatches(); }
         }
         static List<Vector3> Clip(List<Vector3> input,int axis,float bound,bool greater)
         {
@@ -1458,7 +1517,11 @@ namespace Unlimited.HybridWorld
         string seamStatus = "";
         float seamStatusUntil;
         void OnGUI() {
-            if(worker || string.IsNullOrEmpty(seamStatus) || Time.unscaledTime > seamStatusUntil) return;
+            if(worker) return;
+            if(!Application.isMobilePlatform && global::MobileTouchControls.Active==null && !Unlimited.RuntimePerformance.IsOpen) {
+                GridBrush.Enabled = GUI.Toggle(GridBrush.DesktopRect,GridBrush.Enabled,"Grid (G)");
+            }
+            if(string.IsNullOrEmpty(seamStatus) || Time.unscaledTime > seamStatusUntil) return;
             GUI.Box(new Rect(10, 10, Mathf.Min(Screen.width-20, 850), 65), seamStatus);
         }
         void ReportSeam() {
@@ -2083,6 +2146,7 @@ namespace Unlimited.HybridWorld
         // Mixed/uncertain windows still go through the unmodified mesher.
         static bool SectionCouldContainSurface(DensitySurfaceField field,int y) {
             int lo=y-2, hi=y+17; // exact halo used by DensityMeshPipeline
+            if(field.HasGridSamplesInBand(lo,hi)) return true;
             bool allSolid=lo>=0 && hi<field.H, allAir=true;
             foreach(var column in field.surfaceCache) {
                 bool solid=false, intersects=false, hasBottom=false;

@@ -124,18 +124,26 @@ public class PlayerController : MonoBehaviour
         flying = false;
         verticalVelocity = 0f;
         lastSpaceTime = -100f;
-        controller.height = 2f;
         controller.radius = 0.4f;
-        controller.center = new Vector3(0f, 1f, 0f);
+        controller.height = 1.7f;
+        controller.center = new Vector3(0f, controller.height * 0.5f, 0f);
 
         playerCamera = GetComponentInChildren<Camera>();
         if (playerCamera == null)
         {
             var cameraObject = new GameObject("PlayerCamera");
             cameraObject.transform.SetParent(transform, false);
-            cameraObject.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+            cameraObject.transform.localPosition = new Vector3(0f, 1.5f, 0f);
             playerCamera = cameraObject.AddComponent<Camera>();
             playerCamera.fieldOfView = 75f;
+        }
+        // Apply eye height to scene cameras as well as runtime-created cameras.
+        // Preserve their horizontal offset, even if the camera is nested.
+        if (playerCamera.transform != transform)
+        {
+            Vector3 eye = transform.InverseTransformPoint(playerCamera.transform.position);
+            eye.y = 1.5f;
+            playerCamera.transform.position = transform.TransformPoint(eye);
         }
 
         mobile = Application.isMobilePlatform || forceMobileControlsInEditor;
@@ -208,7 +216,7 @@ public class PlayerController : MonoBehaviour
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !Unlimited.HybridWorld.GridBrush.BlocksDesktopClick())
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
