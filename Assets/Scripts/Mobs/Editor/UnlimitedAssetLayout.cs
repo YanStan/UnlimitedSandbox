@@ -89,8 +89,51 @@ namespace Unlimited.Mobs.Editor
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
             return tex && tex.width == 64 && tex.height == 64;
         }
+        static bool IsLionSource512(string p)
+        {
+            switch(p)
+            {
+                case "Assets/lionGuardian/Textures/Texture1/T_Skin1_LionGuard_Armor_Albedo.tga":
+                case "Assets/lionGuardian/Textures/Texture1/T_Skin1_LionGuard_Armor_Normal.tga":
+                case "Assets/lionGuardian/Textures/Texture1/T_Skin1_LionGuard_Armor_Occlusion.tga":
+                case "Assets/lionGuardian/Textures/Texture1/T_Skin1_LionGuard_Armor_metalness_gloss.tga":
+                case "Assets/lionGuardian/Textures/Texture1/T_Skin1_LionGuard_Halbert_Albedo.tga":
+                case "Assets/lionGuardian/Textures/Texture1/T_Skin1_LionGuard_Halbert_Normal.tga":
+                case "Assets/lionGuardian/Textures/Texture1/T_Skin1_LionGuard_Halbert_Occlusion.tga":
+                case "Assets/lionGuardian/Textures/Texture1/T_Skin1_LionGuard_Halbert_metalness_gloss.tga":
+                case "Assets/lionGuardian/Textures/Texture2/T_Skin2_LionGuard_Armor_Albedo.tga":
+                case "Assets/lionGuardian/Textures/Texture2/T_Skin2_LionGuard_Armor_Normal.tga":
+                case "Assets/lionGuardian/Textures/Texture2/T_Skin2_LionGuard_Armor_Occlusion.tga":
+                case "Assets/lionGuardian/Textures/Texture2/T_Skin2_LionGuard_Armor_metalness_gloss.tga":
+                case "Assets/lionGuardian/Textures/Texture2/T_Skin2_LionGuard_Halbert_Albedo.tga":
+                case "Assets/lionGuardian/Textures/Texture2/T_Skin2_LionGuard_Halbert_Normal.tga":
+                case "Assets/lionGuardian/Textures/Texture2/T_Skin2_LionGuard_Halbert_Occlusion.tga":
+                case "Assets/lionGuardian/Textures/Texture2/T_Skin2_LionGuard_Halbert_metalness_gloss.tga":
+                case "Assets/lionGuardian/Textures/Texture3/T_Skin3_LionGuard_Armor_Albedo.tga":
+                case "Assets/lionGuardian/Textures/Texture3/T_Skin3_LionGuard_Armor_Normal.tga":
+                case "Assets/lionGuardian/Textures/Texture3/T_Skin3_LionGuard_Armor_Occlusion.tga":
+                case "Assets/lionGuardian/Textures/Texture3/T_Skin3_LionGuard_Armor_metalness_gloss.tga":
+                case "Assets/lionGuardian/Textures/Texture3/T_Skin3_LionGuard_Halbert_Albedo.tga":
+                case "Assets/lionGuardian/Textures/Texture3/T_Skin3_LionGuard_Halbert_Normal.tga":
+                case "Assets/lionGuardian/Textures/Texture3/T_Skin3_LionGuard_Halbert_Occlusion.tga":
+                case "Assets/lionGuardian/Textures/Texture3/T_Skin3_LionGuard_Halbert_metalness_gloss.tga":
+                case "Assets/lionGuardian/Textures/TextureBody/T_SkinAll_LionGuard_Body_Albedo.tga":
+                case "Assets/lionGuardian/Textures/TextureBody/T_SkinAll_LionGuard_Body_Normal.tga":
+                case "Assets/lionGuardian/Textures/TextureBody/T_SkinAll_LionGuard_Body_Occlusion.tga":
+                case "Assets/lionGuardian/Textures/TextureBody/T_SkinAll_LionGuard_Body_metalness_gloss.tga":
+                case "Assets/lionGuardian/Textures/Textures_Eyes/T_SkinAll_LionGuard_eye_Emmi.tga":
+                case "Assets/lionGuardian/Textures/Textures_Eyes/T_SkinAll_LionGuard_eye_Emmi2.tga":
+                case "Assets/lionGuardian/Textures/Textures_Eyes/T_SkinAll_LionGuard_eye_albedo red.tga":
+                case "Assets/lionGuardian/Textures/Textures_Eyes/T_SkinAll_LionGuard_eye_albedo_blye.tga":
+                case "Assets/lionGuardian/Textures/Textures_Eyes/T_SkinAll_LionGuard_eye_metall_gloss.tga":
+                case "Assets/lionGuardian/Textures/Textures_Eyes/T_SkinAll_LionGuard_eye_normal.tga":
+                    var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+                    return tex && tex.width == 512 && tex.height == 512;
+                default: return false;
+            }
+        }
         internal static string[] Violations(IEnumerable<string> paths) => paths.Where(p=>p.StartsWith("Assets/",StringComparison.Ordinal)&&!InEditor(p)&&
-            (IsOurBake(p)||(IsRaster(p)&&!IsCreatureSource64(p))||IsAnim(p)&&!p.StartsWith(Animations,StringComparison.Ordinal)||OwnPath(p)&&(IsShader(p)||IsMaterial(p))&&!p.StartsWith(Materials,StringComparison.Ordinal))).Distinct().OrderBy(p=>p).ToArray();
+            (IsOurBake(p)||(IsRaster(p)&&!IsCreatureSource64(p)&&!IsLionSource512(p)&&p!="Assets/MapMagic/Demo/Grass/Textures/Sedge.tif")||IsAnim(p)&&!p.StartsWith(Animations,StringComparison.Ordinal)&&p!="Assets/lionGuardian/lionGuardian Animator Controller.controller"||OwnPath(p)&&(IsShader(p)||IsMaterial(p))&&!p.StartsWith(Materials,StringComparison.Ordinal))).Distinct().OrderBy(p=>p).ToArray();
         [MenuItem("Unlimited/Assets/Audit APK texture and animation dependencies")]
         public static void Audit()
         {

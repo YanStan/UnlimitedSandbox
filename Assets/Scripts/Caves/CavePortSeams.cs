@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using System.Threading.Tasks;
 
 namespace Unlimited.Caves {
 // A short sleeve across the actual port contours. It overlaps both original
@@ -17,12 +18,15 @@ internal sealed class CavePortSeams {
  readonly Dictionary<(Mesh,Quaternion,Mesh,Quaternion,int),Mesh> geometryCache=new Dictionary<(Mesh,Quaternion,Mesh,Quaternion,int),Mesh>();
  readonly HashSet<Mesh> cachedMeshes=new HashSet<Mesh>();
  readonly HashSet<(Vector3Int,int)> dirtyPorts=new HashSet<(Vector3Int,int)>();
- public void Clear(){foreach(var go in bridges.Values) Dispose(go);bridges.Clear();}
- public void ReleaseCache(){Clear();foreach(var mesh in cachedMeshes)if(mesh)Object.Destroy(mesh);cachedMeshes.Clear();geometryCache.Clear();}
+ readonly HashSet<(Vector3Int,int)> pendingPorts=new();
+ public bool HasPending => pendingPorts.Count>0;
+ public void Clear(){pendingPorts.Clear();foreach(var go in bridges.Values) Dispose(go);bridges.Clear();}
+ public void ReleaseCache(){Clear();foreach(var mesh in cachedMeshes)if(mesh)Object.Destroy(mesh);cachedMeshes.Clear();geometryCache.Clear();outlineCache.Clear();outlineJobs.Clear();}
  void Dispose(GameObject go){if(!go)return;go.SetActive(false);var f=go.GetComponent<MeshFilter>();if(f&&f.sharedMesh&&!cachedMeshes.Contains(f.sharedMesh))Object.Destroy(f.sharedMesh);Object.Destroy(go);}
  static Mesh SourceMesh(GameObject go){var clip=go.GetComponent<CaveReplacementClip>();return clip?clip.Source:go.GetComponent<MeshFilter>().sharedMesh;}
  public void RefreshLocal(Dictionary<Vector3Int,GameObject> active,HashSet<Vector3Int> dirty,System.Func<Bounds,bool> blocked,Material mat,Transform parent){
-  dirtyPorts.Clear();
+  dirtyPorts.Clear();dirtyPorts.UnionWith(pendingPorts);pendingPorts.Clear();
+  CollectOutlines();
   foreach(var cell in dirty)for(int axis=0;axis<3;axis++){dirtyPorts.Add((cell,axis));dirtyPorts.Add((cell-Axes[axis],axis));}
   int builds=0,hits=0;
   foreach(var key in dirtyPorts){
@@ -38,7 +42,10 @@ internal sealed class CavePortSeams {
    }
    var cacheKey=(SourceMesh(a),a.transform.rotation,SourceMesh(b),b.transform.rotation,axis);
    if(!geometryCache.TryGetValue(cacheKey,out var mesh)){
-    using(Unlimited.DigTiming.Measure("cavePortGeometry"))mesh=BuildMesh(cacheKey.Item1,cacheKey.Item2,cacheKey.Item3,cacheKey.Item4,axis);
+    if(!TryOutline(cacheKey.Item1,cacheKey.Item2,axis,true,out var oa) | !TryOutline(cacheKey.Item3,cacheKey.Item4,axis,false,out var ob)){
+     pendingPorts.Add(key);Unlimited.DigTiming.Count("62.portDeferred",1);continue;
+    }
+    using(Unlimited.DigTiming.Measure("cavePortGeometry"))mesh=BuildMesh(oa,ob,axis);
     builds++;
     if(geometryCache.Count<CacheLimit){geometryCache.Add(cacheKey,mesh);if(mesh)cachedMeshes.Add(mesh);}
    }else hits++;
@@ -70,9 +77,8 @@ internal sealed class CavePortSeams {
   if((da<-PlaneEpsilon&&db>PlaneEpsilon)||(da>PlaneEpsilon&&db<-PlaneEpsilon))
    Hit(Project(Vector3.LerpUnclamped(a,b,da/(da-db)),u,w),ref count,ref first,ref second);
  }
- static void Outlines(Mesh mesh,Quaternion rotation,int axis,float offset,float innerPlane,List<Edge> boundary,List<Edge> inner){
-  if(!mesh||!mesh.isReadable)return;
-  var v=mesh.vertices;var tri=mesh.triangles;int u=(axis+1)%3,w=(axis+2)%3;
+ static void Outlines(Vector3[] v,int[] tri,Quaternion rotation,int axis,float offset,float innerPlane,List<Edge> boundary,List<Edge> inner){
+  int u=(axis+1)%3,w=(axis+2)%3;
   var points=new Vector3[v.Length];var faceOffset=(Vector3)Axes[axis]*offset;for(int i=0;i<v.Length;i++)points[i]=rotation*(v[i]-Vector3.one*25)+faceOffset;
   for(int i=0;i<tri.Length;i+=3){
    var a=points[tri[i]];var b=points[tri[i+1]];var c=points[tri[i+2]];
@@ -105,9 +111,41 @@ internal sealed class CavePortSeams {
  static Vector3 Point(float angle,float radius,float axial,int axis){
   var p=Vector3.zero;p[axis]=axial;p[(axis+1)%3]=Mathf.Cos(angle)*radius;p[(axis+2)%3]=Mathf.Sin(angle)*radius;return p;
  }
- static Mesh BuildMesh(Mesh a,Quaternion rotationA,Mesh b,Quaternion rotationB,int axis){
-  var ea=new List<Edge>();var eb=new List<Edge>();var ia=new List<Edge>();var ib=new List<Edge>();
-  Outlines(a,rotationA,axis,-25f,-HalfOverlap,ea,ia);Outlines(b,rotationB,axis,25f,HalfOverlap,eb,ib);
+ // Cache individual module faces independently of the neighbouring module.
+ const int OutlineLimit=512;
+ readonly Dictionary<(Mesh,Quaternion,int,bool),(List<Edge>,List<Edge>)> outlineCache=new();
+ readonly Dictionary<(Mesh,Quaternion,int,bool),Task<(List<Edge>,List<Edge>)>> outlineJobs=new();
+ readonly List<(Mesh,Quaternion,int,bool)> completedOutlines=new();
+ void CollectOutlines(){
+  completedOutlines.Clear();
+  foreach(var entry in outlineJobs){
+   if(!entry.Value.IsCompleted)continue;
+   completedOutlines.Add(entry.Key);
+   if(entry.Value.Status==TaskStatus.RanToCompletion){
+    if(outlineCache.Count>=OutlineLimit)outlineCache.Clear();
+    outlineCache[entry.Key]=entry.Value.Result;
+    Unlimited.DigTiming.Count("62.outlineReady",1);
+   }else{Debug.LogWarning("[CavePort62] Outline worker failed: "+entry.Value.Exception);}
+  }
+  foreach(var key in completedOutlines)outlineJobs.Remove(key);
+ }
+ bool TryOutline(Mesh mesh,Quaternion rotation,int axis,bool positive,out (List<Edge>,List<Edge>) result){
+  var key=(mesh,rotation,axis,positive);
+  if(outlineCache.TryGetValue(key,out result)){Unlimited.DigTiming.Count("59.outlineHit",1);return true;}
+  if(!mesh||!mesh.isReadable){result=(new List<Edge>(),new List<Edge>());return true;}
+  if(outlineJobs.ContainsKey(key))return false;
+  if(outlineJobs.Count>=2){Unlimited.DigTiming.Count("62.queueWait",1);return false;}
+  Vector3[] vertices;int[] triangles;
+  using(Unlimited.DigTiming.Measure("62.snapshot")){vertices=mesh.vertices;triangles=mesh.triangles;}
+  outlineJobs[key]=Task.Run(()=>{
+   var boundary=new List<Edge>();var inner=new List<Edge>();
+   Outlines(vertices,triangles,rotation,axis,positive?-25f:25f,positive?-HalfOverlap:HalfOverlap,boundary,inner);
+   return (boundary,inner);
+  });
+  Unlimited.DigTiming.Count("62.outlineScheduled",1);return false;
+ }
+ Mesh BuildMesh((List<Edge>,List<Edge>) oa,(List<Edge>,List<Edge>) ob,int axis){
+  var (ea,ia)=oa;var (eb,ib)=ob;
   if(ea.Count<3||eb.Count<3)return null;
   var verts=new List<Vector3>();var tris=new List<int>();
   // Use all four real cross sections. The sleeve sits just inside the cave

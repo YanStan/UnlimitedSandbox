@@ -1394,8 +1394,8 @@ MonoBehaviour:
     hoverSoleCurve: []
     hoverClipLength: 0
     hoverIdleClip: idle
-    height: 1.9439998
-    radius: 0.43549213
-    visualScale: 0.7399133
+    height: 1.5551999
+    radius: 0.3483937
+    visualScale: 0.5919306
     attackRange: 1
-    visualOffset: {x: 0.042973425, y: 0.000108579785, z: -0.047307752}
+    visualOffset: {x: 0.03437874, y: 0.00008686383, z: -0.037846204}

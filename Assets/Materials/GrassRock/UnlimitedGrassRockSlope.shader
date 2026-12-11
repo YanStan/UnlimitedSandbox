@@ -10,6 +10,8 @@ Shader "Unlimited/Grass Rock Slope Blend"
         [HideInInspector] _DensityRockDepth ("Density rock depth (m)", Float) = 10
         [HideInInspector] _DensityRockScale ("Density rock scale", Float) = 1
         [HideInInspector] _DensityRockBrightness ("Density rock brightness", Float) = 1
+        [HideInInspector] _ExcavatedBlend ("Excavated blend", Float)=0
+        [HideInInspector] _ExcavatedSoil ("Soil", 2D)="white" {}
         _RockStart ("Rock Starts At Slope Degrees", Range(0,89)) = 30
         _RockEnd ("Full Rock At Slope Degrees", Range(1,90)) = 55
         _TransitionNoise ("Boundary Irregularity Degrees", Range(0,20)) = 4
@@ -40,8 +42,10 @@ Shader "Unlimited/Grass Rock Slope Blend"
             TEXTURE2D(_HybridHoleTexture);
             TEXTURE2D(_UnlimitedGrassBaked); SAMPLER(sampler_UnlimitedGrassBaked);
             TEXTURE2D(_UnlimitedRockBaked); SAMPLER(sampler_UnlimitedRockBaked);
+            TEXTURE2D(_ExcavatedSoil); SAMPLER(sampler_ExcavatedSoil);
             float _UnlimitedSurfaceBakeReady;
             CBUFFER_START(UnityPerMaterial)
+                float _ExcavatedBlend;
                 float _HybridHoleEnabled;
                 float4 _HybridHoleRect;
                 float _HybridHoleResolution;
@@ -58,12 +62,12 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 float _FarStart;
                 float _FarEnd;
             CBUFFER_END
-            struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL;
+            struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 excavation : TEXCOORD2;
             #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
                 float2 densityDepth : TEXCOORD1;
             #endif
             };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 worldPos : TEXCOORD0; float3 worldNormal : TEXCOORD1; half fogFactor : TEXCOORD2;
+            struct Varyings { float4 positionCS : SV_POSITION; float3 worldPos : TEXCOORD0; float3 worldNormal : TEXCOORD1; half fogFactor : TEXCOORD2; float2 excavation : TEXCOORD4;
             #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
                 float2 densityDepth : TEXCOORD3;
             #endif
@@ -75,6 +79,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 o.positionCS = p.positionCS;
                 o.worldPos = p.positionWS;
                 o.worldNormal = TransformObjectToWorldNormal(v.normalOS);
+                o.excavation=v.excavation;
                 o.fogFactor = ComputeFogFactor(p.positionCS.z);
                 #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
                 o.densityDepth = v.densityDepth;
@@ -212,11 +217,14 @@ Shader "Unlimited/Grass Rock Slope Blend"
                     clip(LOAD_TEXTURE2D(_HybridHoleTexture, pixel).r - 0.5);
                 }
                 float3 N = normalize(input.worldNormal);
+                float deepWeight=0;
                 #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
-                UNITY_BRANCH
-                if (_DensityRockEnabled > 0.5 && input.densityDepth.y > 0.5 && input.densityDepth.x >= _DensityRockDepth) {
-                    float3 deepRock=UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness);
-                    return half4(UnlimitedBrushHighlight(MixFog(deepRock,input.fogFactor),P),1);
+                if (_DensityRockEnabled > 0.5 && input.densityDepth.y > 0.5) {
+                    deepWeight=smoothstep(_DensityRockDepth-1.0,_DensityRockDepth+1.0,input.densityDepth.x);
+                    if(deepWeight>=1.0) {
+                        float3 deepRock=UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness);
+                        return half4(UnlimitedBrushHighlight(MixFog(deepRock,input.fogFactor),P),1);
+                    }
                 }
                 #endif
                 float3 delta = GetCameraPositionWS() - P;
@@ -235,6 +243,8 @@ Shader "Unlimited/Grass Rock Slope Blend"
                     float irregularity = (noise3(P*_TransitionScale+float3(11.3,2.7,7.1))-0.5)*2.0*margin;
                     w=smoothstep(startAngle,endAngle,slope+irregularity);
                 }
+                float soil=saturate(input.excavation.x)*_ExcavatedBlend;
+                if (_ExcavatedBlend > .5 && input.excavation.y > .001) w=lerp(w,1.0-saturate(input.excavation.x/max(input.excavation.y,.001)),saturate(input.excavation.y));
                 float3 H = SafeNormalize(L + SafeNormalize(delta));
                 float nh = saturate(dot(N,H));
                 float3 grassLit = 0;
@@ -258,7 +268,17 @@ Shader "Unlimited/Grass Rock Slope Blend"
                     } else rockColor=RockColor(P,_WorldScale);
                     rockLit = rockColor*_RockBrightness*(0.32+0.68*diffuse)*(0.32+0.68*saturate(N.y)) + (pow(nh,75.0)*0.009).xxx;
                 }
-                return half4(UnlimitedBrushHighlight(MixFog(lerp(grassLit,rockLit,w),input.fogFactor),input.worldPos),1);
+                float3 surface=lerp(grassLit,rockLit,w);
+                if(soil>0.001) {
+                    float3 axes=abs(N); axes*=axes; axes/=max(dot(axes,float3(1,1,1)),.0001);
+                    float3 dirt=SAMPLE_TEXTURE2D(_ExcavatedSoil,sampler_ExcavatedSoil,P.zy).rgb*axes.x + SAMPLE_TEXTURE2D(_ExcavatedSoil,sampler_ExcavatedSoil,P.xz).rgb*axes.y + SAMPLE_TEXTURE2D(_ExcavatedSoil,sampler_ExcavatedSoil,P.xy).rgb*axes.z;
+                    soil=smoothstep(0,1,soil);
+                    surface=lerp(surface,dirt*((.22+.18*saturate(N.y)).xxx+ml.color*(diffuse*1.15)),soil);
+                }
+                #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+                if(deepWeight>0.0) surface=lerp(surface,UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness),deepWeight);
+                #endif
+                return half4(UnlimitedBrushHighlight(MixFog(surface,input.fogFactor),input.worldPos),1);
             }
             ENDHLSL
         }

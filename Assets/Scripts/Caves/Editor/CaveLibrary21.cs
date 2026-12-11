@@ -6,13 +6,13 @@ namespace Unlimited.Caves.Editor {
 public sealed partial class CaveModuleEditor {
     // Face order matches the existing module editor.
     static readonly int[][] LibraryFaces = {
-        new[]{0},new[]{2},new[]{4},new[]{3},
+        new[]{0},new[]{1},new[]{4},new[]{5},
         new[]{0,1},new[]{0,4},new[]{1,5},new[]{4,5},
-        new[]{2,3},new[]{2,0},new[]{3,4},new[]{2,5},
-        new[]{0,1,4},new[]{2,3,0},new[]{0,4,5},new[]{1,2,4},
-        new[]{0,1,4,5},new[]{0,2,3,4},new[]{1,2,4,5},
-        new[]{0,1,2,4,5},new[]{0,1,2,3,4,5}};
-    static readonly string[] LibraryNames = {"BlindGrotto","ChimneyDeadEnd","TwistedPocket","DeepBlindShaft","Serpentine","WideBend","NarrowRift","UndulatingPassage","VerticalSpiral","AscendingHelix","DescendingRift","HighTraverse","TripleGallery","ShaftJunction","ThreeChambers","InclinedFork","CrossGallery","VerticalCross","TerracedCross","GrandGallery","Cathedral"};
+        new[]{0,5},new[]{0,1},new[]{1,4},new[]{4,5},
+        new[]{0,1,4},new[]{0,1,5},new[]{0,4,5},new[]{1,4,5},
+        new[]{0,1,4,5},new[]{0,1,4,5},new[]{0,1,4,5},
+        new[]{0,1,4,5},new[]{0,1,4,5}};
+    static readonly string[] LibraryNames = {"BlindGrotto","DeepGrotto","TwistedPocket","BlindRift","Serpentine","WideBend","NarrowRift","UndulatingPassage","CurvedPassage","LongGallery","WindingRift","BroadTraverse","TripleGallery","ForkJunction","ThreeChambers","InclinedFork","CrossGallery","DeepCross","TerracedCross","GrandGallery","Cathedral"};
     static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
     void LibraryHall(Vector3 c,Vector3 r){halls.Add(new Volume{center=c,radii=r});}
     void LibraryPath(int face,List<Vector3> pts,List<float> widths){tunnels.Add(new Tunnel{face=face,a=pts[0],b=pts[pts.Count-1],points=pts,widths=widths,radius=widths[0]});}
@@ -54,7 +54,7 @@ public sealed partial class CaveModuleEditor {
         if(!EditorUtility.DisplayDialog("Generate library","Bake 21 editable modules in a new folder. Existing assets will not be overwritten. This can take several minutes.","Generate","Cancel"))return;
         // Use an isolated editor instance and bake without touching the current draft or scene preview.
         var worker=CreateInstance<CaveModuleEditor>();worker.libraryBakeOnly=true;
-        string folder=AssetDatabase.GenerateUniqueAssetPath("Assets/UnlimitedGeneratedCaves");
+        string folder=AssetDatabase.GenerateUniqueAssetPath("Assets/UnlimitedHorizontalCaves");
         folder=AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets",System.IO.Path.GetFileName(folder)));
         int done=0;
         try{for(int i=0;i<21;i++){
@@ -62,6 +62,7 @@ public sealed partial class CaveModuleEditor {
             worker.LibraryRecipe(i);worker.Generate(false);
             if(worker.baked==null||worker.baked.vertexCount==0)throw new InvalidOperationException("Empty mesh: "+LibraryNames[i]);
             var asset=CreateInstance<CaveModuleAsset>();asset.editorData=worker.Snapshot();foreach(int f in LibraryFaces[i])asset.portMask|=1<<f;
+            if((asset.portMask & ((1<<2)|(1<<3)))!=0)throw new InvalidOperationException("Unexpected vertical port");
             var path=folder+"/Auto_"+(i+1).ToString("00")+"_"+LibraryNames[i]+".asset";
             AssetDatabase.CreateAsset(asset,path);asset.mesh=worker.baked;asset.mesh.name="Cave Mesh";AssetDatabase.AddObjectToAsset(asset.mesh,asset);worker.baked=null;EditorUtility.SetDirty(asset);AssetDatabase.SaveAssets();done++;
         }}catch(Exception e){Debug.LogException(e);}finally{EditorUtility.ClearProgressBar();if(worker.baked!=null)DestroyImmediate(worker.baked);DestroyImmediate(worker);AssetDatabase.SaveAssets();AssetDatabase.Refresh();Repaint();Debug.Log($"[CaveLibrary21] Saved {done}/21 in {folder}");}

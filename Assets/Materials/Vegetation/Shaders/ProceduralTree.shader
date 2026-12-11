@@ -18,6 +18,7 @@ Shader "Unlimited/Vegetation/ProceduralTree"
  #pragma multi_compile_instancing
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+ #include "../../BrushPreview.hlsl"
  float _UnlimitedHideFoliage;
  float _UnlimitedFoliageQuality;
  CBUFFER_START(UnityPerMaterial)
@@ -172,7 +173,7 @@ Shader "Unlimited/Vegetation/ProceduralTree"
  Light light=GetMainLight();float ndl=dot(n,light.direction);
  float3 ambient=max(SampleSH(n),float3(.12,.12,.12));
  float3 lit=c*(ambient+light.color*(saturate(ndl)*.85+transmission*saturate(-ndl)));
- return half4(lit,1);
+ return half4(UnlimitedDamageCracks(lit,i.world),1);
  }
  ENDHLSL
  }

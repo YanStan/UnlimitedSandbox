@@ -48,8 +48,8 @@ namespace Unlimited.Mobs.Editor
         static AnimationClip Clip(string path)
         {
             var a=AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Where(c=>!c.legacy&&c.humanMotion&&!c.name.StartsWith("__preview__",StringComparison.Ordinal)).ToArray();
-            if(a.Length!=1)throw new InvalidOperationException("Expected one valid Humanoid clip: "+path+"; found "+a.Length);
-            return a[0];
+            if(a.Length==0)throw new InvalidOperationException("No valid Humanoid clip: "+path);
+            return a.OrderByDescending(c=>c.length).First();
         }
         static Material MaterialAt(string file)
         {
@@ -254,6 +254,9 @@ namespace Unlimited.Mobs.Editor
                 catalog.inspectionLineup = true;
                 catalog.spawnSettingsRevision = 2;
             }
+            // A failed reimport must not replace a previously usable entry with nothing.
+            var previous=catalog.entries??Array.Empty<MobCatalog.Entry>();
+            var recovery=AssetDatabase.LoadAssetAtPath<MobCatalog>("Assets/Resources/Unlimited/BloodstoneFallback.asset");
             var entries = new List<MobCatalog.Entry>();
             var errors = new List<string>();
             foreach(string id in MobCatalog.CreatureIds)
@@ -296,22 +299,30 @@ namespace Unlimited.Mobs.Editor
                 catch(Exception e){errors.Add(id+": "+e.Message);}
             }
 
-            // Old assets remain untouched; excluding their catalog entries also avoids
-            // pulling their meshes and animations into the test APK through Resources.
-            if (!catalog.spawnLegacyMobs)
-            {
-                SaveCatalog(catalog, entries.ToArray());
-                CrystalCrabMotionImporter.RemoveObsoleteSource();
-                if (errors.Count != 0) throw new InvalidOperationException(string.Join("; ", errors));
-                RemoveReplacedDryad();
-                Debug.Log("[MobCatalog] Eight creatures enabled; ice and stone temporarily disabled.");
-                return;
-            }
+            catalog.spawnLegacyMobs=true;
             try { entries.Add(BuildNecromancer()); } catch(Exception e){errors.Add("Necromancer: "+e.Message);}
             try { entries.Add(BuildIce()); }
             catch (Exception e) { errors.Add("Ice Monster: " + e.Message); }
             try { entries.Add(BuildGolem()); }
-            catch (Exception e) { errors.Add("Stone Sentinel: " + e.Message); }
+            catch (Exception e)
+            {
+                var backup=(recovery?recovery.entries:Array.Empty<MobCatalog.Entry>())??Array.Empty<MobCatalog.Entry>();
+                var oldGolem=previous.Concat(backup).FirstOrDefault(x=>x!=null && x.humanoid &&
+                    (x.name=="Stone Sentinel" || x.name=="Stone Golem" || x.name=="Bloodstone golem") &&
+                    x.model && x.material && x.avatar && x.controller && x.attack);
+                if(oldGolem!=null)
+                {
+                    entries.Add(oldGolem);
+                    Debug.LogWarning("[MobCatalog] Reusing validated Stone Sentinel references: "+e.Message);
+                    if(oldGolem.controller is AnimatorController fallbackController)
+                        try{InstallBloodstoneAnimations(fallbackController,oldGolem.avatar,false);}
+                        catch(Exception animationError){Debug.LogError("[Bloodstone] Fallback controller: "+animationError.Message);}
+                }
+                else errors.Add("Stone Sentinel: " + e.Message);
+            }
+            foreach(var old in previous)
+                if(old!=null && old.model && old.name!="Dryad" && !MobCatalog.IsRetiredPreview(old.name) &&
+                   !entries.Any(e=>e.name==old.name || (e.humanoid&&old.humanoid)))entries.Add(old);
             SaveCatalog(catalog, entries.ToArray());
             CrystalCrabMotionImporter.RemoveObsoleteSource();
             if (errors.Count != 0)
@@ -349,15 +360,144 @@ namespace Unlimited.Mobs.Editor
             ValidateIceBindings(ice, paths);
             return ice;
         }
+        static void EnsureGolemState(AnimatorStateMachine machine,string name,AnimationClip clip,float initialSpeed)
+        {
+            var state=machine.states.Select(x=>x.state).FirstOrDefault(x=>x.name==name);
+            if(!state){state=machine.AddState(name);state.speed=initialSpeed;}
+            if(state.motion!=clip){state.motion=clip;EditorUtility.SetDirty(state);}
+        }
+        static readonly string[] BloodstoneNames={"ZombieAttackA","ZombieAttackB","ComboAttack","JumpAttack","Death","Idle"};
+        const string BloodstoneFolder=Motions+"Bloodstone/";
+        [MenuItem("Unlimited/Assets/Install Bloodstone animations")]
+        static void InstallBloodstoneMenu()
+        {
+            try
+            {
+                var avatar=AssetDatabase.LoadAllAssetsAtPath(Models+"StoneSentinel_Mixamo.fbx").OfType<Avatar>().FirstOrDefault(a=>a.isValid&&a.isHuman);
+                var controller=Load<AnimatorController>(Motions+"GolemMixamoTest.controller");
+                if(!avatar)throw new InvalidOperationException("Stone Sentinel Humanoid Avatar missing.");
+                int installed=InstallBloodstoneAnimations(controller,avatar,true);
+                if(installed!=BloodstoneNames.Length)Debug.LogError("[Bloodstone] Installed "+installed+"/6. See per-clip errors above.");
+            }
+            catch(Exception ex){Debug.LogError("[Bloodstone] Installation: "+ex.Message);}
+        }
+        static AnimationClip FindBloodstoneClip(string path)
+        {
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                .Where(c=>!c.legacy && c.humanMotion && c.length>.1f && !c.name.StartsWith("__preview__",StringComparison.Ordinal))
+                .OrderByDescending(c=>c.length).FirstOrDefault();
+        }
+        static AnimationClip ImportBloodstoneClip(string path,Avatar target)
+        {
+            var importer=AssetImporter.GetAtPath(path) as ModelImporter;
+            if(!importer)throw new InvalidOperationException("Missing FBX: "+path);
+            // Each supplied FBX contains the complete StoneSentinel rig. Let it
+            // create its own Humanoid Avatar so Unity can retarget the clip to
+            // the live golem. CopyFromOther is only a recovery route.
+            if(importer.animationType!=ModelImporterAnimationType.Human ||
+               importer.avatarSetup!=ModelImporterAvatarSetup.CreateFromThisModel || !importer.importAnimation)
+            {
+                importer.animationType=ModelImporterAnimationType.Human;
+                importer.avatarSetup=ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.importAnimation=true;
+                importer.SaveAndReimport();
+            }
+            var clip=FindBloodstoneClip(path);
+            // The FBXs use the same reversed Spine02/Spine01/Spine naming
+            // as StoneSentinel. Keep the target's proven anatomical map.
+            importer=(ModelImporter)AssetImporter.GetAtPath(path);
+            var description=importer.humanDescription;
+            var targetBones=target.humanDescription.human??Array.Empty<HumanBone>();
+            var sourceBones=description.human??Array.Empty<HumanBone>();
+            bool equalMap=targetBones.Length>0 && targetBones.All(t=>sourceBones.Any(b=>b.boneName==t.boneName && b.humanName==t.humanName));
+            if(clip && equalMap)return clip;
+            if(targetBones.Length>0)
+            {
+                description.human=targetBones;
+                importer.humanDescription=description;
+                importer.SaveAndReimport();
+                var mapped=FindBloodstoneClip(path);
+                if(mapped)return mapped;
+            }
+            // Last resort: identical StoneSentinel rig with the target Avatar.
+            importer=(ModelImporter)AssetImporter.GetAtPath(path);
+            importer.avatarSetup=ModelImporterAvatarSetup.CopyFromOther;
+            importer.sourceAvatar=target;
+            importer.SaveAndReimport();
+            clip=FindBloodstoneClip(path);
+            if(!clip)throw new InvalidOperationException("FBX has no valid Humanoid motion after both Avatar import methods: "+path);
+            return clip;
+        }
+        static int InstallBloodstoneAnimations(AnimatorController controller, Avatar target, bool force)
+        {
+            if(!controller || controller.layers.Length==0 || !target)throw new InvalidOperationException("Golem controller/Avatar missing.");
+            var machine=controller.layers[0].stateMachine;
+            string bakedFolder=BloodstoneFolder+"Playable";
+            AssetFolders.Ensure(bakedFolder);
+            int installed=0;
+            foreach(string name in BloodstoneNames)
+            {
+                try
+                {
+                    bool idle=name=="Idle";
+                    string stateName=idle?"ReadyIdle":"Bloodstone_"+name;
+                    string bakedPath=bakedFolder+"/"+stateName+".anim";
+                    var baked=AssetDatabase.LoadAssetAtPath<AnimationClip>(bakedPath);
+                    if(force || !baked || !baked.humanMotion || baked.length<=.1f)
+                    {
+                        var source=ImportBloodstoneClip(BloodstoneFolder+name+".fbx",target);
+                        var copy=UnityEngine.Object.Instantiate(source);
+                        copy.name=stateName;
+                        copy.hideFlags=HideFlags.None;
+                        copy.wrapMode=idle?WrapMode.Loop:WrapMode.Once;
+                        var settings=AnimationUtility.GetAnimationClipSettings(copy);
+                        settings.loopTime=idle;
+                        AnimationUtility.SetAnimationClipSettings(copy,settings);
+                        if(baked)
+                        {
+                            EditorUtility.CopySerialized(copy,baked);
+                            UnityEngine.Object.DestroyImmediate(copy);
+                            EditorUtility.SetDirty(baked);
+                        }
+                        else {AssetDatabase.CreateAsset(copy,bakedPath);baked=copy;}
+                    }
+                    if(!baked || !baked.humanMotion || baked.length<=.1f || baked.isLooping!=idle)
+                        throw new InvalidOperationException("Baked clip has invalid Humanoid or loop settings.");
+                    var state=machine.states.Select(x=>x.state).FirstOrDefault(x=>x.name==stateName);
+                    if(!state)state=machine.AddState(stateName);
+                    if(state.motion!=baked || state.speed!=1f || state.speedParameterActive || state.transitions.Length>0)
+                    {
+                        state.motion=baked;state.speed=1f;state.speedParameterActive=false;
+                        foreach(var transition in state.transitions)state.RemoveTransition(transition);
+                        EditorUtility.SetDirty(state);EditorUtility.SetDirty(machine);
+                        EditorUtility.SetDirty(controller);
+                    }
+                    if(state.motion==baked && state.speed==1f)
+                    {
+                        installed++;
+                        if(force)Debug.Log("[Bloodstone] "+stateName+" = "+baked.name+" ("+baked.length.ToString("F2")+"s), Humanoid, loop="+idle+".");
+                    }
+                }
+                catch(Exception ex){Debug.LogError("[Bloodstone] "+name+": "+ex.Message);}
+            }
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Bloodstone] Installed "+installed+"/6 supplied animations (4 attacks + death + idle) in "+controller.name+".");
+            return installed;
+        }
         static MobCatalog.Entry BuildGolem()
         {
-            var golem=new MobCatalog.Entry{name="Stone Sentinel",humanoid=true,model=Load<GameObject>(Models+"StoneSentinel_Mixamo.fbx"),material=MaterialAt("MossyStone/StoneSentinelRock.mat"),height=3.6f/2.5f*1.5f*.9f,attackRange=1f};
+            var golem=new MobCatalog.Entry{name="Stone Sentinel",humanoid=true,model=Load<GameObject>(Models+"StoneSentinel_Mixamo.fbx"),material=MaterialAt("MossyStone/StoneSentinelRock.mat"),height=3.6f/2.5f*1.5f*.9f*.8f,attackRange=1f};
             golem.avatar=AssetDatabase.LoadAllAssetsAtPath(Models+"StoneSentinel_Mixamo.fbx").OfType<Avatar>().FirstOrDefault(a=>a.isValid&&a.isHuman);
             if(!golem.avatar)throw new InvalidOperationException("StoneSentinel_Mixamo.fbx: valid Humanoid Avatar required.");
             golem.attack=Clip(Motions+"StoneSentinel_Mixamo@Mutant Swiping.fbx");golem.walk=Clip(Motions+"StoneSentinel_Mixamo@Walking.fbx");
             var controller=Load<AnimatorController>(Motions+"GolemMixamoTest.controller");golem.controller=controller;
-            var states=controller.layers[0].stateMachine.states;
-            if(!states.Any(s=>s.state.name=="JumpAttack"&&s.state.motion==golem.attack)||!states.Any(s=>s.state.name=="ReadyPose"&&s.state.motion==golem.attack)||!states.Any(s=>s.state.name=="ChaseWalk"&&s.state.motion==golem.walk))throw new InvalidOperationException("Golem controller clip references invalid.");
+            if(controller.layers.Length==0)throw new InvalidOperationException("Golem controller has no layers.");
+            var machine = controller.layers[0].stateMachine;
+            EnsureGolemState(machine,"JumpAttack",golem.attack,1f);
+            EnsureGolemState(machine,"ReadyPose",golem.attack,0f);
+            EnsureGolemState(machine,"ChaseWalk",golem.walk,1f);
+            InstallBloodstoneAnimations(controller,golem.avatar,false);
             // Read model bounds once in the editor. Same normalization as the previous golem builder.
             var obj=UnityEngine.Object.Instantiate(golem.model);obj.hideFlags=HideFlags.HideAndDontSave;
             try
@@ -370,7 +510,13 @@ namespace Unlimited.Mobs.Editor
                     var mesh=new Mesh();try{r.BakeMesh(mesh);foreach(var v in mesh.vertices){var p=obj.transform.InverseTransformPoint(r.transform.TransformPoint(v));if(!valid){bounds=new Bounds(p,Vector3.zero);valid=true;}else bounds.Encapsulate(p);}}finally{UnityEngine.Object.DestroyImmediate(mesh);}
                 }
                 if(!valid||bounds.size.y<.001f||float.IsNaN(bounds.size.y)||float.IsInfinity(bounds.size.y))throw new InvalidOperationException("Invalid golem skin bounds.");
-                float scale=golem.height/bounds.size.y;golem.visualScale=scale;golem.visualOffset=new Vector3(-bounds.center.x*scale,-bounds.min.y*scale,-bounds.center.z*scale);golem.radius=Mathf.Clamp(Mathf.Max(bounds.size.x,bounds.size.z)*scale*.32f,.68f/2.5f*1.5f*.9f,1.05f/2.5f*1.5f*.9f);
+                float scale=golem.height/bounds.size.y;golem.visualScale=scale;golem.visualOffset=new Vector3(-bounds.center.x*scale,-bounds.min.y*scale,-bounds.center.z*scale);golem.radius=Mathf.Clamp(Mathf.Max(bounds.size.x,bounds.size.z)*scale*.32f,.68f/2.5f*1.5f*.9f*.8f,1.05f/2.5f*1.5f*.9f*.8f);
+            }
+            catch(Exception e)
+            {
+                golem.visualScale=.7399133f*.8f;golem.radius=.43549213f*.8f;
+                golem.visualOffset=new Vector3(.042973425f,.000108579785f,-.047307752f)*.8f;
+                Debug.LogWarning("[Bloodstone] Using measured fallback dimensions: "+e.Message);
             }
             finally{UnityEngine.Object.DestroyImmediate(obj);}
             return golem;

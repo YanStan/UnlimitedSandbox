@@ -1,0 +1,604 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Unlimited.Items
+{
+    // An original Unlimited field-pack UI, built in uGUI at runtime.
+    // No scene prefabs, external sprites, or additional packages.
+    internal sealed class InventoryView
+    {
+        internal InventoryRuntime Owner {get;}
+        internal bool SplitMode {get;private set;}
+        readonly GameObject root;
+        readonly CanvasScaler scaler;
+        readonly Canvas rootCanvas;
+        GUIStyle heldGuiCount;
+        readonly RectTransform rootRect;
+        readonly Font font;
+        readonly Dictionary<ItemId,Sprite> icons=new Dictionary<ItemId,Sprite>();
+        readonly List<InventorySlotView> views=new List<InventorySlotView>();
+        RectTransform content,hud,menuButton,modal,inventoryPanel,ghostLayer,ghost,craftingPanel,furnacePanel;
+        Image ghostIcon;
+        Text ghostCount,heldLabel,title,craftLabel,status,hudTitle,splitLabel,dropLabel,combatWarning;
+        Text furnaceStatus,igniteLabel;
+        bool portrait, touchDragging;
+        // Mouse uses one authoritative input path, independent of EventSystem's
+        // click/drag threshold and pointer raycasts.
+        internal bool UsesDesktopMouse => !Application.isMobilePlatform && Mouse.current!=null;
+        InventorySlotView mousePickupSource;
+        Vector2 mousePressPosition;
+        bool mousePickup,mouseMoved,mousePressedOutside;
+        int mouseReadyFrame;
+        const float DragThreshold=10f;
+        void ResetMouseGesture()
+        {
+            mousePickupSource=null;
+            mousePickup=false;
+            mouseMoved=false;
+            mousePressedOutside=false;
+        }
+        float messageUntil,combatWarningUntil;
+        const float Slot=64f, Gap=5f;
+        static readonly Color PanelColor=new Color(.065f,.095f,.115f,.985f);
+        static readonly Color Accent=new Color(.40f,.90f,.77f);
+        static readonly Color Muted=new Color(.70f,.81f,.83f);
+        static readonly Color ButtonColor=new Color(.16f,.25f,.28f);
+        internal InventoryView(InventoryRuntime owner)
+        {
+            Owner=owner;
+            font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            root=new GameObject("Unlimited Field Pack UI",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root,owner.gameObject.scene);
+            rootCanvas=root.GetComponent<Canvas>();rootCanvas.renderMode=RenderMode.ScreenSpaceOverlay;rootCanvas.sortingOrder=160;
+            scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
+            rootRect=root.GetComponent<RectTransform>();
+            if(!UnityEngine.Object.FindFirstObjectByType<EventSystem>()) {
+                var e=new GameObject("Unlimited Inventory Event System",typeof(EventSystem));
+                e.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(e,owner.gameObject.scene);
+            }
+            portrait=Screen.height>Screen.width;
+            Rebuild();
+        }
+        internal void CheckOrientation()
+        {
+            bool p=Screen.height>Screen.width;
+            if(p==portrait)return;
+            portrait=p;Rebuild();
+        }
+        RectTransform Rect(Transform parent,string name,Vector2 anchor,Vector2 pivot,Vector2 size,Vector2 pos)
+        {
+            var g=new GameObject(name,typeof(RectTransform));var r=g.GetComponent<RectTransform>();
+            r.SetParent(parent,false);r.anchorMin=r.anchorMax=anchor;r.pivot=pivot;r.sizeDelta=size;r.anchoredPosition=pos;
+            return r;
+        }
+        RectTransform At(Transform parent,string name,float x,float y,float w,float h)
+            =>Rect(parent,name,new Vector2(0,1),new Vector2(0,1),new Vector2(w,h),new Vector2(x,-y));
+        RectTransform Stretch(Transform parent,string name)
+        {
+            var r=Rect(parent,name,Vector2.zero,Vector2.one*.5f,Vector2.zero,Vector2.zero);
+            r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=r.offsetMax=Vector2.zero;return r;
+        }
+        Image Paint(RectTransform r,Color c,bool raycast=false)
+        {
+            var i=r.gameObject.AddComponent<Image>();i.color=c;i.raycastTarget=raycast;return i;
+        }
+        Text Label(RectTransform parent,string value,int fontSize,Color color,TextAnchor anchor=TextAnchor.MiddleLeft,bool bold=false)
+        {
+            var r=Stretch(parent,"Text");var t=r.gameObject.AddComponent<Text>();
+            t.font=font;t.text=value;t.fontSize=fontSize;t.alignment=anchor;t.color=color;
+            t.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;t.raycastTarget=false;
+            t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;
+            return t;
+        }
+        Text Caption(Transform parent,string value,float x,float y,float w,float h,int fs,Color c,bool bold=false)
+            =>Label(At(parent,value,x,y,w,h),value,fs,c,TextAnchor.MiddleLeft,bold);
+        Text Button(RectTransform rect,string label,Action fn)
+        {
+            var bg=Paint(rect,ButtonColor,true);var b=rect.gameObject.AddComponent<UnityEngine.UI.Button>();b.targetGraphic=bg;
+            var colors=b.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(.80f,1,.96f);
+            colors.pressedColor=new Color(.60f,.88f,.80f);b.colors=colors;
+            b.onClick.AddListener(()=>{Owner.BlockTap();fn();});
+            return Label(rect,label,17,Color.white,TextAnchor.MiddleCenter,true);
+        }
+        InventorySlotView Tile(Transform parent,int kind,int index,float x,float y,bool hudOnly=false)
+        {
+            var r=At(parent,"Slot "+kind+" "+index,x,y,Slot,Slot);
+            var slot=r.gameObject.AddComponent<InventorySlotView>();slot.View=this;slot.Kind=kind;slot.Index=index;slot.Hud=hudOnly;
+            slot.Border=Paint(r,new Color(.30f,.40f,.43f),true);
+            var inset=At(r,"Interior",3,3,Slot-6,Slot-6);
+            slot.Fill=Paint(inset,new Color(.11f,.17f,.20f));
+            var icon=At(r,"Icon",12,5,40,39);slot.Icon=Paint(icon,Color.white);
+            slot.Icon.preserveAspect=true;slot.Icon.enabled=false;
+            slot.KeyLabel=Label(At(r,"Key",5,2,18,15),kind==0&&index<9?(index+1).ToString():"",11,Muted,TextAnchor.UpperLeft);
+            slot.Count=Label(At(r,"Amount",36,1,24,18),"",14,Color.white,TextAnchor.UpperRight,true);
+            slot.DurabilityBar=Paint(At(r,"Durability",5,40,54,3),Accent);
+            slot.NameLabel=Label(At(r,"Item",3,43,58,18),"",11,Color.white,TextAnchor.MiddleCenter);
+            views.Add(slot);return slot;
+        }
+        void Rebuild()
+        {
+            if(content){content.gameObject.SetActive(false);UnityEngine.Object.Destroy(content.gameObject);}
+            views.Clear();touchDragging=false;
+            scaler.referenceResolution=portrait?new Vector2(720,1280):new Vector2(1280,720);
+            content=Stretch(rootRect,"Inventory layout");
+            // Hotbar floats between the existing mobile movement and action buttons.
+            hud=Rect(content,"Hotbar",new Vector2(.5f,portrait?1:0),new Vector2(.5f,portrait?1:0),
+                new Vector2(9*(Slot+Gap)+12,Slot+38),new Vector2(0,portrait?-76:12));
+            Paint(hud,new Color(.035f,.06f,.07f,.82f));
+            hudTitle=Caption(hud,"",12,0,hud.sizeDelta.x-24,25,13,Accent,true);
+            for(int i=0;i<9;i++)Tile(hud,0,i,8+i*(Slot+Gap),26,true);
+            bool mobile=Application.isMobilePlatform||global::MobileTouchControls.Active!=null;
+            menuButton=Rect(content,"Open field pack",new Vector2(mobile?1:0,1),new Vector2(mobile?1:0,1),
+                new Vector2(125,48),new Vector2(mobile?-16:16,-12));
+            Button(menuButton,Application.isMobilePlatform||global::MobileTouchControls.Active!=null?"PACK":"PACK [E]",Owner.Toggle);
+
+            status=Label(Rect(content,"Pickup status",new Vector2(.5f,.74f),new Vector2(.5f,.5f),
+                new Vector2(500,44),Vector2.zero),"",19,Accent,TextAnchor.MiddleCenter,true);
+            combatWarning=Label(Rect(content,"Combat warning",new Vector2(.5f,1),new Vector2(.5f,1),
+                new Vector2(portrait?670:750,60),new Vector2(0,-40)),"",22,new Color(1f,.30f,.26f),TextAnchor.MiddleCenter,true);
+            combatWarning.gameObject.SetActive(false);
+            modal=Stretch(content,"Inventory modal");Paint(modal,new Color(.015f,.025f,.035f,.70f),true);
+            modal.gameObject.AddComponent<InventoryDropBackground>().View=this;
+            float pw=portrait?716:1210,ph=portrait?1100:620;
+            var panel=Rect(modal,"Unlimited field pack",Vector2.one*.5f,Vector2.one*.5f,new Vector2(pw,ph),Vector2.zero);
+            inventoryPanel=panel;
+            Paint(panel,PanelColor,true);
+            Paint(At(panel,"Accent line",0,0,pw,4),Accent);
+            title=Caption(panel,"UNLIMITED  /  FIELD PACK",28,14,pw-140,40,26,Color.white,true);
+            Caption(panel,"36 slots  ·  stack 64  ·  tools stack 1",30,56,pw-140,24,14,Muted);
+            Button(At(panel,"Close",pw-84,19,60,38),"CLOSE",Owner.Close);
+
+            float sx=portrait?85:108,sy=portrait?110:111;
+            float armorX=portrait?12:29;
+            Caption(panel,"ARMOR",armorX,sy-26,70,25,13,Accent,true);
+            for(int i=0;i<4;i++)Tile(panel,4,i,armorX,sy+i*(Slot+Gap));
+            Caption(panel,"BACKPACK",sx,sy-26,400,25,16,Accent,true);
+            for(int i=0;i<27;i++)Tile(panel,0,i+9,sx+i%9*(Slot+Gap),sy+i/9*(Slot+Gap));
+            float hotY=sy+3*(Slot+Gap)+37;
+            Caption(panel,"HOTBAR",sx,hotY-27,420,25,16,Accent,true);
+            for(int i=0;i<9;i++)Tile(panel,0,i,sx+i*(Slot+Gap),hotY);
+
+            float cx=portrait?28:765,cy=portrait?445:111;
+            craftingPanel=Stretch(panel,"Crafting controls");
+            furnacePanel=Stretch(panel,"Furnace controls");
+            craftLabel=Caption(craftingPanel,"HAND CRAFT / 2×2",cx,cy-32,400,28,18,Accent,true);
+            for(int i=0;i<9;i++)Tile(craftingPanel,1,i,cx+i%3*(Slot+Gap),cy+i/3*(Slot+Gap));
+            Caption(craftingPanel,"→",cx+216,cy+72,42,46,32,Accent,true);
+            Tile(craftingPanel,2,0,cx+264,cy+69);
+            Caption(craftingPanel,"RESULT",cx+250,cy+140,108,24,13,Muted,true);
+
+            float tipsX=portrait?28:765,tipsY=portrait?690:340,tipsW=portrait?660:416;
+            Caption(craftingPanel,"RECIPES",tipsX,tipsY,200,24,17,Accent,true);
+            Button(At(craftingPanel,"Recipe page",tipsX+tipsW-145,tipsY-3,145,28),"TOOLS / BASIC",()=>{toolRecipes=!toolRecipes;RefreshRecipeTips();});
+            recipeTips=Caption(craftingPanel,"",tipsX,tipsY+29,tipsW,portrait?153:152,15,Muted);
+            RefreshRecipeTips();
+            Caption(furnacePanel,"FURNACE / SMELTING",cx,cy-32,395,28,18,Accent,true);
+            Caption(furnacePanel,"FIRE",cx,cy,190,23,16,Muted,true);
+            Caption(furnacePanel,"LOG",cx+65,cy+26,92,19,13,Muted,true);
+            Tile(furnacePanel,3,FurnaceState.Fuel,cx+65,cy+48);
+            Caption(furnacePanel,"STICK + DRY LEAVES",cx,cy+120,210,24,13,Muted,true);
+            Tile(furnacePanel,3,FurnaceState.IgnitionA,cx+23,cy+150);
+            Tile(furnacePanel,3,FurnaceState.IgnitionB,cx+107,cy+150);
+            Caption(furnacePanel,"ORE / DUST",cx+253,cy+26,130,22,14,Muted,true);
+            Tile(furnacePanel,3,FurnaceState.Ore,cx+253,cy+48);
+            Caption(furnacePanel,"↓",cx+273,cy+112,40,34,25,Accent,true);
+            Tile(furnacePanel,3,FurnaceState.Output,cx+253,cy+150);
+            Caption(furnacePanel,"MIST INGOT",cx+238,cy+218,140,22,13,Muted,true);
+            igniteLabel=Button(At(furnacePanel,"Ignite",cx+12,cy+231,180,40),"IGNITE",Owner.IgniteFurnace);
+            furnaceStatus=Caption(furnacePanel,"",cx,cy+279,390,48,16,Accent,true);
+            Caption(furnacePanel,"1 log = 20 s of fire. 1 ore or dust = 5 s.\nPut a stick and dry leaves in either lower fire slot. Click IGNITE.",cx,cy+330,390,64,14,Muted);
+            float by=portrait?999:557;
+            splitLabel=Button(At(panel,"Split",28,by,150,43),"SPLIT / 1: OFF",()=>{SplitMode=!SplitMode;Refresh();});
+            Button(At(panel,"Return",188,by,170,43),"RETURN INPUTS",Owner.ReturnInputs);
+            Button(At(craftingPanel,"All",368,by,152,43),"CRAFT ALL",()=>Owner.Craft(true));
+            dropLabel=Button(At(panel,"Drop",530,by,120,43),"DROP ALL",Owner.DropButton);
+            heldLabel=Caption(panel,"Held: empty",portrait?28:34,portrait?965:490,portrait?624:620,32,17,Color.white,true);
+            Caption(panel,portrait?"Tap a stack, then DROP. Split / 1 for singles.":"Q: drop 1  •  Ctrl+Q: drop stack  •  drag outside: drop stack",
+                portrait?28:34,portrait?1051:523,portrait?624:620,30,14,Muted);
+            
+            status.rectTransform.SetAsLastSibling();combatWarning.rectTransform.SetAsLastSibling();
+            // Touch devices keep a separate, non-interactive sorting layer.
+            // Desktop draws the held stack directly in screen pixels (OnGUI),
+            // independent of Canvas layout and pointer raycasts.
+            ghostLayer=Stretch(content,"Held item overlay");
+            var overlay=ghostLayer.gameObject.AddComponent<Canvas>();
+            overlay.overrideSorting=true;
+            overlay.sortingOrder=32000;
+            ghost=Rect(ghostLayer,"Held item",Vector2.one*.5f,Vector2.one*.5f,new Vector2(53,53),Vector2.zero);
+            ghostIcon=Paint(ghost,Color.white);ghostIcon.preserveAspect=true;
+            // The held stack must never intercept slot clicks.
+            var ghostGroup=ghost.gameObject.AddComponent<CanvasGroup>();
+            ghostGroup.blocksRaycasts=false;ghostGroup.interactable=false;
+            ghost.SetAsLastSibling();
+            ghostCount=Label(At(ghost,"Held amount",27,30,26,20),"",14,Color.white,TextAnchor.MiddleRight,true);
+            ghost.gameObject.SetActive(false);
+            SetOpen(Owner.Opened);
+        }
+        internal void SetOpen(bool open)
+        {
+            ResetMouseGesture();
+            // Do not interpret the same mouse press that opened the pack as
+            // a slot click. The next new press is handled normally.
+            mouseReadyFrame=Time.frameCount+1;
+            modal.gameObject.SetActive(open);hud.gameObject.SetActive(!open);menuButton.gameObject.SetActive(!open);
+            if(!open){SplitMode=false;touchDragging=false;ghost.gameObject.SetActive(false);}
+            Refresh();
+        }
+        internal void Refresh()
+        {
+            if(!content)return;
+            var m=Owner.Model;
+            var furnace=Owner.ActiveFurnace;
+            craftingPanel.gameObject.SetActive(furnace==null);
+            furnacePanel.gameObject.SetActive(furnace!=null);
+            title.text=furnace==null?"UNLIMITED  /  FIELD PACK":"UNLIMITED  /  FURNACE";
+            if(furnace!=null){
+                furnaceStatus.text=furnace.Status;
+                igniteLabel.text=furnace.Lit?"LIT":"IGNITE";
+                igniteLabel.color=furnace.CanIgnite||furnace.Lit?Accent:Color.white;
+            }
+            var recipe=RecipeBook.Match(m.craft,Owner.CraftWidth);
+            foreach(var s in views)
+            {
+                if(!s)continue;
+                if(s.Kind==0)s.Render(m.slots[s.Index],m.selected==s.Index,false);
+                else if(s.Kind==1)s.Render(m.craft[s.Index],false,
+                    s.Index%3>=Owner.CraftWidth||s.Index/3>=Owner.CraftWidth);
+                else if(s.Kind==2)s.Render(recipe==null?default:recipe.output,false,false);
+                else if(s.Kind==4)s.Render(m.armor[s.Index],false,false);
+                else if(furnace!=null)s.Render(furnace.slots[s.Index],false,false);
+            }
+            var selected=m.slots[m.selected];
+            hudTitle.text=selected.Empty?"EMPTY HAND  ·  HOLD LMB: MINE  ·  G: GRID":
+                ItemCatalog.Name(selected.item).ToUpperInvariant()+(ItemCatalog.MaxDurability(selected.item)>0?"  "+selected.Durability+"/"+ItemCatalog.MaxDurability(selected.item):"  ×"+selected.amount)+
+                (ItemCatalog.IsStaff(selected.item)?"  ·  HOLD LMB: FIREBALL":selected.item==ItemId.HealSlice?((Application.isMobilePlatform || global::MobileTouchControls.Active!=null)?"  ·  TAP: EAT (+200 HP)":"  ·  RMB: EAT (+200 HP)"):ItemCatalog.IsTool(selected.item)?"  ·  HOLD LMB: USE TOOL":ItemCatalog.Placeable(selected.item)?"   ·  RMB: BUILD  ·  HOLD LMB: MINE":"  ·  CRAFT INGREDIENT");
+            craftLabel.text=Owner.CraftWidth==3?"WORKBENCH / 3×3":"HAND CRAFT / 2×2";
+            heldLabel.text=m.held.Empty?"Held: empty":"Held: "+ItemCatalog.Name(m.held.item)+(ItemCatalog.MaxDurability(m.held.item)>0?" "+m.held.Durability+"/"+ItemCatalog.MaxDurability(m.held.item):" ×"+m.held.amount);
+            dropLabel.text=SplitMode?"DROP 1":"DROP ALL";
+            splitLabel.text=SplitMode?"SPLIT / 1: ON":"SPLIT / 1: OFF";
+            RefreshHeldDisplay();
+        }
+        void RefreshHeldDisplay()
+        {
+            if(!Owner.Opened || Owner.Model.held.Empty)
+            {
+                ghost.gameObject.SetActive(false);
+                return;
+            }
+            if(UsesDesktopMouse)
+            {
+                // No duplicate icon: the desktop renderer is DrawDesktopHeld.
+                ghost.gameObject.SetActive(false);
+                return;
+            }
+            var stack=Owner.Model.held;
+            var sprite=IconFor(stack.item);
+            if(ghostIcon.sprite!=sprite)ghostIcon.sprite=sprite;
+            ghostIcon.enabled=true;
+            ghostIcon.color=Color.white;
+            string count=ItemCatalog.MaxDurability(stack.item)>0?stack.Durability.ToString():stack.amount==1?"":stack.amount.ToString();
+            if(ghostCount.text!=count)ghostCount.text=count;
+            if(!touchDragging)ParkGhost();
+        }
+        // Called only from InventoryRuntime.OnGUI. A repaint-only overlay
+        // has no input handlers and cannot consume a click or intercept a slot.
+        internal void DrawDesktopHeld()
+        {
+            if(!Owner.Opened || !UsesDesktopMouse || Owner.Model.held.Empty ||
+                Event.current==null || Event.current.type!=EventType.Repaint)return;
+            var stack=Owner.Model.held;
+            var sprite=IconFor(stack.item);
+            if(!sprite || !sprite.texture)return;
+
+            Vector2 screen=Mouse.current.position.ReadValue();
+            float scale=Mathf.Max(.5f,rootCanvas.scaleFactor);
+            float size=53f*scale;
+            var rect=new UnityEngine.Rect(screen.x-size*.5f,Screen.height-screen.y-size*.5f,size,size);
+            Color oldColor=GUI.color;
+            Matrix4x4 oldMatrix=GUI.matrix;
+            int oldDepth=GUI.depth;
+            try
+            {
+                GUI.matrix=Matrix4x4.identity;
+                GUI.depth=-10000;
+                GUI.color=Color.white;
+                GUI.DrawTexture(rect,sprite.texture,ScaleMode.ScaleToFit,true);
+                string count=ItemCatalog.MaxDurability(stack.item)>0?stack.Durability.ToString():
+                    stack.amount>1?stack.amount.ToString():"";
+                if(count.Length>0)
+                {
+                    if(heldGuiCount==null)heldGuiCount=new GUIStyle(GUI.skin.label){
+                        font=font,alignment=TextAnchor.LowerRight,fontStyle=FontStyle.Bold,
+                        clipping=TextClipping.Overflow,padding=new RectOffset(0,0,0,0)
+                    };
+                    heldGuiCount.fontSize=Mathf.Max(11,Mathf.RoundToInt(15f*scale));
+                    heldGuiCount.normal.textColor=Color.black;
+                    GUI.Label(new UnityEngine.Rect(rect.x+1,rect.y+1,rect.width,rect.height),count,heldGuiCount);
+                    heldGuiCount.normal.textColor=Color.white;
+                    GUI.Label(rect,count,heldGuiCount);
+                }
+            }
+            finally { GUI.depth=oldDepth;GUI.matrix=oldMatrix;GUI.color=oldColor; }
+        }
+        internal void Message(string text)
+        {
+            if(!status)return;status.text=text;messageUntil=Time.unscaledTime+2.5f;
+            status.gameObject.SetActive(true);
+        }
+        internal void CombatWarning(string message)
+        {
+            if(!combatWarning)return;
+            combatWarning.text=message;combatWarningUntil=Time.unscaledTime+2.5f;
+            combatWarning.gameObject.SetActive(true);
+        }
+        internal bool OutsidePanel(Vector2 screen) => Owner.Opened && inventoryPanel &&
+            !RectTransformUtility.RectangleContainsScreenPoint(inventoryPanel,screen,null);
+        internal InventorySlotView HoveredInventorySlot()
+        {
+            if(!Owner.Opened||Mouse.current==null)return null;
+            var pos=Mouse.current.position.ReadValue();
+            foreach(var slot in views)
+                if(slot && slot.gameObject.activeInHierarchy && !slot.Hud && (slot.Kind==0||slot.Kind==1) &&
+                    RectTransformUtility.RectangleContainsScreenPoint((RectTransform)slot.transform,pos,null))return slot;
+            return null;
+        }
+        internal void Tick()
+        {
+            if(combatWarning && Time.unscaledTime>combatWarningUntil)combatWarning.gameObject.SetActive(false);
+            if(status&&Time.unscaledTime>messageUntil)status.gameObject.SetActive(false);
+            if(!Owner.Opened)return;
+            if(UsesDesktopMouse)ProcessDesktopMouse();
+            // Never rely on a slot's PointerClick/OnDrag to show a held stack.
+            // The model is the only source of truth, including crafting, armor,
+            // quick transfers and held items loaded from a save.
+            RefreshHeldDisplay();
+        }
+        void ProcessDesktopMouse()
+        {
+            var mouse=Mouse.current;
+            if(mouse==null || Time.frameCount<mouseReadyFrame || Unlimited.RuntimePerformance.IsOpen || !Application.isFocused)
+            {
+                ResetMouseGesture();
+                return;
+            }
+            Vector2 pos=mouse.position.ReadValue();
+            var keyboard=Keyboard.current;
+            bool quick=keyboard!=null && (keyboard.leftShiftKey.isPressed||keyboard.rightShiftKey.isPressed);
+            if(mouse.leftButton.wasPressedThisFrame)
+            {
+                ResetMouseGesture();
+                mousePressPosition=pos;
+                var slot=SlotAt(pos,true);
+                if(slot)
+                {
+                    bool wasEmpty=Owner.Model.held.Empty;
+                    slot.Activate(SplitMode,quick);
+                    // A new pickup is committed once, on press. A release in
+                    // the same slot (even after moving) must never undo it.
+                    if(wasEmpty && !quick && !Owner.Model.held.Empty)
+                    {
+                        mousePickup=true;
+                        mousePickupSource=slot;
+                    }
+                }
+                else mousePressedOutside=OutsidePanel(pos);
+            }
+            if(mouse.rightButton.wasPressedThisFrame)
+            {
+                ResetMouseGesture();
+                var slot=SlotAt(pos,true);
+                if(slot)slot.Activate(true,quick);
+                else if(OutsidePanel(pos))Owner.DropHeld(false);
+            }
+            if(mousePickup)
+            {
+                float threshold=DragThreshold*rootCanvas.scaleFactor;
+                if((pos-mousePressPosition).sqrMagnitude>=threshold*threshold)mouseMoved=true;
+            }
+            if(mouse.leftButton.wasReleasedThisFrame)
+            {
+                if(mousePickup && mouseMoved && !Owner.Model.held.Empty)
+                {
+                    var destination=SlotAt(pos,false);
+                    if(destination && destination!=mousePickupSource)destination.Activate(false,false);
+                    else if(OutsidePanel(pos))Owner.DropHeld(!SplitMode);
+                }
+                else if(mousePressedOutside && OutsidePanel(pos))Owner.DropHeld(!SplitMode);
+                ResetMouseGesture();
+            }
+        }
+        internal bool PointerOverHud()
+        {
+            if(Owner.Opened||Application.isMobilePlatform||Cursor.lockState==CursorLockMode.Locked||Mouse.current==null)return false;
+            Vector2 p=Mouse.current.position.ReadValue();
+            return RectTransformUtility.RectangleContainsScreenPoint(hud,p,null)
+                || RectTransformUtility.RectangleContainsScreenPoint(menuButton,p,null);
+        }
+        internal void MoveGhost(Vector2 screen,bool dragged=true)
+        {
+            if(!Owner.Opened || Owner.Model.held.Empty || UsesDesktopMouse){ghost.gameObject.SetActive(false);return;}
+            if(dragged)touchDragging=true;
+            if(RectTransformUtility.ScreenPointToLocalPointInRectangle(ghostLayer,screen,null,out Vector2 p)){
+                // ghostLayer has a centered pivot; ghost has centered anchors.
+                // Position it by the actual screen coordinate, not mouse delta.
+                ghost.anchoredPosition=p;
+                ghost.gameObject.SetActive(true);
+            }
+        }
+        internal void ParkGhost(){
+            if(Owner.Model.held.Empty){ghost.gameObject.SetActive(false);return;}
+            var p=RectTransformUtility.WorldToScreenPoint(null,heldLabel.rectTransform.TransformPoint(new Vector3(heldLabel.rectTransform.rect.xMax-28,0,0)));
+            MoveGhost(p,false);
+        }
+        internal void EndDrag(){
+            touchDragging=false;
+            if(!Application.isMobilePlatform && Mouse.current!=null)MoveGhost(Mouse.current.position.ReadValue(),false);
+            else ParkGhost();
+        }
+        internal InventorySlotView SlotAt(Vector2 pos,bool includeResult=false){
+            foreach(var slot in views)
+                if(slot && slot.gameObject.activeInHierarchy && !slot.Hud && (includeResult||slot.Kind!=2) &&
+                    RectTransformUtility.RectangleContainsScreenPoint((RectTransform)slot.transform,pos,null))return slot;
+            return null;
+        }
+        Text recipeTips;
+        bool toolRecipes;
+        void RefreshRecipeTips()
+        {
+            if(!recipeTips)return;
+            recipeTips.text=toolRecipes?
+                "F = Flint / Mist / Bloodstone ingot / Crab claw; T = Stick\nPickaxe: FFF / .T. / .T.\nAxe: FF / FT / .T   (mirrored too)\nShovel: F / T / T\nHoe: FF / .T / .T   (mirrored too)\nSword: F / F / T":
+                "Log → 4 Planks\n2 vertical Planks → 4 Sticks\n2×2 Planks → Workbench\n2×2 Stone → 4 Stone bricks\n2×2 Gravel → 4 Aggregate\nBench: SSS / P·P / SSS → Reinforced\nBench: PTP / PTP → Wood lattice\nBench: SSS / S·S / SSS → Furnace\n9 Bloodstone piles → 1 dust (smelt)\nJelly slice + leaves (any cells) → Heal slice\n9 Ophanim essence → Ophanim stone\nOphanim staff: Stone / Stick / Stick\nBeetle shell: armor patterns only";
+        }
+        internal Sprite IconFor(ItemId id)
+        {
+            if(icons.TryGetValue(id,out var sprite))return sprite;
+            if(BloodstoneDustVisual.IsDust(id))
+            {
+                sprite=BloodstoneDustVisual.CreateIcon(id);
+                if(sprite){icons[id]=sprite;return sprite;}
+            }
+            const int n=48;
+            var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Unlimited icon "+id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            var colors=new Color32[n*n];Color baseColor=ItemCatalog.Tint(id);
+            bool tool=ItemCatalog.IsTool(id);
+            Vector2[] head=null;
+            switch(ItemCatalog.ToolShape(id)) {
+                case ItemId.OphanimStaff: head=new[]{new Vector2(25,32),new Vector2(30,43),new Vector2(39,45),new Vector2(45,36),new Vector2(41,28),new Vector2(33,27)};break;
+                case ItemId.FlintPickaxe: head=new[]{new Vector2(12,34),new Vector2(21,43),new Vector2(33,42),new Vector2(42,32),new Vector2(44,21),new Vector2(37,27),new Vector2(32,35),new Vector2(23,37)};break;
+                case ItemId.FlintAxe: head=new[]{new Vector2(20,39),new Vector2(30,43),new Vector2(42,35),new Vector2(39,23),new Vector2(31,25),new Vector2(25,33),new Vector2(19,31)};break;
+                case ItemId.FlintShovel: head=new[]{new Vector2(22,32),new Vector2(30,42),new Vector2(41,41),new Vector2(43,30),new Vector2(33,22),new Vector2(26,25)};break;
+                case ItemId.FlintHoe: head=new[]{new Vector2(23,39),new Vector2(31,43),new Vector2(42,32),new Vector2(42,22),new Vector2(35,25),new Vector2(29,34),new Vector2(24,33)};break;
+                case ItemId.FlintSword: head=new[]{new Vector2(17,23),new Vector2(34,40),new Vector2(43,44),new Vector2(40,33),new Vector2(24,16)};break;
+            }
+            var claw=new[]{new Vector2(8,5),new Vector2(17,5),new Vector2(23,12),new Vector2(32,15),
+                new Vector2(40,21),new Vector2(44,31),new Vector2(41,42),new Vector2(37,44),
+                new Vector2(37,32),new Vector2(29,25),new Vector2(23,27),new Vector2(26,35),
+                new Vector2(33,42),new Vector2(26,44),new Vector2(15,38),new Vector2(11,29),
+                new Vector2(13,18),new Vector2(7,13)};
+            var flint=new[]{new Vector2(6,17),new Vector2(13,34),new Vector2(29,41),new Vector2(42,28),new Vector2(35,10),new Vector2(18,6)};
+            var top=new[]{new Vector2(5,29),new Vector2(24,41),new Vector2(43,29),new Vector2(24,17)};
+            var left=new[]{new Vector2(5,29),new Vector2(24,17),new Vector2(24,3),new Vector2(5,15)};
+            var right=new[]{new Vector2(24,17),new Vector2(43,29),new Vector2(43,15),new Vector2(24,3)};
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                var p=new Vector2(x+.5f,y+.5f);
+                float shade=0;
+                Color pixelBase=baseColor;
+                if(ItemCatalog.IsArmor(id)) {
+                    float ax=Mathf.Abs(x-24); int k=ItemCatalog.ArmorSlot(id);
+                    bool inside=k==0?(ax<15 && y>15 && y<39 && !(y<24 && ax<9)):k==1?(y>8 && y<40 && ax<(y>29?20:13)):k==2?(y>5 && y<40 && ax<16 && (y>25||ax>3)):(y>6 && y<31 && ax<18 && ax>3);
+                    if(inside)shade=.7f+.4f*y/48f;
+                } else if(tool) {
+                    if(DistanceSegment(p,new Vector2(8,7),new Vector2(32,33))<2.8f) {
+                        pixelBase=new Color(.57f,.36f,.16f);shade=1f;
+                    }
+                    if(ItemCatalog.ToolShape(id)==ItemId.FlintSword&&DistanceSegment(p,new Vector2(13,29),new Vector2(29,13))<2.5f) {
+                        pixelBase=new Color(.62f,.43f,.22f);shade=1f;
+                    }
+                    if(head!=null&&InPolygon(p,head)) {
+                        pixelBase=baseColor;shade=p.x+p.y>63?1.15f:.78f;
+                    }
+                }else if(id==ItemId.BeetleShell) {
+                    float dx=(p.x-24f)/16f,dy=(p.y-24f)/20f;
+                    if(dx*dx+dy*dy<1f) {
+                        shade=.60f+.58f*Mathf.Sqrt(Mathf.Max(0,1-dx*dx-dy*dy));
+                        if(Mathf.Abs(dx)<.05f || Mathf.Abs(Mathf.Repeat((y+x*.15f)/8f,1f)-.5f)<.06f)shade*=.61f;
+                    }
+                }else if(id==ItemId.JellySlice || id==ItemId.HealSlice) {
+                    float dx=(p.x-24f)/17f,dy=(p.y-23f)/12f;
+                    if(dx*dx+dy*dy<1f) {
+                        shade=.65f+.47f*Mathf.Clamp01((p.y-10)/24f);
+                        if((p-new Vector2(16,28)).sqrMagnitude<13f)pixelBase=Color.white;
+                        if(id==ItemId.HealSlice && ((Mathf.Abs(x-24)<2&&Mathf.Abs(y-23)<7)||(Mathf.Abs(y-23)<2&&Mathf.Abs(x-24)<7)))pixelBase=Color.white;
+                    }
+                }else if(id==ItemId.OphanimEssence || id==ItemId.OphanimStone) {
+                    float dx=Mathf.Abs(p.x-24f),dy=Mathf.Abs(p.y-24f);
+                    if(id==ItemId.OphanimEssence?dx+dy*.65f<10f:dx/15f+dy/19f<1f) {
+                        shade=p.x+p.y>49?1.2f:.78f;
+                        if(dx+dy<5f)pixelBase=new Color(1f,.75f,.47f);
+                    }
+                }else if(id==ItemId.CrabClaw) {
+                    // Pincer with two curved tips, a broad palm and narrow wrist.
+                    if(InPolygon(p,claw)){
+                        float grain=(unchecked((x*73856093)^(y*19349663))&15)*.009f;
+                        shade=.62f+.46f*Mathf.Clamp01((p.y-p.x*.42f)/32f)+grain;
+                        if(DistanceSegment(p,new Vector2(12,16),new Vector2(23,12))<1f)shade*=.65f;
+                        if(p.x>35 && p.y>30 || p.y>39)pixelBase=new Color(.48f,.82f,.71f);
+                    }
+                }else if(id==ItemId.BloodstoneDustPile || id==ItemId.BloodstoneDust) {
+                    float dx=p.x-24f,dy=p.y-17f;
+                    float width=id==ItemId.BloodstoneDustPile?14f:19f;
+                    float height=id==ItemId.BloodstoneDustPile?8f:15f;
+                    int grainHash=unchecked((x*73856093)^(y*19349663));
+                    float radius=dx*dx/(width*width)+dy*dy/(height*height);
+                    if(radius<.90f+(grainHash&7)*.03f && dy>-height*.7f)
+                        shade=(.73f+.38f*Mathf.Clamp01((dy+height)/(2f*height)))*(.75f+(grainHash&15)*.025f);
+                }else if(id==ItemId.MistIngot || id==ItemId.BloodstoneIngot) {
+                    if(p.y>=9 && p.y<=31 && p.x>=5 && p.x<=43 &&
+                        p.x>=5+Mathf.Max(0,p.y-19)*.55f && p.x<=43-Mathf.Max(0,p.y-19)*.55f)
+                        shade=p.y>22?1.23f:p.x<15?.65f:.93f;
+                }else if(id==ItemId.DryLeaves) {
+                    Vector2 a=p-new Vector2(17,19),b=p-new Vector2(29,29);
+                    if(Mathf.Abs(a.x+a.y*.45f)/10+Mathf.Abs(a.y-a.x*.5f)/13<1)
+                        shade=.84f;
+                    if(Mathf.Abs(b.x-b.y*.5f)/11+Mathf.Abs(b.y+b.x*.4f)/13<1)
+                        shade=1.12f;
+                    if(shade>0 && DistanceSegment(p,new Vector2(12,8),new Vector2(36,40))<1)shade*=.6f;
+                }else if(id==ItemId.Flint) {
+                    if(InPolygon(p,flint))shade=p.y>27?1.25f:p.x>25?.65f:.91f;
+                }else if(id==ItemId.Stick) {
+                    if(DistanceSegment(p,new Vector2(9,8),new Vector2(38,39))<3f)shade=1.05f;
+                }else if(InPolygon(p,top))shade=1.25f;
+                else if(InPolygon(p,left))shade=.76f;
+                else if(InPolygon(p,right))shade=.95f;
+                if(shade==0)continue;
+                int rng=unchecked((x*73856093)^(y*19349663)^((int)id*83492791));
+                float noise=.91f+((rng&15)/15f)*.18f;
+                if(id==ItemId.Planks||id==ItemId.Log||id==ItemId.Workbench||id==ItemId.WoodLattice) {
+                    if((y+(x/2))%8==0)noise*=.66f;
+                }
+                if(id==ItemId.MiststoneOre) {
+                    pixelBase=((x/4+y/5*3)%5==0)?new Color(.42f,.60f,.76f):new Color(.48f,.47f,.44f);
+                }
+                if(id==ItemId.Furnace && InPolygon(p,right) && x>28 && x<40 && y>10 && y<21)
+                    pixelBase=new Color(.07f,.07f,.07f);
+                if(id==ItemId.Workbench){
+                    shade*=1.12f;
+                    // Tiny iron heads on the inventory icon echo the original boards.
+                    if(((x+2*(y/8))%12==3||(x+2*(y/8))%12==4) && (y%8==2||y%8==3)){
+                        pixelBase=new Color(.17f,.18f,.19f);shade=1f;
+                    }
+                }
+                if(id==ItemId.StoneBrick&&((y%7==0)||(x+(y/7%2)*6)%12==0))noise*=.55f;
+                colors[x+y*n]=new Color(Mathf.Clamp01(pixelBase.r*shade*noise),Mathf.Clamp01(pixelBase.g*shade*noise),Mathf.Clamp01(pixelBase.b*shade*noise),1);
+            }
+            tex.SetPixels32(colors);tex.Apply(false,false);
+            sprite=Sprite.Create(tex,new UnityEngine.Rect(0,0,n,n),Vector2.one*.5f);icons.Add(id,sprite);
+            return sprite;
+        }
+        static bool InPolygon(Vector2 p,Vector2[] poly)
+        {
+            bool inside=false;
+            for(int i=0,j=poly.Length-1;i<poly.Length;j=i++){
+                var a=poly[i];var b=poly[j];
+                if((a.y>p.y)!=(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+            }
+            return inside;
+        }
+        static float DistanceSegment(Vector2 p,Vector2 a,Vector2 b){
+            Vector2 d=b-a;return (p-a-d*Mathf.Clamp01(Vector2.Dot(p-a,d)/d.sqrMagnitude)).magnitude;
+        }
+        internal void Dispose()
+        {
+            if(root)UnityEngine.Object.Destroy(root);
+            foreach(var icon in icons.Values)if(icon){var tex=icon.texture;UnityEngine.Object.Destroy(icon);if(tex)UnityEngine.Object.Destroy(tex);}
+            icons.Clear();
+        }
+    }
+}

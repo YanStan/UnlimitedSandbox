@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unlimited.Items;
 
 namespace Unlimited.Mobs
 {
@@ -11,6 +12,19 @@ namespace Unlimited.Mobs
         public AnimationClip[] clips;
         public bool forceDirectSampling;
         public bool simpleAnimations;
+        public bool crystalCrab;
+        public const int CrabMaxHealth=HumanoidGolemTest.MaxHealth*2;
+        public const int CrabDamage=HumanoidGolemTest.Damage*2;
+        private int insectTier;
+        const float CrabMovementFactor=.7f/1.5f;
+        private bool TierCreature=>insectTier>0;
+        private bool IsEye=>insectTier==10;
+        // High-tier damage remains multiplied; do not also compress their
+        // entire attack/laser cycle so several hits look like a single strike.
+        private float AttackRate=>TierCreature && insectTier<5?insectTier:1f;
+        public static int TierContactDamage(int tier)=>CrabDamage*tier/2;
+        private int ContactDamage=>crystalCrab?CrabDamage:TierContactDamage(insectTier);
+        public int MaxHitPoints => this is HumanoidGolemTest?HumanoidGolemTest.MaxHealth:crystalCrab?CrabMaxHealth:TierCreature?CrabMaxHealth*insectTier:5;
         public bool standStill;
         public bool staticPreview;
         public float hoverHeight;
@@ -47,11 +61,19 @@ namespace Unlimited.Mobs
         private CharacterController body;
         private readonly Dictionary<string, AnimationClip> library = new Dictionary<string, AnimationClip>(StringComparer.OrdinalIgnoreCase);
         private string current;
+        private AnimationClip currentClip;
+        private readonly Dictionary<string,AnimationClip> resolvedClips=new Dictionary<string,AnimationClip>(StringComparer.OrdinalIgnoreCase);
+        private bool missingAllClipsReported;
+        private readonly HashSet<string> passiveFallbacks=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private float until, began, duration, nextAttack, nextVariant, vertical;
         private int attackIndex, walkIndex, runIndex, idleIndex, deathIndex;
         private bool engaged, attackSent, woundedPending, ragePending, dying, stoodUp, sidestep;
         private enum State { Idle, Walk, Run, Attack, Hit, Rage, Strafe, Back, Turn, Crawl, Stand, Death }
         private State state;
+        private readonly StableMobSteering steering=new StableMobSteering();
+        private readonly MobCombatRange combatRange=new MobCombatRange();
+        private Func<Vector3,bool> steeringProbe;
+        private bool runningGait, backing;
         internal bool IsIdlePose => state==State.Idle;
         static readonly string[] Walks = {"walk", "walk2", "walk3", "walk4", "walk5"};
         static readonly string[] Runs = {"run", "run2", "run3"};
@@ -60,16 +82,35 @@ namespace Unlimited.Mobs
         protected virtual void Awake()
         {
             body = GetComponent<CharacterController>();
+            insectTier=WorldMobStreaming.InsectTier(gameObject.name);
+            if(crystalCrab || TierCreature)
+            {
+                Health=MaxHitPoints;
+                float factor=CrabMovementFactor*(TierCreature?insectTier:1);
+                walkSpeed*=factor;
+                runSpeed*=factor;
+                crawlSpeed*=factor;
+                backSpeed*=factor;
+                strafeSpeed*=factor;
+                if(TierCreature)
+                {
+                    attackRange=1.9f*.7f*insectTier;
+                    turnSpeed*=insectTier;
+                }
+            }
             if(staticPreview)return;
             foreach (var clip in clips ?? Array.Empty<AnimationClip>()) if (clip)
             {
                 library[clip.name] = clip;
-                if(gameObject.name=="Troglodyte" || gameObject.name=="Troll")
-                {
-                    int split=Mathf.Max(clip.name.LastIndexOf('|'),clip.name.LastIndexOf(':'));
-                    if(split>=0 && split+1<clip.name.Length)library[clip.name.Substring(split+1)]=clip;
+                int split=Mathf.Max(clip.name.LastIndexOf('|'),clip.name.LastIndexOf(':'));
+                if(split>=0 && split+1<clip.name.Length) {
+                    string shortName=clip.name.Substring(split+1);
+                    if(!library.ContainsKey(shortName))library[shortName]=clip;
                 }
             }
+            if(library.Count==0 && animator && animator.runtimeAnimatorController)
+                foreach(var clip in animator.runtimeAnimatorController.animationClips)
+                    if(clip)library[clip.name]=clip;
             if(gameObject.name=="Troglodyte" || gameObject.name=="Troll" || gameObject.name=="Fire Vortex" || gameObject.name=="Magnetar" || gameObject.name=="Undead Cat" || gameObject.name=="Moon Wolf" || gameObject.name=="Undead Horse") ConfigureNewCreatureClips();
             troglodyteMotion=gameObject.name=="Troglodyte" && crabMotion;
             if (simpleAnimations || troglodyteMotion)
@@ -152,8 +193,10 @@ namespace Unlimited.Mobs
             if(!float.IsInfinity(shift)&&!float.IsNaN(shift))
             {
                 groundPivot.position+=Vector3.up*shift;
-                // Keep the collision capsule aligned with the corrected visual.
-                groundCapsule.center+=Vector3.up*shift;
+                // The crab's animated feet cover a wide uneven footprint.
+                // Visually aligning its mesh must never shift the physical
+                // capsule into (or above) the ground. Physics owns the feet.
+                if(!crystalCrab && !TierCreature)groundCapsule.center+=Vector3.up*shift;
             }
             contactCalibrated=true;
             Destroy(contactMesh); contactMesh=null; contactCells.Clear(); contactVertices.Clear();
@@ -183,32 +226,115 @@ namespace Unlimited.Mobs
             return Mathf.Lerp(JellyfishSoleCurve[i], JellyfishSoleCurve[i+1], frame-i);
         }
 
-        public virtual void Hit()
+        // Legacy creatures use five discrete health stages; accumulate fractional hits.
+        private float fractionalDamage;
+        private CombatKnockback knockback;
+
+        internal void ReceiveKnockback(Vector3 attackerPosition)
+        {
+            if(staticPreview || Health<=0)return;
+            knockback.Push(transform,attackerPosition);
+        }
+
+        // The impulse temporarily owns motion so chase AI cannot immediately
+        // cancel it with an opposite movement in the same frame.
+        protected bool AdvanceKnockback(CharacterController controller)
+        {
+            return knockback.Step(controller,Time.deltaTime);
+        }
+        public virtual void Hit(float multiplier=1f)
         {
             if(staticPreview)return;
             if (Health <= 0) return;
-            Health--;
-            Debug.Log($"[Monster] Hit {5 - Health}/5; HP={Health}");
+            fractionalDamage+=Mathf.Clamp(multiplier,0f,Unlimited.Items.ItemCatalog.BloodstoneCombatMultiplier)*((crystalCrab || TierCreature)?HumanoidGolemTest.PlayerStrikeDamage:1);
+            if(fractionalDamage<.99999f)return;
+            int damage=Mathf.Min(Health,Mathf.FloorToInt(fractionalDamage+.00001f));
+            fractionalDamage=Mathf.Max(0f,fractionalDamage-damage);
+            ApplyDamage(damage);
+        }
+        public virtual void HitMagic(int damage)
+        {
+            if(staticPreview || Health<=0 || damage<=0)return;
+            ApplyDamage(Mathf.Min(Health,damage));
+        }
+        void ApplyDamage(int damage)
+        {
+            int previousHealth=Health;
+            Health-=damage;
+            Debug.Log($"[Monster] HP={Health}/{MaxHitPoints}");
+            if(Health==0 && TierCreature)
+            {
+                var loot=IsEye?ItemId.OphanimEssence:gameObject.name.IndexOf("jellyfish",StringComparison.OrdinalIgnoreCase)>=0?ItemId.JellySlice:ItemId.BeetleShell;
+                InventoryRuntime.DropMobLoot(loot,transform.position);
+            }
             if (simpleAnimations)
             {
-                // Use original death variants where available. Creatures without them retain the old behavior.
                 if (Health == 0)
                 {
                     body.enabled = false;
+                    if(crystalCrab)Unlimited.Items.InventoryRuntime.DropCrabLoot(transform.position);
                     string death = "death" + deathIndex;
-                    if (crabPlayer != null && crabPlayer.HasMotion(death))
+                    if(crabPlayer!=null && !crabPlayer.HasMotion(death))
+                        death=crabPlayer.FindDeathMotion();
+                    if (crabPlayer != null && !string.IsNullOrEmpty(death) && crabPlayer.HasMotion(death))
                     {
                         Play(State.Death, death, true);
                         Destroy(gameObject, duration + Mathf.Max(0f, corpseLifetime));
                     }
+                    else if(TierCreature)BeginDeathFall();
                     else Destroy(gameObject);
                 }
                 return;
             }
             if (Health == 0) { dying = true; body.enabled = false; }
-            if (Health == 3) ragePending = true;
-            if (Health == 1) woundedPending = true;
-            Play(State.Hit, Hits[4 - Health], true);
+            if (previousHealth>3 && Health<=3) ragePending = true;
+            if (previousHealth>1 && Health<=1) woundedPending = true;
+            Play(State.Hit, Hits[Mathf.Clamp(4 - Health,0,Hits.Length-1)], true);
+        }
+
+        Transform deathPivot;
+        Quaternion deathStartRotation,deathEndRotation;
+        Vector3 deathStartPosition,deathEndPosition;
+        float deathFallStart;
+        bool deathFall;
+        void BeginDeathFall()
+        {
+            // The source beetle GLBs contain only idle, walk and attack. Freeze
+            // their last skeletal pose, then turn the entire body over once.
+            state=State.Death;
+            deathPivot=crabVisual?crabVisual.parent:transform.Find("VisualScale");
+            if(!deathPivot){Destroy(gameObject,Mathf.Max(0f,corpseLifetime));return;}
+            deathFall=true;deathFallStart=Time.time;
+            deathStartRotation=deathPivot.rotation;deathStartPosition=deathPivot.position;
+            deathEndRotation=deathStartRotation*Quaternion.AngleAxis(92f,Vector3.forward);
+            float floorY=transform.position.y;
+            if(TryFloor(transform.position,2f,5f,target,transform,out var floor))floorY=floor.point.y;
+            deathPivot.rotation=deathEndRotation;
+            float lowest=float.PositiveInfinity;
+            var baked=new Mesh();
+            var vertices=new List<Vector3>();
+            foreach(var skin in deathPivot.GetComponentsInChildren<SkinnedMeshRenderer>()){
+                if(!skin || !skin.enabled || !skin.sharedMesh)continue;
+                try {
+                    baked.Clear();skin.BakeMesh(baked,false);baked.GetVertices(vertices);
+                    foreach(var v in vertices)lowest=Mathf.Min(lowest,skin.transform.TransformPoint(v).y);
+                } catch {lowest=Mathf.Min(lowest,skin.bounds.min.y);}
+            }
+            Destroy(baked);
+            foreach(var filter in deathPivot.GetComponentsInChildren<MeshFilter>()){
+                var r=filter.GetComponent<MeshRenderer>();if(r && r.enabled)lowest=Mathf.Min(lowest,r.bounds.min.y);
+            }
+            if(float.IsInfinity(lowest)||float.IsNaN(lowest))lowest=deathPivot.position.y;
+            deathEndPosition=deathStartPosition+Vector3.up*(floorY+.025f-lowest);
+            deathPivot.rotation=deathStartRotation;
+            Destroy(gameObject,.7f+Mathf.Max(0f,corpseLifetime));
+        }
+        void UpdateDeathFall()
+        {
+            if(!deathPivot)return;
+            float t=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Time.time-deathFallStart)/.7f));
+            deathPivot.SetPositionAndRotation(Vector3.Lerp(deathStartPosition,deathEndPosition,t),
+                Quaternion.Slerp(deathStartRotation,deathEndRotation,t));
         }
 
         void ConfigureNewCreatureClips()
@@ -229,30 +355,74 @@ namespace Unlimited.Mobs
             for(int i=2;i<=7;i++)Alias("attack"+i,"attack1");
             Alias("rage1","idle1");Alias("rage2","rage1");Alias("strafeleft","walk");Alias("straferight","walk");Alias("walkback","walk");Alias("turn180","idle1");Alias("standup","idle1");Alias("crawl","walk");
         }
+        AnimationClip ResolveClip(State next,string requested)
+        {
+            if(library.TryGetValue(requested,out var exact) && exact && exact.length>0)return exact;
+            string key=next+":"+requested;
+            if(resolvedClips.TryGetValue(key,out var cached))return cached;
+            string[] candidates;
+            switch(next) {
+                case State.Attack: candidates=new[]{"attack","bite","swip","slash","strike","punch","shoot","charge"};break;
+                case State.Hit: candidates=new[]{"gethit","hit","hurt","damage","beaten","stagger","flinch"};break;
+                case State.Death: candidates=new[]{"death","die","dead","dying"};break;
+                case State.Walk: candidates=new[]{"walk","locomotion","run","move"};break;
+                case State.Run: candidates=new[]{"run","canter","gallop","walk","move"};break;
+                case State.Strafe: candidates=new[]{requested,"strafe","shift","walk","move"};break;
+                case State.Back: candidates=new[]{"walkback","back","walk","move"};break;
+                case State.Turn: candidates=new[]{"turn","walk","idle"};break;
+                case State.Rage: candidates=new[]{"rage","roar","taunt","idle"};break;
+                case State.Crawl: candidates=new[]{"crawl","prowl","walk","move"};break;
+                case State.Stand: candidates=new[]{"standup","recover","idle"};break;
+                default: candidates=new[]{"idle","standby","stand","hover","breath"};break;
+            }
+            AnimationClip found=null;
+            foreach(var prefix in candidates) {
+                foreach(var pair in library) {
+                    if(!pair.Value || pair.Value.length<=0)continue;
+                    string n=pair.Key.Replace("_","").Replace(" ","").Replace("-","").ToLowerInvariant();
+                    string token=prefix.Replace("_","").Replace(" ","").Replace("-","").ToLowerInvariant();
+                    if(!n.StartsWith(token,StringComparison.Ordinal) &&
+                       !n.EndsWith(token,StringComparison.Ordinal))continue;
+                    if(next==State.Attack && (n.Contains("standby")||n.Contains("idle")))continue;
+                    found=pair.Value;break;
+                }
+                if(found)break;
+            }
+            // Never invent a clip. Models with no attack/hit/death clip keep
+            // a valid passive pose while the original gameplay state advances.
+            if(!found) {
+                passiveFallbacks.Add(key);
+                foreach(string idle in new[]{"idle1","idle","idle_loop","Standby","Hover","Scene"})
+                    if(library.TryGetValue(idle,out var clip) && clip && clip.length>0){found=clip;break;}
+            }
+            if(!found)
+                foreach(var clip in library.Values)if(clip && clip.length>0){found=clip;break;}
+            resolvedClips[key]=found;
+            return found;
+        }
         void Play(State next, string name, bool restart = false)
         {
-            if (gameObject.name=="FoxFurZombie" && !simpleAnimations && !library.ContainsKey(name))
-            {
-                // Use only authored clips. Unavailable variants use the matching state.
-                switch(next)
-                {
-                    case State.Idle: name="idle1"; break;
-                    case State.Walk: name="walk"; break;
-                    case State.Run: name="run"; break;
-                    case State.Attack: name="attack"+((attackIndex-1)%3+1); break;
-                    case State.Hit: name="gethit1"; break;
-                    case State.Death: name="death1"; break;
-                    case State.Stand: name="standup"; break;
-                    case State.Crawl: name="crawl"; break;
-                    default: name="idle1"; break;
-                }
-            }
-            if (!restart && state == next && current == name) return;
+            AnimationClip resolved=null;
+            if(!simpleAnimations && !troglodyteMotion)
+                resolved=ResolveClip(next,gameObject.name=="Fire Vortex"?"idle1":name);
+            // Equivalent missing variants often share the same real clip. Do
+            // not restart it every frame when the AI alternates requested names.
+            if(!restart && current!=null && state==next && (simpleAnimations||troglodyteMotion?current==name:currentClip==resolved))return;
             if(gameObject.name=="Troglodyte" || gameObject.name=="Troll")GetComponent<InspectionGroundAnchor>()?.RestoreIdlePose();
             state = next; current = name; began = Time.time;
             if (simpleAnimations)
             {
-                duration = crabPlayer != null ? crabPlayer.Play(name, next != State.Attack && next != State.Death) : (next == State.Attack ? 2.1f : 1f);
+                if(TierCreature && next==State.Run && crabPlayer!=null && !crabPlayer.HasMotion(name) && crabPlayer.HasMotion("walk"))name="walk";
+                bool hasMotion=crabPlayer!=null && crabPlayer.HasMotion(name);
+                if(TierCreature && !hasMotion)
+                {
+                    // Hovering models may ship only with an idle loop. Preserve it
+                    // when moving; the attack still has a distinct contact timer.
+                    crabPlayer?.Play(SimpleIdleName,true);
+                    duration=next==State.Attack?2.1f:1f;
+                }
+                else duration=crabPlayer!=null?crabPlayer.Play(name,next!=State.Attack && next!=State.Death):(next==State.Attack?2.1f:1f);
+                if(next==State.Attack)duration/=AttackRate;
                 until = began + duration;
                 if (next == State.Attack) attackSent = false;
                 return;
@@ -277,21 +447,36 @@ namespace Unlimited.Mobs
                 if(next==State.Attack)attackSent=false;
                 return;
             }
-            if(gameObject.name=="Fire Vortex")name="idle1";
-            duration = library.TryGetValue(name, out var clip) ? Mathf.Max(0.08f, clip.length) : 0.7f;
+            currentClip=resolved;
+            bool passive=passiveFallbacks.Contains(next+":"+(gameObject.name=="Fire Vortex"?"idle1":name));
+            duration = resolved && !(passive && (next==State.Attack||next==State.Hit||next==State.Death))
+                ? Mathf.Max(0.08f, resolved.length) : 0.7f;
+            if(next==State.Attack)duration/=AttackRate;
             until = began + duration;
-            if (clip && clipPlayer != null)
-                clipPlayer.Play(clip, next == State.Idle || next == State.Walk || next == State.Run || next == State.Strafe || next == State.Back);
-            else if(gameObject.name!="Troglodyte" || next!=State.Death) Debug.LogError("[Monster] Cannot play clip: " + name, this);
+            if (resolved && clipPlayer != null)
+                clipPlayer.Play(resolved, next == State.Idle || next == State.Walk || next == State.Run || next == State.Strafe || next == State.Back);
+            else if(!resolved && !missingAllClipsReported) {
+                missingAllClipsReported=true;
+                Debug.LogWarning("[Monster] No usable animation clips on "+gameObject.name,this);
+            }
             if (next == State.Attack) attackSent = false;
         }
 
         protected virtual void LateUpdate()
         {
+            if(deathFall){UpdateDeathFall();return;}
             if(gameObject.name=="Troglodyte" || gameObject.name=="Troll")GetComponent<InspectionGroundAnchor>()?.RestoreIdlePose();
-            if (simpleAnimations) { crabPlayer?.Tick(Time.deltaTime); raptorMorph?.Sample(current, Time.time-began, state!=State.Attack && state!=State.Death); }
+            if (simpleAnimations)
+            {
+                float animDt=Time.deltaTime;
+                if((crystalCrab || TierCreature) && (state==State.Walk || state==State.Run))
+                    animDt*=CrabMovementFactor*(TierCreature?insectTier:1);
+                if(state==State.Attack)animDt*=AttackRate;
+                crabPlayer?.Tick(animDt);
+                raptorMorph?.Sample(current, Time.time-began, state!=State.Attack && state!=State.Death);
+            }
             else if(troglodyteMotion)crabPlayer?.Tick(Time.deltaTime);
-            else clipPlayer?.Tick(Time.deltaTime);
+            else clipPlayer?.Tick(Time.deltaTime*(state==State.Attack?AttackRate:1f));
             AlignVisualToGround();
         }
         protected virtual void OnDestroy() { clipPlayer?.Dispose(); if(contactMesh)Destroy(contactMesh); }
@@ -301,9 +486,14 @@ namespace Unlimited.Mobs
         protected virtual void Update()
         {
             if(staticPreview)return;
+            if(Health>0 && AdvanceKnockback(body))
+            {
+                steering.Reset();combatRange.Reset();backing=false;
+                return;
+            }
             if (simpleAnimations)
             {
-                if (standStill || hoverHeight > 0f)
+                if (standStill || (hoverHeight > 0f && !TierCreature))
                 {
                     if (Health > 0 && body.enabled) { Play(State.Idle, SimpleIdleName);  }
                 }
@@ -331,14 +521,20 @@ namespace Unlimited.Mobs
             bool near = distance <= attackRange && height < 1.6f;
             if (state == State.Attack)
             {
+                steering.Reset();
                 Face(dir);
                 if (!attackSent && now >= began + duration * 0.45f)
                 {
                     attackSent = true;
-                    if (near && ClearLine(transform.position + Vector3.up, target.position + Vector3.up, target, transform)) AttackConnected?.Invoke(this);
+                    if (near && ClearLine(transform.position + Vector3.up, target.position + Vector3.up, target, transform))
+                    {
+                        var combat=target.GetComponent<PlayerCombat>();
+                        if(combat) { if(TierCreature)combat.TakeDamage(ContactDamage,transform.position);else combat.ReceiveKnockback(transform.position); }
+                        RaiseAttackConnected();
+                    }
                 }
                 if (now < until) { Move(Vector3.zero, 0); return; }
-                nextAttack = now + 0.35f;
+                nextAttack = now + .35f/AttackRate;
             }
             if (state == State.Hit && now < until) { Move(Vector3.zero, 0); return; }
             if (state == State.Rage || state == State.Turn || state == State.Stand)
@@ -360,40 +556,49 @@ namespace Unlimited.Mobs
             {
                 ragePending = false; Play(State.Rage, "rage2"); return;
             }
-            if (distance > aggroRange || height > 8f)
+            if (distance > aggroRange+(engaged ? .65f : 0f) || height > (engaged?8.35f:8f))
             {
+                steering.Reset();combatRange.Reset();runningGait=false;backing=false;
                 engaged = false; Idle(now); Move(Vector3.zero, 0); return;
             }
             if (!engaged)
             {
                 engaged = true; Play(State.Rage, "rage1", true); return;
             }
-            if (state == State.Turn && now >= until) Face(dir);
-            else if (distance > attackRange && Vector3.Angle(transform.forward, dir) > 150f && state != State.Hit)
+            // Do not restart turn180 when local avoidance points away from
+            // the player. Chase facing follows the committed steering vector.
+            bool exitRange=distance<=attackRange+.45f && height<1.85f;
+            bool lineClear=exitRange && ClearLine(transform.position+Vector3.up,target.position+Vector3.up,target,transform);
+            // Stay in the actual attack radius; do not backpedal/strafe or
+            // hold at the wider hysteresis range when the player is pushed.
+            if (near && lineClear)
             {
-                Play(State.Turn, "turn180", true); return;
-            }
-            if (near && ClearLine(transform.position + Vector3.up, target.position + Vector3.up, target, transform))
-            {
+                steering.Reset();
                 Face(dir);
                 if (now >= nextAttack)
                 {
                     Play(State.Attack, "attack" + (attackIndex++ % 7 + 1), true); return;
                 }
-                if (distance < 2.1f) { Play(State.Back, "walkback"); Move(-dir, backSpeed); }
-                else { if (state != State.Strafe) sidestep = !sidestep; Play(State.Strafe, sidestep ? "strafeleft" : "straferight"); Move((sidestep ? -1 : 1) * transform.right, strafeSpeed); }
+                Play(State.Idle,"idle1");
+                Move(Vector3.zero,0);
                 return;
             }
-            bool run = distance > runDistance;
+            backing=false;
+            bool run=runningGait=MobGait.Run(runningGait,distance,runDistance);
+            Vector3 step=ChooseDirection(dir);
+            if(step.sqrMagnitude<.01f)
+            {
+                // No valid path: keep the current facing, do not spin in place.
+                Play(State.Idle,"idle1");Move(Vector3.zero,0f);return;
+            }
             if (run && state != State.Run) { Play(State.Run, Runs[runIndex++ % Runs.Length]); nextVariant = now + 5f; }
             else if (!run && state != State.Walk) { Play(State.Walk, Walks[walkIndex++ % Walks.Length]); nextVariant = now + 5f; }
             else if (now >= nextVariant)
             {
                 Play(run ? State.Run : State.Walk, run ? Runs[runIndex++ % Runs.Length] : Walks[walkIndex++ % Walks.Length]); nextVariant = now + 5f;
             }
-            Vector3 step = ChooseDirection(dir);
-            Face(step.sqrMagnitude > 0.01f ? step : dir);
-            Move(step, run ? runSpeed : walkSpeed);
+            Face(step);
+            Move(step,run?runSpeed:walkSpeed,true);
         }
 
         // Three authored clips: idle, walk, attack. No fake hit/death/rage clips.
@@ -405,41 +610,66 @@ namespace Unlimited.Mobs
             float height = Mathf.Abs(delta.y); delta.y = 0;
             float distance = delta.magnitude;
             Vector3 dir = distance > .01f ? delta / distance : transform.forward;
-            bool near = distance <= attackRange && height < 1.6f;
-            bool clear = near && ClearLine(transform.position + Vector3.up * .7f,
-                target.position + Vector3.up * .7f, target, transform);
+            bool near=distance<=attackRange && height<1.6f;
+            bool exitRange=distance<=attackRange+.45f && height<1.85f;
+            bool lineClear=exitRange && ClearLine(IsEye?transform.TransformPoint(body.center):transform.position+Vector3.up*.7f,
+                target.position+Vector3.up*.85f,target,transform);
+            bool clear=near && lineClear;
             if (state == State.Attack)
             {
+                steering.Reset();
                 Face(dir);
                 if (!attackSent && now >= began + duration * .45f)
                 {
                     attackSent = true;
-                    if (clear) RaiseAttackConnected(); // No player damage.
+                    if (clear)
+                    {
+                        var combat=target.GetComponent<PlayerCombat>();
+                        if(combat)
+                        {
+                            if(IsEye)
+                            {
+                                Vector3 muzzle=transform.TransformPoint(body.center);
+                                var targetBody=target.GetComponent<CharacterController>();
+                                Vector3 targetCenter=targetBody?target.TransformPoint(targetBody.center):target.position+Vector3.up*.85f;
+                                MagicProjectile.FireEye(this,combat,muzzle,targetCenter,ContactDamage);
+                            }
+                            else if(crystalCrab || TierCreature)combat.TakeDamage(ContactDamage,transform.position);
+                            else combat.ReceiveKnockback(transform.position);
+                        }
+                        RaiseAttackConnected();
+                    }
                 }
                 if (now < until) { Move(Vector3.zero, 0f); return; }
-                nextAttack = now + .35f;
+                nextAttack = now + .35f/AttackRate;
                 Play(State.Idle, "idle");
             }
-            if (distance > aggroRange || height > 8f) 
-            { Play(State.Idle, "idle"); Move(Vector3.zero, 0f); return; }
-            if (clear)
+            if(distance>aggroRange+(engaged ? .65f : 0f) || height>(engaged?8.35f:8f))
             {
+                engaged=false;steering.Reset();combatRange.Reset();runningGait=false;
+                Play(State.Idle,"idle");Move(Vector3.zero,0f);return;
+            }
+            engaged=true;
+            if(clear)
+            {
+                steering.Reset();
                 Face(dir);
-                if (now >= nextAttack && crabPlayer != null && crabPlayer.HasMotion("attack"))
+                if (clear && now >= nextAttack && (TierCreature || (crabPlayer != null && crabPlayer.HasMotion("attack"))))
                 {
                     int variant = attackIndex++ % 3;
                     string attack = variant == 0 ? "attack" : "attack" + (variant+1);
-                    Play(State.Attack, crabPlayer.HasMotion(attack) ? attack : "attack", true);
+                    Play(State.Attack, crabPlayer!=null && crabPlayer.HasMotion(attack) ? attack : "attack", true);
                 }
                 else Play(State.Idle, "idle");
                 Move(Vector3.zero, 0f); return;
             }
             Vector3 step = ChooseDirection(dir);
-            Face(step.sqrMagnitude > .01f ? step : dir);
-            bool run=crabPlayer!=null && crabPlayer.HasMotion("run") && (distance>runDistance || !crabPlayer.HasMotion("walk"));
+            if(step.sqrMagnitude>.01f)Face(step);
+            runningGait=MobGait.Run(runningGait,distance,runDistance);
+            bool run=TierCreature?runningGait:crabPlayer!=null && crabPlayer.HasMotion("run") && (runningGait || !crabPlayer.HasMotion("walk"));
             if (step.sqrMagnitude > .01f) Play(run?State.Run:State.Walk, run?"run":"walk");
             else Play(State.Idle, "idle");
-            Move(step, run?runSpeed:walkSpeed);
+            Move(step,run?runSpeed:walkSpeed,true);
         }
 
         void Idle(float now)
@@ -452,31 +682,74 @@ namespace Unlimited.Mobs
         }
         Vector3 ChooseDirection(Vector3 dir)
         {
-            if (CanStep(dir)) return dir;
-            // Local obstacle avoidance only; no global cave NavMesh rebuild.
-            Vector3 left = Quaternion.Euler(0, -55, 0) * dir, right = Quaternion.Euler(0, 55, 0) * dir;
-            if (CanStep(left)) return left;
-            if (CanStep(right)) return right;
-            left = Quaternion.Euler(0, -100, 0) * dir; right = Quaternion.Euler(0, 100, 0) * dir;
-            if (CanStep(left)) return left;
-            if (CanStep(right)) return right;
-            return Vector3.zero;
+            if(steeringProbe==null)steeringProbe=CanStep;
+            return steering.Choose(dir,Time.time,steeringProbe);
+        }
+        // The crab uses the real collision capsule and a short ground
+        // look-ahead instead of the old fixed low ray, which can strike
+        // a walkable uphill surface and reject every direction.
+        private readonly RaycastHit[] crabObstacles=new RaycastHit[24];
+        bool CanCrabStep(Vector3 dir)
+        {
+            if(!body || !body.enabled || dir.sqrMagnitude<.01f)return false;
+            dir.y=0f;dir.Normalize();
+            Vector3 feet=transform.TransformPoint(body.center)-Vector3.up*(body.height*.5f);
+            float look=Mathf.Max(.45f,body.radius*.85f);
+            float maxRise=Mathf.Max(body.stepOffset+.12f,look*Mathf.Tan(body.slopeLimit*Mathf.Deg2Rad)+.08f);
+            if(!TryFloor(feet+dir*look,maxRise+.35f,1.5f,target,transform,out var floor))return false;
+            if(floor.point.y-feet.y>maxRise || feet.y-floor.point.y>1.25f)return false;
+
+            // Ignore walkable terrain contacts, but not walls, trees or
+            // neighbouring mobs. The controller still resolves all collisions.
+            float radius=Mathf.Max(.05f,body.radius-body.skinWidth-.05f);
+            float half=Mathf.Max(0f,body.height*.5f-body.radius);
+            Vector3 c=transform.TransformPoint(body.center)+Vector3.up*Mathf.Min(.20f,body.stepOffset);
+            int n=Physics.CapsuleCastNonAlloc(c-Vector3.up*half,c+Vector3.up*half,radius,dir,
+                crabObstacles,look,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            if(n==crabObstacles.Length)return false;
+            for(int i=0;i<n;i++)
+            {
+                var h=crabObstacles[i];
+                if(Ignore(h.collider,target,transform))continue;
+                if(h.normal.y>=Mathf.Cos(body.slopeLimit*Mathf.Deg2Rad))continue;
+                // A zero-distance contact from the current supporting ground
+                // is not proof that the desired step is blocked.
+                if(h.distance<=.005f && (h.collider==floor.collider || h.normal.y>.2f))continue;
+                return false;
+            }
+            return true;
         }
         bool CanStep(Vector3 dir)
         {
+            if(TierCreature && hoverHeight>0f)
+            {
+                Vector3 hoverPosition=transform.position;
+                return TryFloor(hoverPosition+dir*.65f,2f,4f,target,transform,out _) &&
+                    ClearLine(hoverPosition+Vector3.up*(hoverHeight+.65f),hoverPosition+Vector3.up*(hoverHeight+.65f)+dir*.8f,target,transform);
+            }
+            if(crystalCrab || TierCreature)return CanCrabStep(dir);
             Vector3 p = transform.position;
             return TryFloor(p + dir * 0.65f, 0.7f, 1.45f, target, transform, out _) && ClearLine(p + Vector3.up * 0.65f, p + Vector3.up * 0.65f + dir * 0.8f, target, transform);
         }
-        void Move(Vector3 dir, float speed)
+        void Move(Vector3 dir,float speed,bool chasing=false)
         {
             if (!body.enabled) return;
             if (body.isGrounded && vertical < 0) vertical = -2f;
             vertical = Mathf.Max(-15f, vertical - 20f * Time.deltaTime);
-            if (dir.sqrMagnitude > 0.01f && !CanStep(dir)) dir = Vector3.zero;
+            if(dir.sqrMagnitude>.01f && !CanStep(dir))
+            {
+                if(chasing)steering.Blocked(Time.time);
+                dir=Vector3.zero;
+            }
             // Allow settling onto nearby loaded ground rather than leaving a body suspended.
-            if (!TryFloor(transform.position, 0.6f, 6f, target, transform, out _))
-            { vertical = 0; return; }
-            body.Move((dir * speed + Vector3.up * vertical) * Time.deltaTime);
+            Vector3 groundProbe=(crystalCrab || (TierCreature && hoverHeight<=0f))?transform.TransformPoint(body.center)-Vector3.up*(body.height*.5f):transform.position;
+            if (!TryFloor(groundProbe, (crystalCrab || TierCreature)?1.45f:.6f, 6f, target, transform, out var floor))
+            { if(chasing)steering.Blocked(Time.time);vertical=0;return; }
+            if(TierCreature && hoverHeight>0f)
+                vertical=Mathf.Clamp((floor.point.y+.10f-transform.position.y)/Mathf.Max(.001f,Time.deltaTime),-5f,5f);
+            Vector3 before=transform.position;
+            body.Move((dir * speed+Vector3.up*vertical)*Time.deltaTime);
+            if(chasing)steering.Observe(dir,transform.position-before,speed,Time.deltaTime,Time.time);
         }
         static bool Ignore(Collider c, Transform a, Transform b)
         {
@@ -613,7 +886,15 @@ namespace Unlimited.Mobs
             }
             if (missing > 0) Debug.LogError("[CreatureMotion] " + missing + " animation channels have no matching bone. Model remains visible.", model);
         }
-        public bool HasMotion(string name) => motions.ContainsKey(name);
+        public bool HasMotion(string name) => !string.IsNullOrEmpty(name) && motions.ContainsKey(name);
+        public string FindDeathMotion()
+        {
+            var candidates=new List<string>();
+            foreach(var n in motions.Keys)
+                if(n.IndexOf("death",StringComparison.OrdinalIgnoreCase)>=0 || n.IndexOf("die",StringComparison.OrdinalIgnoreCase)>=0)
+                    candidates.Add(n);
+            return candidates.Count==0?null:candidates[UnityEngine.Random.Range(0,candidates.Count)];
+        }
         public float Play(string name, bool repeat)
         {
             if (!motions.TryGetValue(name, out active)) return .7f;

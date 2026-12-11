@@ -1,5 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Mathematics;
+using Unlimited.HybridWorld;
+using Unlimited.Caves;
+using Unlimited.Items;
 
 public class PlayerController : MonoBehaviour
 {
@@ -13,12 +17,40 @@ public class PlayerController : MonoBehaviour
     public bool forceMobileControlsInEditor = false;
     public float touchLookSensitivity = 0.12f;
 
+    private LionGuardianPlayerVisual lionVisual;
     private CharacterController controller;
     private Camera playerCamera;
     private float verticalVelocity;
     private float cameraRotationX;
+    // The first half of a jump is wind-up. The second half is physical flight.
+    private bool jumpWindup,jumpFlight;
+    private float jumpPhaseStart,jumpFlightDuration;
     private MobileTouchControls touchControls;
     private bool mobile;
+    private Vector3 homePosition;
+    private Quaternion homeRotation;
+    private Unlimited.Mobs.PlayerCombat combat;
+    public Vector3 HomePosition => homePosition;
+    public bool IsFlying => flying;
+    public bool IsJumping => jumpWindup || jumpFlight;
+    public bool IsWaitingForWorld => restoringPosition || worldStreamingBlocked;
+    public void TeleportHome()
+    {
+        if (!controller || !playerCamera) return;
+        flying = false; verticalVelocity = 0f; lastSpaceTime = -100f;
+        CancelJump();
+        if (lionVisual) lionVisual.CancelActions();
+        if (combat) combat.ClearTarget();
+        controller.enabled = false;
+        transform.SetPositionAndRotation(homePosition, homeRotation);
+        cameraRotationX = 0f;
+        if(lionVisual)lionVisual.ResetCameraHeading();
+        playerCamera.transform.localRotation = Quaternion.identity;
+        Physics.SyncTransforms();
+        BeginStartupWait();
+        restoredFromSave = false;
+        if (touchControls) touchControls.SetFlying(false);
+    }
     [Header("Creative Flight")]
     public bool enableCreativeFlight = true;
     public float doubleSpaceInterval = 0.3f;
@@ -33,7 +65,76 @@ public class PlayerController : MonoBehaviour
     [Min(1f)] public float positionSaveInterval = 5f;
     private string positionKey;
     private float nextPositionSave, restoreStarted, nextFloorCheck;
-    private bool restoringPosition, positionInitialized;
+    private bool restoringPosition, positionInitialized, restoredFromSave;
+    private Collider startupFloor;
+    private Vector3 stableStartupPosition, startupProtectedPosition;
+    private float startupProtectionUntil;
+    private bool worldUsesTerrain, hasGroundAnchor, worldStreamingBlocked;
+    private float nextGroundAnchorSample;
+    private Vector3 lastGroundAnchor;
+    private Collider lastGroundCollider;
+    private TerrainData lastGroundTerrain;
+    private Mesh lastGroundMesh;
+    private bool lastGroundWasSurface;
+
+    // MapMagic can replace a draft/main tile or recycle a Terrain object.
+    // Require the actual matching, enabled physics data, not a height query alone.
+    private bool ReadyTerrain(Vector3 point,out Terrain tile,out float height,out bool solid)
+    {
+        tile=null;height=0;solid=false;
+        var terrains=Terrain.activeTerrains;
+        if(terrains.Length>0)worldUsesTerrain=true;
+        foreach(var candidate in terrains)
+        {
+            if(!candidate || !candidate.isActiveAndEnabled || !candidate.drawHeightmap || !candidate.terrainData)continue;
+            var d=candidate.terrainData;
+            var a=candidate.GetPosition();var size=d.size;
+            if(point.x<a.x || point.z<a.z || point.x>a.x+size.x || point.z>a.z+size.z)continue;
+            if(Mathf.Approximately(size.x,1024f) && Mathf.Approximately(size.z,1024f) && d.heightmapResolution<1025)continue;
+            var c=candidate.GetComponent<TerrainCollider>();
+            if(!c || !c.enabled || c.terrainData!=d)continue;
+            if(!tile || d.heightmapResolution>tile.terrainData.heightmapResolution)tile=candidate;
+        }
+        if(!tile)return !worldUsesTerrain;
+        var data=tile.terrainData;var pos=tile.GetPosition();
+        float u=Mathf.Clamp01((point.x-pos.x)/data.size.x),v=Mathf.Clamp01((point.z-pos.z)/data.size.z);
+        height=pos.y+data.GetInterpolatedHeight(u,v);
+        int res=data.holesResolution;
+        solid=res>0 && !data.IsHole(Mathf.Min(res-1,Mathf.FloorToInt(u*res)),Mathf.Min(res-1,Mathf.FloorToInt(v*res)));
+        return true;
+    }
+    internal bool TerrainReadyForStreaming(Vector3 point)
+    {
+        return ReadyTerrain(point,out var tile,out _,out _) && tile;
+    }
+    private bool StableWorldAt(Vector3 point)
+    {
+        return ReadyTerrain(point,out _,out _,out _) &&
+            HybridDensityPatchProbe.StartupAreaReady(point,.65f);
+    }
+    private void RememberGround(Vector3 feet,Collider floor)
+    {
+        hasGroundAnchor=true;lastGroundAnchor=feet;lastGroundCollider=floor;
+        lastGroundTerrain=floor is TerrainCollider tc?tc.terrainData:null;
+        lastGroundMesh=floor is MeshCollider mc?mc.sharedMesh:null;
+        lastGroundWasSurface=ReadyTerrain(feet,out var tile,out float y,out bool solid) &&
+            tile && solid && feet.y>=y-.2f;
+    }
+    private bool GroundWasReplaced()
+    {
+        if(!lastGroundCollider || !lastGroundCollider.enabled || !lastGroundCollider.gameObject.activeInHierarchy)return true;
+        if(lastGroundCollider is TerrainCollider tc)return tc.terrainData!=lastGroundTerrain;
+        if(lastGroundCollider is MeshCollider mc)return mc.sharedMesh!=lastGroundMesh;
+        return false;
+    }
+    private int stableFloorChecks;
+    private bool reportedUndergroundWait;
+    private static readonly Vector2[] SurfaceRecoveryOffsets = {
+        Vector2.zero, new Vector2(2,0), new Vector2(-2,0), new Vector2(0,2), new Vector2(0,-2),
+        new Vector2(6,0), new Vector2(-6,0), new Vector2(0,6), new Vector2(0,-6),
+        new Vector2(6,6), new Vector2(6,-6), new Vector2(-6,6), new Vector2(-6,-6),
+        new Vector2(12,0), new Vector2(-12,0), new Vector2(0,12), new Vector2(0,-12)
+    };
     [System.Serializable]
     private class PositionSnapshot
     {
@@ -62,43 +163,243 @@ public class PlayerController : MonoBehaviour
             playerCamera.transform.localRotation = Quaternion.Euler(cameraRotationX, 0f, 0f);
             flying = state.flying && enableCreativeFlight;
             verticalVelocity = 0f;
-            restoringPosition = true;
-            restoreStarted = Time.unscaledTime;
-            nextFloorCheck = restoreStarted + 1f;
+            restoredFromSave = true;
         }
         catch (System.Exception e) { Debug.LogWarning("[PlayerPosition] Restore failed: " + e.Message); controller.enabled = true; }
     }
 
     private static bool Finite(float x) => !float.IsNaN(x) && !float.IsInfinity(x);
 
+    private void BeginStartupWait()
+    {
+        // Also guard a brand-new save / first Play Mode spawn.
+        CancelJump();
+        controller.enabled = false;
+        verticalVelocity = 0f;
+        restoringPosition = true;
+        restoreStarted = Time.unscaledTime;
+        nextFloorCheck = restoreStarted + .5f;
+        startupFloor = null;
+        stableFloorChecks = 0;
+        reportedUndergroundWait = false;
+        startupProtectionUntil = 0;
+        hasGroundAnchor=false;
+    }
+
+    private bool IsWorldFloor(Collider col)
+    {
+        if (!col || !col.enabled || !col.gameObject.activeInHierarchy) return false;
+        if (col is TerrainCollider tc)
+        {
+            var tile = tc.GetComponent<Terrain>();
+            var data = tc.terrainData;
+            if (!tile || !tile.isActiveAndEnabled || !tile.drawHeightmap || !data || tile.terrainData != data)
+                return false;
+            // The 1024 m MapMagic world uses a full 1 m or finer terrain grid.
+            // Wait for its real terrain, not a coarse draft which will be swapped.
+            if (Mathf.Approximately(data.size.x, 1024f) && Mathf.Approximately(data.size.z, 1024f)
+                && data.heightmapResolution < 1025) return false;
+            return true;
+        }
+        if (col.GetComponentInParent<InventoryPlacedBlock>()) return col is BoxCollider;
+        if (!(col is MeshCollider mc) || !mc.sharedMesh) return false;
+        return col.GetComponentInParent<HybridDensityPatchProbe>() != null
+            || col.GetComponentInParent<CaveReplacementClip>() != null
+            || col.GetComponentInParent<UndergroundCaveWorld>() != null
+            || col.GetComponentInParent<SurfaceDensityRock>() != null;
+    }
+
+    private bool StartupCapsuleClear(Vector3 feet)
+    {
+        Vector3 scale = transform.lossyScale;
+        float radius = controller.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        float half = Mathf.Max(0f, controller.height * Mathf.Abs(scale.y) * .5f - radius);
+        Vector3 center = feet + transform.TransformPoint(controller.center) - transform.position;
+        float testRadius = Mathf.Max(.02f, radius - .025f);
+        foreach (var col in Physics.OverlapCapsule(center - transform.up * half, center + transform.up * half,
+                     testRadius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            if (!col || col.transform == transform || col.transform.IsChildOf(transform)) continue;
+            if (Physics.GetIgnoreLayerCollision(gameObject.layer, col.gameObject.layer)) continue;
+            return false;
+        }
+        return true;
+    }
+
+    private bool TryStartupGround(Vector3 desired, out Vector3 safeFeet, out Collider floor)
+    {
+        safeFeet = desired; floor = null;
+        if (!StableWorldAt(desired) || !HybridDensityPatchProbe.StartupAreaReady(desired, 1.0f)) return false;
+        float minNormal = Mathf.Cos(Mathf.Clamp(controller.slopeLimit, 10f, 70f) * Mathf.Deg2Rad);
+        float nearest = float.PositiveInfinity;
+        // Start above the feet to also repair a small initial penetration.
+        // Do not accept corpses, trees, debris or the player as temporary ground.
+        foreach (var hit in Physics.RaycastAll(desired + Vector3.up * 1.25f, Vector3.down, 5.25f,
+                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.distance >= nearest || hit.normal.y < minNormal || !IsWorldFloor(hit.collider)) continue;
+            if (Physics.GetIgnoreLayerCollision(gameObject.layer, hit.collider.gameObject.layer)) continue;
+            Vector3 candidate = new Vector3(desired.x, Mathf.Max(hit.point.y + .12f,
+                Mathf.Min(desired.y, hit.point.y + .25f)), desired.z);
+            // Slightly raise the capsule on a slope rather than release it
+            // inside the terrain or against a cave wall.
+            for (int lift = 0; lift < 4; lift++)
+            {
+                Vector3 pose = candidate + Vector3.up * (lift * .15f);
+                if (!StartupCapsuleClear(pose)) continue;
+                safeFeet = pose;
+                floor = hit.collider;
+                nearest = hit.distance;
+                break;
+            }
+        }
+        return floor != null;
+    }
+
+    private bool TrySurfaceRecovery(Vector3 origin, out Vector3 safeFeet, out Collider floor)
+    {
+        // Rescue an old position saved below the world without changing the
+        // terrain or deleting any saved edits. Search the same XZ first.
+        foreach (Vector2 offset in SurfaceRecoveryOffsets)
+        {
+            float x = origin.x + offset.x, z = origin.z + offset.y;
+            if (!TerrainHeightSource.TrySample(new double3(x,0,z), double3.zero, out float height)) continue;
+            var surface = new Vector3(x,height,z);
+            // The recovery target must actually be on (or above) the
+            // terrain surface, not a cave floor visible through a hole.
+            if (TryStartupGround(surface,out safeFeet,out floor) && safeFeet.y >= height - .5f) return true;
+        }
+        safeFeet=origin; floor=null;
+        return false;
+    }
+
+    private void FinishStartup(Vector3 feet)
+    {
+        transform.position = feet;
+        Physics.SyncTransforms();
+        controller.enabled = !(flying && noclipWhileFlying);
+        restoringPosition = false;
+        verticalVelocity = 0f;
+        startupProtectedPosition = feet;
+        startupProtectionUntil = flying ? 0 : Time.unscaledTime + 4f;
+        if(!flying && startupFloor)RememberGround(feet,startupFloor);
+        Unlimited.DigTiming.Count("playerRestoreFinished", 1);
+    }
+
     private bool WaitForRestoredWorld()
     {
         if (!restoringPosition) return false;
         if (Time.unscaledTime < nextFloorCheck) return true;
-        // Waiting for streamed collision does not require a global physics sync every rendered frame.
-        nextFloorCheck = Time.unscaledTime + 0.1f;
+        nextFloorCheck = Time.unscaledTime + .12f;
         using var timing = Unlimited.DigTiming.Measure("playerFloorWait");
         using (Unlimited.DigTiming.Measure("playerFloorSync")) Physics.SyncTransforms();
-        // The controller is disabled, so the ray cannot hit the player itself.
-        bool floorReady = Physics.Raycast(transform.position + Vector3.up * 0.25f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore);
-        Unlimited.DigTiming.StartupState("playerFloorReady",floorReady?1:0);
-        if (!floorReady && !flying && Time.unscaledTime - restoreStarted < 20f) return true;
-        if (!floorReady && !flying)
+
+        // Explicitly saved creative flight remains flight, not a walking spawn.
+        if (flying)
         {
-            // Never drop the player into unloaded underground geometry.
-            if (!enableCreativeFlight) return true;
-            flying = true;
+            FinishStartup(transform.position);
+            return false;
         }
-        controller.enabled = !(flying && noclipWhileFlying);
-        restoringPosition = false;
-        Unlimited.DigTiming.Count("playerRestoreFinished", 1);
-        verticalVelocity = 0f;
+
+        float elapsed = Time.unscaledTime - restoreStarted;
+        Vector3 original = transform.position;
+        bool ready = TryStartupGround(original, out Vector3 safeFeet, out Collider floor);
+        if (!ready)
+        {
+            bool aboveSurface = TerrainHeightSource.TrySample(new double3(original.x,0,original.z),
+                double3.zero,out float height) && original.y >= height - .15f;
+            // Give a genuinely underground spawn time to restore its cave
+            // colliders. A new scene/above-ground spawn can recover much sooner.
+            // A saved underground pose must never time out to the surface.
+            // Unknown terrain height is not proof that the pose is above ground.
+            if ((!restoredFromSave && elapsed >= 1f) ||
+                (restoredFromSave && aboveSurface && elapsed >= 1f))
+                ready = TrySurfaceRecovery(original,out safeFeet,out floor);
+            else if (restoredFromSave && elapsed >= 20f && !reportedUndergroundWait)
+            {
+                reportedUndergroundWait = true;
+                Debug.LogWarning($"[PlayerRestore45] Preserving saved pose {original}; waiting for local floor/capsule clearance. F6 explicitly returns home.");
+            }
+        }
+        Unlimited.DigTiming.StartupState("playerFloorReady",ready?1:0);
+        if (!ready)
+        {
+            startupFloor=null; stableFloorChecks=0;
+            return true; // never release gravity on a missing collider
+        }
+        if (startupFloor==floor && (safeFeet-stableStartupPosition).sqrMagnitude < .01f)
+            stableFloorChecks++;
+        else
+        {
+            startupFloor=floor; stableStartupPosition=safeFeet; stableFloorChecks=1;
+        }
+        if (stableFloorChecks < 5) return true;
+        FinishStartup(safeFeet);
+        return false;
+    }
+
+    private bool RecoverIfStartupFloorCrossed()
+    {
+        worldStreamingBlocked=false;
+        if(flying || !controller.enabled)return false;
+        Vector3 p=transform.position;
+        // Freeze rather than integrate gravity into an unloaded terrain tile or
+        // a saved density column that has not yet restored its geometry.
+        if(!StableWorldAt(p))
+        {
+            verticalVelocity=0f;worldStreamingBlocked=true;
+            return true;
+        }
+        if(hasGroundAnchor && !controller.isGrounded)
+        {
+            float height=0f;
+            bool knownSurface=ReadyTerrain(p,out var tile,out height,out bool solid) && tile;
+            // Entering a real terrain hole (e.g. a dug shaft) is legitimate.
+            if(knownSurface && !solid)lastGroundWasSurface=false;
+            bool surfaceCrossed=lastGroundWasSurface && knownSurface && solid && p.y<height-.35f;
+            Vector3 delta=p-lastGroundAnchor;
+            bool nearOldFloor=delta.y<-.45f && delta.x*delta.x+delta.z*delta.z<1f &&
+                (GroundWasReplaced() || Time.unscaledTime<startupProtectionUntil);
+            if(surfaceCrossed || nearOldFloor)
+            {
+                // Never invent a floor over a legitimate excavation. Only recover
+                // onto a real cooked collider at the new/current XZ.
+                Vector3 check=p;
+                check.y=surfaceCrossed?height:lastGroundAnchor.y;
+                Physics.SyncTransforms();
+                bool recovered=TryStartupGround(check,out Vector3 safeFeet,out Collider floor) &&
+                    safeFeet.y>=check.y-.25f;
+                if(!recovered && surfaceCrossed)
+                    recovered=TrySurfaceRecovery(check,out safeFeet,out floor);
+                if(recovered)
+                {
+                    controller.enabled=false;
+                    transform.position=safeFeet;
+                    BeginStartupWait();
+                    return true;
+                }
+                if(surfaceCrossed)
+                {
+                    // No physics fall while a still-solid heightfield is
+                    // present but its replacement collider has not settled.
+                    verticalVelocity=0f;worldStreamingBlocked=true;
+                    return true;
+                }
+            }
+        }
+        if(controller.isGrounded && Time.unscaledTime>=nextGroundAnchorSample)
+        {
+            nextGroundAnchorSample=Time.unscaledTime+.15f;
+            if(TryStartupGround(p,out _,out Collider currentFloor))RememberGround(p,currentFloor);
+        }
         return false;
     }
 
     private void SavePosition()
     {
-        if (!savePlayerPosition || !positionInitialized || restoringPosition || !Application.isPlaying) return;
+        if (!savePlayerPosition || !positionInitialized || IsWaitingForWorld || !Application.isPlaying) return;
+        // Never overwrite the last valid pose with a position sampled while falling.
+        if (!flying && (!controller || !controller.enabled || !controller.isGrounded)) return;
         var p = transform.position;
         if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) return;
         PlayerPrefs.SetString(positionKey, JsonUtility.ToJson(new PositionSnapshot {
@@ -137,6 +438,7 @@ public class PlayerController : MonoBehaviour
             playerCamera = cameraObject.AddComponent<Camera>();
             playerCamera.fieldOfView = 75f;
         }
+        playerCamera.useOcclusionCulling=false; // streamed geometry is not part of baked visibility data
         // Apply eye height to scene cameras as well as runtime-created cameras.
         // Preserve their horizontal offset, even if the camera is nested.
         if (playerCamera.transform != transform)
@@ -158,7 +460,16 @@ public class PlayerController : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
+        lionVisual = GetComponent<LionGuardianPlayerVisual>();
+        if (!lionVisual) lionVisual = gameObject.AddComponent<LionGuardianPlayerVisual>();
+        lionVisual.Initialize(playerCamera);
+        homePosition=transform.position; homeRotation=transform.rotation;
+        combat = GetComponent<Unlimited.Mobs.PlayerCombat>();
+        if (!combat) combat=gameObject.AddComponent<Unlimited.Mobs.PlayerCombat>();
+        combat.Setup(this, playerCamera, lionVisual);
         RestorePosition();
+        BeginStartupWait();
+        InventoryRuntime.Attach(this);
         if (!GetComponent<Unlimited.Mobs.TestMonsterSpawner>()) gameObject.AddComponent<Unlimited.Mobs.TestMonsterSpawner>();
         Debug.Log("PlayerController initialized. Mobile controls: " + mobile);
     }
@@ -183,7 +494,29 @@ public class PlayerController : MonoBehaviour
     {
         using var timing = Unlimited.DigTiming.Measure("playerUpdate");
         Unlimited.DigTiming.StartupState("playerWaiting", restoringPosition ? 1 : 0);
-        if (playerCamera == null || WaitForRestoredWorld()) return;
+        if (Keyboard.current != null && Keyboard.current.f6Key.wasPressedThisFrame)
+        {
+            TeleportHome();return;
+        }
+        if(lionVisual && Keyboard.current!=null && Keyboard.current.f5Key.wasPressedThisFrame &&
+            !InventoryRuntime.BlocksWorldInput && !Unlimited.RuntimePerformance.IsOpen)
+        {
+            lionVisual.CycleCamera();
+            lionVisual.ApplyLook(0f,cameraRotationX);
+        }
+        if (playerCamera == null || WaitForRestoredWorld() || RecoverIfStartupFloorCrossed())
+        {
+            if (lionVisual) lionVisual.SetMotion(Vector2.zero, false, true);
+            return;
+        }
+        if (InventoryRuntime.BlocksWorldInput || Unlimited.RuntimePerformance.IsOpen)
+        {
+            if (touchControls != null) { touchControls.ConsumeLookDelta(); touchControls.ConsumeJump(); }
+            if(jumpWindup)CancelJump();
+            if(!flying && controller.enabled)MoveOnGround(Vector3.zero,Vector2.zero,false,false);
+            else if(lionVisual)lionVisual.SetMotion(Vector2.zero,false,true);
+            return;
+        }
 
         float lookX, lookY;
         Vector2 move;
@@ -232,7 +565,7 @@ public class PlayerController : MonoBehaviour
                         lastSpaceTime = -100f;
                         jump = false;
                     }
-                    else flying = !flying;
+                    else { flying = !flying; CancelJump(); hasGroundAnchor=false; }
                     verticalVelocity = 0f;
                     lastSpaceTime = -100f;
                     jump = false;
@@ -241,14 +574,22 @@ public class PlayerController : MonoBehaviour
             }
         if (mobile && touchControls != null) touchControls.SetFlying(flying);
 
-        transform.Rotate(Vector3.up * lookX);
         cameraRotationX = Mathf.Clamp(cameraRotationX - lookY, -85f, 85f);
-        playerCamera.transform.localRotation = Quaternion.Euler(cameraRotationX, 0f, 0f);
-
-        Vector3 movement = transform.right * move.x + transform.forward * move.y;
-        movement = Vector3.ClampMagnitude(movement, 1f);
+        Vector3 movement;
+        if(lionVisual) {
+            lionVisual.ApplyLook(lookX,cameraRotationX);
+            movement=lionVisual.MovementDirection(move);
+            // In orbit the character may turn toward its movement, but not the camera.
+            lionVisual.ApplyLook(0f,cameraRotationX);
+        } else {
+            transform.Rotate(Vector3.up*lookX);
+            playerCamera.transform.localRotation=Quaternion.Euler(cameraRotationX,0f,0f);
+            movement=Vector3.ClampMagnitude(transform.right*move.x+transform.forward*move.y,1f);
+        }
         if (flying)
         {
+            CancelJump();
+            if (lionVisual) lionVisual.SetMotion(Vector2.zero, false, true);
             float vertical = mobile ? (touchControls != null ? touchControls.FlightVertical : 0f) :
                 (keyboard != null && keyboard.spaceKey.isPressed ? 1f : 0f) - (keyboard != null && keyboard.leftShiftKey.isPressed ? 1f : 0f);
             Vector3 flyDirection = Vector3.ClampMagnitude(movement + Vector3.up * vertical, 1f);
@@ -266,14 +607,77 @@ public class PlayerController : MonoBehaviour
             return;
         }
         if (!controller.enabled) controller.enabled = true;
-        if (controller.isGrounded)
+        MoveOnGround(movement,move,running,jump);
+    }
+
+    void CancelJump()
+    {
+        jumpWindup=false;jumpFlight=false;
+        if(lionVisual)lionVisual.EndJump();
+    }
+
+    void MoveOnGround(Vector3 movement,Vector2 input,bool running,bool jump)
+    {
+        float dt=Time.deltaTime;
+        Vector3 next=transform.position+movement*(running?runSpeed:walkSpeed)*dt;
+        if(!StableWorldAt(transform.position))
         {
-            if (verticalVelocity < 0f) verticalVelocity = -2f;
-            if (jump) verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            verticalVelocity=0f;
+            if(lionVisual)lionVisual.SetMotion(Vector2.zero,false,false);
+            return;
         }
-        verticalVelocity += gravity * Time.deltaTime;
-        Vector3 velocity = movement * (running ? runSpeed : walkSpeed);
-        velocity.y = verticalVelocity;
-        controller.Move(velocity * Time.deltaTime);
+        if(!StableWorldAt(next)){movement=Vector3.zero;input=Vector2.zero;}
+        float g=Mathf.Max(.01f,-gravity);
+        if(controller.isGrounded && verticalVelocity<0f)verticalVelocity=-2f;
+        if(jump && controller.isGrounded && !jumpWindup && !jumpFlight)
+        {
+            float launch=Mathf.Sqrt(Mathf.Max(.01f,jumpHeight)*2f*g);
+            jumpFlightDuration=2f*launch/g;
+            jumpWindup=true;jumpPhaseStart=Time.time;
+            if(lionVisual)lionVisual.BeginJump(jumpFlightDuration);
+        }
+
+        if(jumpWindup)
+        {
+            if(!controller.isGrounded)CancelJump();
+            else
+            {
+                float progress=Mathf.Clamp01((Time.time-jumpPhaseStart)/Mathf.Max(.01f,jumpFlightDuration));
+                // The source FBX starts its take-off around 27% of the clip.
+                // Keep both controller and camera at ground level during this phase.
+                if(progress<1f)
+                {
+                    verticalVelocity=-2f;
+                    controller.Move(Vector3.down*(2f*dt));
+                    if(lionVisual) {
+                        lionVisual.SetJumpProgress(progress*.27f);
+                        lionVisual.SetMotion(Vector2.zero,false,false);
+                    }
+                    return;
+                }
+                jumpWindup=false;jumpFlight=true;jumpPhaseStart=Time.time;
+                startupProtectionUntil=0f;
+                verticalVelocity=Mathf.Sqrt(Mathf.Max(.01f,jumpHeight)*2f*g);
+            }
+        }
+
+        verticalVelocity-=g*dt;
+        Vector3 velocity=movement*(running?runSpeed:walkSpeed);
+        velocity.y=verticalVelocity;
+        CollisionFlags flags=controller.Move(velocity*dt);
+        if((flags&CollisionFlags.Above)!=0 && verticalVelocity>0f)verticalVelocity=0f;
+        if(jumpFlight)
+        {
+            if(controller.isGrounded && verticalVelocity<=0f)
+                CancelJump();
+            else if(lionVisual)
+            {
+                float t=Mathf.Clamp01((Time.time-jumpPhaseStart)/Mathf.Max(.01f,jumpFlightDuration));
+                // Align the source clip's apex (40%) and landing (about 62%)
+                // with the controller parabola, rather than applying FBX lift twice.
+                lionVisual.SetJumpProgress(t<=.5f?Mathf.Lerp(.27f,.40f,t*2f):Mathf.Lerp(.40f,.62f,(t-.5f)*2f));
+            }
+        }
+        if(lionVisual)lionVisual.SetMotion(input,running,!controller.isGrounded && verticalVelocity>0f);
     }
 }

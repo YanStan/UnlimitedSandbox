@@ -1,0 +1,78 @@
+22:46:43 Mining Soil with CrabPickaxe elapsed=0,0/2s
+22:48:25 Mining Soil with CrabPickaxe elapsed=0,0/2s
+22:48:26 Mining Soil with CrabPickaxe elapsed=0,7/2s
+22:48:27 Mining Soil with CrabPickaxe elapsed=1,4/2s
+22:48:27 Mining complete: Soil
+22:48:28 Mining Soil with CrabPickaxe elapsed=0,0/2s
+22:48:31 Mining Soil with CrabPickaxe elapsed=0,0/2s
+22:48:32 Mining Soil with CrabPickaxe elapsed=0,7/2s
+22:48:33 Mining Soil with CrabPickaxe elapsed=1,4/2s
+22:48:33 Mining complete: Soil
+22:48:38 Mining Soil with CrabPickaxe elapsed=0,0/2s
+22:48:39 Mining Soil with CrabPickaxe elapsed=0,5/2s
+22:48:39 Mining Soil with CrabPickaxe elapsed=1,2/2s
+22:48:40 Mining Soil with CrabPickaxe elapsed=1,9/2s
+22:48:40 Mining complete: Soil
+22:48:57 Mining Soil with CrabPickaxe elapsed=0,0/2s
+22:48:57 Mining Soil with CrabPickaxe elapsed=0,7/2s
+22:48:58 Mining Soil with CrabPickaxe elapsed=1,4/2s
+22:48:59 Mining complete: Soil
+22:49:13 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:49:14 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:49:15 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:49:15 Mining complete: Stone
+22:49:20 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:49:20 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:49:21 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:49:22 Mining complete: Stone
+22:49:24 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:49:24 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:49:25 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:49:26 Mining complete: Stone
+22:49:35 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:49:35 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:49:36 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:49:37 Mining complete: Stone
+22:49:40 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:49:41 Mining Stone with CrabPickaxe elapsed=0,1/2s
+22:49:42 Mining Stone with CrabPickaxe elapsed=0,8/2s
+22:49:42 Mining Stone with CrabPickaxe elapsed=1,5/2s
+22:49:43 Mining complete: Stone
+22:49:48 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:49:48 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:49:49 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:49:50 Mining complete: Stone
+22:49:52 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:49:53 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:49:54 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:49:54 Mining complete: Stone
+22:49:59 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:50:00 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:50:00 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:50:01 Mining complete: Stone
+22:50:02 Mining Stone with CrabPickaxe elapsed=0,3/2s
+22:50:04 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:50:05 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:50:06 Mining Stone with CrabPickaxe elapsed=1,5/2s
+22:50:06 Mining complete: Stone
+22:50:10 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:50:10 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:50:11 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:50:12 Mining complete: Stone
+22:50:15 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:50:16 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:50:17 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:50:17 Mining complete: Stone
+22:50:21 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:50:22 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:50:23 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:50:23 Mining complete: Stone
+22:50:27 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:50:27 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:50:28 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:50:29 Mining complete: Stone
+22:50:35 Mining Stone with CrabPickaxe elapsed=0,0/2s
+22:50:36 Mining Stone with CrabPickaxe elapsed=0,7/2s
+22:50:36 Mining Stone with CrabPickaxe elapsed=1,4/2s
+22:50:37 Mining complete: Stone
+22:50:38 Mining Stone with CrabPickaxe elapsed=0,0/2s

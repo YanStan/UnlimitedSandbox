@@ -12,6 +12,8 @@ namespace Unlimited.Vegetation
         public float groundOffset = 0f;
         public float placementDistance = 5f;
         [HideInInspector] public bool forestInstance;
+        internal ForestPreview forestOwner;
+        internal Vector2Int forestKey;
         [Min(0.1f)] public float fallDuration = 1.2f;
         [Min(0f)] public float fallenLifetime = 2f;
         private readonly RaycastHit[] groundHits = new RaycastHit[64];
@@ -55,6 +57,7 @@ namespace Unlimited.Vegetation
             else if (State == 1)
             {
                 State = 2;
+                if(forestInstance && forestOwner) forestOwner.RecordCut(forestKey);
                 var lod = GetComponent<TreeDistanceLod>();
                 if (lod) lod.RestoreAndLock();
                 var player = FindFirstObjectByType<PlayerController>();

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Unlimited.Mobs
 {
-    // Shared hit-raycast contract: TestMonster. No player damage is applied.
+    // Bloodstone golem starter combat.
     [DisallowMultipleComponent]
     public sealed class HumanoidGolemTest : TestMonster
     {
@@ -20,6 +20,7 @@ namespace Unlimited.Mobs
         private float readyYaw, walkYaw, runYaw, appliedYaw;
         private CharacterController capsule, playerCapsule;
         private Transform player;
+        private PlayerCombat combat;
         private float vertical, nextAttack;
         private bool initialized, attacking;
         private int settleFrames;
@@ -27,7 +28,48 @@ namespace Unlimited.Mobs
         private bool soleValid;
         private Transform leftFoot, rightFoot;
         private int poseState;
-        private static readonly int AttackState = Animator.StringToHash("Base Layer.JumpAttack");
+        private readonly StableMobSteering chaseSteering=new StableMobSteering();
+        private readonly MobCombatRange closeRange=new MobCombatRange();
+        private System.Func<Vector3,bool> steeringProbe;
+        private float probeDt,probeSpeed;
+        private bool runningGait;
+        private static readonly int OriginalAttackState = Animator.StringToHash("Base Layer.JumpAttack");
+        private int DeathState => Animator.StringToHash(animator.GetLayerName(0)+".Bloodstone_Death");
+        private static readonly string[] CustomAttackNames={"Bloodstone_ZombieAttackA","Bloodstone_ZombieAttackB","Bloodstone_ComboAttack","Bloodstone_JumpAttack"};
+        private bool HasCustomState(string stateName)
+        {
+            if(!animator || !animator.runtimeAnimatorController ||
+               !animator.HasState(0,Animator.StringToHash(animator.GetLayerName(0)+"."+stateName)))return false;
+            // Confirm the controller actually has the baked clip, not just an empty
+            // orphaned state left by an earlier unsuccessful import.
+            foreach(var clip in animator.runtimeAnimatorController.animationClips)
+                if(clip && clip.name==stateName && clip.humanMotion && clip.length>.1f)return true;
+            return false;
+        }
+        private static bool reportedAnimationSet;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetAnimationReport(){reportedAnimationSet=false;}
+        private int attackState;
+        private bool hitSent, enraged;
+        private float attackStart;
+        private readonly System.Collections.Generic.List<int> attackBag = new System.Collections.Generic.List<int>();
+        public const int MaxHealth = 750;
+        public const int Damage = 200;
+        public const int PlayerStrikeDamage = 250;
+        int PickAttack()
+        {
+            int previous=attackState;
+            if(attackBag.Count==0)
+            {
+                if(animator.HasState(0,OriginalAttackState))attackBag.Add(OriginalAttackState);
+                foreach(string name in CustomAttackNames)
+                    if(HasCustomState(name))attackBag.Add(Animator.StringToHash(animator.GetLayerName(0)+"."+name));
+                for(int i=attackBag.Count-1;i>0;i--){int j=Random.Range(0,i+1);int t=attackBag[i];attackBag[i]=attackBag[j];attackBag[j]=t;}
+                if(attackBag.Count>1 && attackBag[attackBag.Count-1]==previous){int t=attackBag[0];attackBag[0]=previous;attackBag[attackBag.Count-1]=t;}
+            }
+            if(attackBag.Count==0)return OriginalAttackState;
+            int index=attackBag.Count-1, result=attackBag[index];attackBag.RemoveAt(index);return result;
+        }
         private static readonly int WalkState = Animator.StringToHash("Base Layer.ChaseWalk");
         private static readonly int RunState = Animator.StringToHash("Base Layer.ChaseRun");
         private static readonly int IdleState = Animator.StringToHash("Base Layer.ReadyIdle");
@@ -35,10 +77,11 @@ namespace Unlimited.Mobs
 
         protected override void Awake()
         {
+            Health=MaxHealth;
             capsule = GetComponent<CharacterController>();
             if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.avatar.isHuman ||
                 !animator.runtimeAnimatorController || !jumpAttack || !jumpAttack.humanMotion ||
-                !animator.HasState(0, AttackState) || !animator.HasState(0, ReadyState))
+                !animator.HasState(0, OriginalAttackState) || !animator.HasState(0, ReadyState))
             {
                 Debug.LogError("[HumanoidGolem] Invalid Avatar/controller. Run Unlimited > Assets > Validate mob catalog.", this);
                 enabled = false;
@@ -47,11 +90,24 @@ namespace Unlimited.Mobs
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.speed = 1f;
+            if(animator.HasState(0,IdleState))
+                foreach(var clip in animator.runtimeAnimatorController.animationClips)
+                    if(clip && clip.name=="ReadyIdle" && clip.humanMotion && clip.isLooping){idleClip=clip;break;}
+            if(!reportedAnimationSet)
+            {
+                reportedAnimationSet=true;
+                var missing=new System.Collections.Generic.List<string>();
+                foreach(string name in CustomAttackNames)if(!HasCustomState(name))missing.Add(name);
+                if(!HasCustomState("Bloodstone_Death"))missing.Add("Bloodstone_Death");
+                if(missing.Count==0)Debug.Log("[Bloodstone] Runtime controller verified: 4 new attacks + death. Original swipe retained.",this);
+                else Debug.LogWarning("[Bloodstone] Missing playable states: "+string.Join(", ",missing)+". Run Unlimited > Assets > Install Bloodstone animations.",this);
+            }
         }
 
         public override void Initialize(Transform target)
         {
             player = target;
+            combat=player?player.GetComponent<PlayerCombat>():null;
             playerCapsule = player ? player.GetComponent<CharacterController>() : null;
             if (playerCapsule && playerCapsule.enabled && capsule.enabled) Physics.IgnoreCollision(capsule, playerCapsule, false);
         }
@@ -98,7 +154,7 @@ namespace Unlimited.Mobs
             rightFoot=animator.GetBoneTransform(HumanBodyBones.RightFoot);
             settleFrames=3;
             initialized = true;
-            Debug.Log($"[HumanoidGolem] Facing calibration: ready={readyYaw:F1}, walk={walkYaw:F1}, run={runYaw:F1}; walking trim={walkingYawTrim:F1}. Attack={jumpAttack.length:F3}s; player damage=0.", this);
+            Debug.Log($"[HumanoidGolem] Facing calibration: ready={readyYaw:F1}, walk={walkYaw:F1}, run={runYaw:F1}; walking trim={walkingYawTrim:F1}. Attack={jumpAttack.length:F3}s; player damage={Damage}.", this);
         }
 
         bool TryBodyYaw(out float yaw)
@@ -175,10 +231,18 @@ namespace Unlimited.Mobs
         {
             if (!player || Health <= 0 || !capsule.enabled) return;
             if (!initialized) InitializePose();
+            if(AdvanceKnockback(capsule))
+            {
+                chaseSteering.Reset();closeRange.Reset();
+                return;
+            }
             float dt = Time.deltaTime;
-            if (standStill)
+            if(!combat)combat=player.GetComponent<PlayerCombat>();
+            if (standStill || !enraged || (combat && !combat.CanBeHit) ||
+                (!attacking && Vector3.Distance(player.position,transform.position)>aggroRange))
             {
                 attacking = false;
+                chaseSteering.Reset();closeRange.Reset();runningGait=false;
                 SetPose(idleClip && animator.HasState(0, IdleState) ? IdleState : ReadyState);
                 Move(Vector3.zero, 0f, dt);
                 return;
@@ -193,9 +257,17 @@ namespace Unlimited.Mobs
             // the entire one-shot clip, including its recovery at normalizedTime == 1.
             if (attacking)
             {
-                FacePlayer(dir, dt);
+                chaseSteering.Reset();
+                FacePlayer(dir,dt);
                 var current = animator.GetCurrentAnimatorStateInfo(0);
-                if (current.fullPathHash != AttackState || current.normalizedTime < 1f || animator.IsInTransition(0))
+                if(current.fullPathHash==attackState && current.normalizedTime>=.48f && !hitSent)
+                {
+                    hitSent=true;
+                    float reach=WorldRadius(capsule)+(playerCapsule?WorldRadius(playerCapsule):.4f)+Mathf.Max(0f,attackRange)+.35f;
+                    if(combat && distance<=reach && dy<=2f && ClearLine(transform.position+Vector3.up*.9f,player.position+Vector3.up*.9f,player,transform))
+                    { combat.TakeDamage(Damage,transform.position); RaiseAttackConnected(); }
+                }
+                if ((current.fullPathHash != attackState || current.normalizedTime < 1f || animator.IsInTransition(0)) && Time.time-attackStart<12f)
                 {
                     Move(Vector3.zero, 0f, dt);
                     return;
@@ -212,28 +284,30 @@ namespace Unlimited.Mobs
             float ownRadius = WorldRadius(capsule);
             float targetRadius = playerCapsule ? WorldRadius(playerCapsule) : 0.35f;
             float contactDistance = ownRadius + targetRadius + Mathf.Max(0f, attackRange);
-            bool near = distance <= contactDistance + 0.02f && dy <= 3f;
-            bool clear = near && ClearLine(transform.position + Vector3.up * 1.5f,
-                player.position + Vector3.up, player, transform);
-            if (clear)
+            bool near=distance<=contactDistance+.02f && dy<=3f;
+            bool exitRange=distance<=contactDistance+.55f && dy<=3.3f;
+            bool lineClear=exitRange && ClearLine(transform.position+Vector3.up*1.5f,
+                player.position+Vector3.up,player,transform);
+            if(near && lineClear)
             {
-                FacePlayer(dir, dt);
-                Move(Vector3.zero, 0f, dt);
-                if (Time.time >= nextAttack && Vector3.Angle(transform.forward, dir) <= 12f)
+                chaseSteering.Reset();
+                FacePlayer(dir,dt);
+                Move(Vector3.zero,0f,dt);
+                if(near && lineClear && Time.time>=nextAttack && Vector3.Angle(transform.forward,dir)<=12f)
                 {
-                    // Start the full clip at zero. The short blend preserves continuity
-                    // when coming from idle or from a walking pose.
-                    animator.CrossFadeInFixedTime(AttackState, 0.08f, 0, 0f);
-                    poseState = AttackState;
-                    attacking = true;
+                    attackState=PickAttack();hitSent=false;attackStart=Time.time;
+                    animator.CrossFadeInFixedTime(attackState,.08f,0,0f);
+                    poseState=attackState;
+                    attacking=true;
                 }
-                else SetPose(idleClip ? IdleState : ReadyState);
+                else SetPose(idleClip?IdleState:ReadyState);
                 return;
             }
 
             // Movement is independent of animation root motion. Follow the real player,
             // not the camera, even when a walking FBX has not been installed yet.
-            bool run = distance > Mathf.Max(runDistance, contactDistance + 2f) && (runClip || !walkClip);
+            runningGait=MobGait.Run(runningGait,distance,Mathf.Max(runDistance,contactDistance+2f));
+            bool run=runningGait && (runClip || !walkClip);
             float speed = run ? runSpeed : walkSpeed;
             Vector3 step = ChooseStep(dir, dt, speed);
             // Stop at the desired gap; if LOS is blocked, allow a short approach
@@ -245,25 +319,27 @@ namespace Unlimited.Mobs
                 if (run && runClip) SetPose(RunState);
                 else if (walkClip) SetPose(WalkState);
                 else SetPose(ReadyState); // No fake walking clip: movement still works.
-                Vector3 before = transform.position;
-                Move(step, Mathf.Min(speed, travel / Mathf.Max(0.0001f, dt)), dt);
-                Vector3 actual = transform.position - before;
-                actual.y = 0f;
-                // CharacterController may slide along an obstacle, so the
-                // actual displacement (not the target bearing) owns facing.
-                if (actual.sqrMagnitude > 0.00000001f)
-                    transform.rotation = Quaternion.LookRotation(actual.normalized, Vector3.up);
-                else
+                float moveSpeed=Mathf.Min(speed,travel/Mathf.Max(.0001f,dt));
+                // Cached heading controls facing. Physical capsule sliding no
+                // longer sets a new rotation from tiny displacement each frame.
+                FacePlayer(step,dt);
+                if(!CanStep(step,dt,speed))
                 {
-                    FacePlayer(step, dt);
-                    SetPose(idleClip ? IdleState : ReadyState);
+                    chaseSteering.Blocked(Time.time);
+                    Move(Vector3.zero,0f,dt);
+                    return;
                 }
+                Vector3 before=transform.position;
+                Move(step,moveSpeed,dt);
+                chaseSteering.Observe(step,transform.position-before,moveSpeed,dt,Time.time);
             }
             else
             {
-                FacePlayer(dir, dt);
-                SetPose(idleClip ? IdleState : ReadyState);
-                Move(Vector3.zero, 0f, dt);
+                // Keep the previous orientation while genuinely blocked.
+                // Turn toward the target only when we intentionally stop nearby.
+                if(travel<=.01f)FacePlayer(dir,dt);
+                SetPose(idleClip?IdleState:ReadyState);
+                Move(Vector3.zero,0f,dt);
             }
         }
 
@@ -280,17 +356,13 @@ namespace Unlimited.Mobs
             poseState = state;
         }
 
-        Vector3 ChooseStep(Vector3 dir, float dt, float speed)
+        Vector3 ChooseStep(Vector3 dir,float dt,float speed)
         {
-            if (CanStep(dir, dt, speed)) return dir;
-            foreach (float angle in Detours)
-            {
-                Vector3 side = Quaternion.Euler(0f, angle, 0f) * dir;
-                if (CanStep(side, dt, speed)) return side;
-            }
-            return Vector3.zero;
+            probeDt=dt;probeSpeed=speed;
+            if(steeringProbe==null)steeringProbe=ProbeStep;
+            return chaseSteering.Choose(dir,Time.time,steeringProbe);
         }
-        private static readonly float[] Detours = { 40f, -40f, 75f, -75f, 105f, -105f };
+        bool ProbeStep(Vector3 direction)=>CanStep(direction,probeDt,probeSpeed);
 
         bool CanStep(Vector3 dir, float dt, float speed)
         {
@@ -312,14 +384,44 @@ namespace Unlimited.Mobs
             else vertical = 0f;
         }
 
-        public override void Hit()
+        public override void Hit(float multiplier=1f)
         {
-            if (Health <= 0) return;
-            Health--;
-            Debug.Log("[HumanoidGolem] HP=" + Health, this);
+            ApplyGolemDamage(Mathf.RoundToInt(PlayerStrikeDamage*Mathf.Clamp(multiplier,0f,Unlimited.Items.ItemCatalog.BloodstoneCombatMultiplier)));
+        }
+        public override void HitMagic(int damage)=>ApplyGolemDamage(damage);
+        void ApplyGolemDamage(int damage)
+        {
+            if(Health<=0||damage<=0)return;
+            Health=Mathf.Max(0,Health-damage);
+            enraged=true;
+            // Alert living golems directly within 5 metres, without hitting
+            // them or chaining alerts to increasingly distant groups.
+            foreach(var neighbor in FindObjectsByType<HumanoidGolemTest>(FindObjectsSortMode.None))
+                if(neighbor && neighbor!=this && neighbor.Health>0 &&
+                   (neighbor.transform.position-transform.position).sqrMagnitude<=25f)
+                    neighbor.enraged=true;
             if (Health != 0) return;
-            capsule.enabled = false;
-            if (animator) animator.speed = 0f;
+            Unlimited.Items.InventoryRuntime.DropGolemLoot(transform.position);
+            attacking=false;
+            capsule.enabled=false;
+            if(HasCustomState("Bloodstone_Death"))
+            {
+                animator.CrossFadeInFixedTime(DeathState,.08f,0,0f);
+                poseState=DeathState;
+                StartCoroutine(RemoveAfterDeath());
+            }
+            else Destroy(gameObject);
+        }
+        System.Collections.IEnumerator RemoveAfterDeath()
+        {
+            float deadline=Time.time+15f;
+            while(animator && Time.time<deadline)
+            {
+                var state=animator.GetCurrentAnimatorStateInfo(0);
+                if(state.fullPathHash==DeathState && state.normalizedTime>=1f)break;
+                yield return null;
+            }
+            yield return new WaitForSeconds(2f);
             Destroy(gameObject);
         }
         float FootY()
@@ -379,7 +481,7 @@ namespace Unlimited.Mobs
         }
         protected override void LateUpdate()
         {
-            if (!initialized || !visualPivot) return;
+            if (!initialized || !visualPivot || Health<=0) return;
             float targetYaw = poseState == WalkState ? walkYaw + walkingYawTrim :
                               poseState == RunState ? runYaw + walkingYawTrim : readyYaw;
             // Match the short animation crossfade without twisting bones or

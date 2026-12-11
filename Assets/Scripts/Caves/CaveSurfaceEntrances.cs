@@ -229,7 +229,7 @@ namespace Unlimited.Caves {
         [Min(20f)] public float entranceMaxDepth=115f;
         [Min(0.2f)] public float entranceWorkInterval=0.65f;
         internal const int EntranceRegionX=200, EntranceRegionZ=250;
-        internal bool SurfaceEntrancesEnabled => surfaceEntrances && experimentalImportCaveDensity && isActiveAndEnabled && material;
+        internal bool SurfaceEntrancesEnabled => false; // Legacy Density entrances disabled until mesh-only entrances are installed.
         readonly Dictionary<Vector2Int,SurfaceEntrance> entrancePlans=new Dictionary<Vector2Int,SurfaceEntrance>();
         readonly Dictionary<Vector2Int,float> entranceRetry=new Dictionary<Vector2Int,float>();
         readonly Dictionary<(Mesh,int),int> entranceModuleScores=new Dictionary<(Mesh,int),int>();

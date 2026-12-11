@@ -47,22 +47,49 @@ namespace Unlimited.HybridWorld
 
         internal static bool OverlapsPlayer(Vector3 center, Camera camera)
         {
-            // Don't place a solid grid block inside the player, but allow face contact.
-            var box = new Bounds(center, Vector3.one * 0.998f);
+            // Test the actual round capsule, not Unity's conservative AABB.
+            // The capsule can touch the top face of a block without overlap.
             var localPlayer = camera ? camera.GetComponentInParent<global::PlayerController>() : null;
             if(localPlayer) {
                 var localController = localPlayer.GetComponent<CharacterController>();
-                return localController && localController.enabled && localController.bounds.Intersects(box);
+                return CapsuleOverlapsCell(localController,center);
             }
             foreach (var player in Object.FindObjectsByType<global::PlayerController>(FindObjectsSortMode.None))
             {
                 if (!player.isActiveAndEnabled) continue;
                 var controller = player.GetComponent<CharacterController>();
-                if (controller && controller.enabled && controller.bounds.Intersects(box)) return true;
+                if (CapsuleOverlapsCell(controller,center)) return true;
             }
             return false;
         }
 
+        internal static bool CapsuleOverlapsCell(CharacterController controller,Vector3 center)
+        {
+            if(!controller || !controller.enabled)return false;
+            Vector3 scale=controller.transform.lossyScale;
+            float radius=controller.radius*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.z));
+            float half=Mathf.Max(0f,controller.height*Mathf.Abs(scale.y)*.5f-radius);
+            Vector3 c=controller.transform.TransformPoint(controller.center);
+            const float extent=.499f;
+            float dx=Mathf.Max(0f,Mathf.Abs(c.x-center.x)-extent);
+            float dz=Mathf.Max(0f,Mathf.Abs(c.z-center.z)-extent);
+            float dy=Mathf.Max(0f,Mathf.Abs(c.y-center.y)-extent-half);
+            return dx*dx+dy*dy+dz*dz<radius*radius-1e-5f;
+        }
+        internal static float Feet(CharacterController controller)
+        {
+            return controller.transform.TransformPoint(controller.center).y-
+                controller.height*Mathf.Abs(controller.transform.lossyScale.y)*.5f;
+        }
+        internal static bool IsUnderfoot(CharacterController controller,Vector3 center)
+        {
+            if(!controller || !controller.enabled)return false;
+            Vector3 c=controller.transform.TransformPoint(controller.center);
+            float top=center.y+.5f, feet=Feet(controller);
+            return Mathf.Abs(c.x-center.x)<.5f+controller.radius &&
+                   Mathf.Abs(c.z-center.z)<.5f+controller.radius &&
+                   top>=feet-2.5f && top<=feet+2f;
+        }
         internal static void TestTargets()
         {
             Vector3 dig, build;

@@ -1,3 +1,5 @@
+using System.IO;
+using System.Globalization;
 using System.Collections.Generic;
 using UnityEngine;
 namespace Unlimited.Vegetation {
@@ -26,10 +28,23 @@ public sealed class ForestPreview : MonoBehaviour {
  readonly Dictionary<Vector2Int,Collider[]> colliderCache=new Dictionary<Vector2Int,Collider[]>();
  readonly List<Vector2Int> groundQueue=new List<Vector2Int>(); int groundCursor; float nextGroundPass; float startupTime;
  FarForest far; readonly HashSet<Vector2Int> removedTrees=new HashSet<Vector2Int>();
- Vector3 spawnClearingCenter; bool spawnClearingReady; internal bool SpawnClearingReady=>spawnClearingReady;
- public float spawnClearingRadius=100f;
- bool InSpawnClearing(Vector2Int k)=>spawnClearingReady && DistanceSq(k,spawnClearingCenter)<spawnClearingRadius*spawnClearingRadius;
- internal bool SuppressFar(Vector2Int k){return !spawnClearingReady||InSpawnClearing(k)||removedTrees.Contains(k)||(live.TryGetValue(k,out var g)&&g);}
+ string cutPath;
+ void LoadCuts(){
+  try { var folder=Path.Combine(Application.persistentDataPath,"HybridWorld");Directory.CreateDirectory(folder);
+   cutPath=Path.Combine(folder,"trees-v1-"+gameObject.scene.name+"-"+seed.ToString(CultureInfo.InvariantCulture)+"-"+GridStep.ToString("R",CultureInfo.InvariantCulture)+".txt");
+   if(File.Exists(cutPath))foreach(var line in File.ReadLines(cutPath)){var a=line.Split(',');if(a.Length==2&&int.TryParse(a[0],NumberStyles.Integer,CultureInfo.InvariantCulture,out int x)&&int.TryParse(a[1],NumberStyles.Integer,CultureInfo.InvariantCulture,out int z))removedTrees.Add(new Vector2Int(x,z));}
+   Debug.Log($"[ForestStep34] loaded={removedTrees.Count}, path={cutPath}");
+  }catch(System.Exception e){Debug.LogError("[ForestStep34] load: "+e);}
+ }
+ internal void RecordCut(Vector2Int k){
+  if(!removedTrees.Add(k))return;
+  if(far)far.Dirty(k);
+  try{File.AppendAllText(cutPath,k.x.ToString(CultureInfo.InvariantCulture)+","+k.y.ToString(CultureInfo.InvariantCulture)+"\n");}
+  catch(System.Exception e){Debug.LogError("[ForestStep34] save: "+e);}
+ }
+ bool spawnClearingReady; internal bool SpawnClearingReady=>spawnClearingReady;
+ // No clearing: even scenes serialized with the former 100m value use the normal forest grid.
+ internal bool SuppressFar(Vector2Int k){return !spawnClearingReady||removedTrees.Contains(k)||(live.TryGetValue(k,out var g)&&g);}
  internal float GridStep=>Mathf.Max(4,spacing)*2f*1.41421356f/Mathf.Sqrt(1.3f);
  internal Transform PlayerTransform=>player?player.transform:null;
  internal bool NearPending {get;private set;}
@@ -37,7 +52,7 @@ public sealed class ForestPreview : MonoBehaviour {
  float DistanceSq(Vector2Int k, Vector3 p){float dx=k.x*GridStep-p.x,dz=k.y*GridStep-p.z;return dx*dx+dz*dz;}
  float baseY; int groundMissing; float nextCollider;
  PlayerController player; float nextScan; GameObject source; Transform staging; float nextReport; int spawned, rejected, missing;
- void Start(){radius=Mathf.Max(radius,2000f);if(!template){foreach(var t in FindObjectsByType<TreeDamagePreview>(FindObjectsInactive.Include)){if(t.gameObject.scene==gameObject.scene && !t.forestInstance && t.wood && t.leaves && t.GetComponent<TreeDistanceLod>()){template=t;break;}}} if(!template){Debug.LogError("[Vegetation] No baked tree template found.");enabled=false;return;} source=template.gameObject;startupTime=Time.unscaledTime;gameObject.AddComponent<ForestBenchmark>().autoRun=false;nextGroundPass=startupTime+3;
+ void Start(){LoadCuts();radius=Mathf.Max(radius,2000f);if(!template){foreach(var t in FindObjectsByType<TreeDamagePreview>(FindObjectsInactive.Include)){if(t.gameObject.scene==gameObject.scene && !t.forestInstance && t.wood && t.leaves && t.GetComponent<TreeDistanceLod>()){template=t;break;}}} if(!template){Debug.LogError("[Vegetation] No baked tree template found.");enabled=false;return;} source=template.gameObject;startupTime=Time.unscaledTime;gameObject.AddComponent<ForestBenchmark>().autoRun=false;nextGroundPass=startupTime+3;
  Species.Add(template); if(mixedTemplates!=null)foreach(var t in mixedTemplates)if(t && t.wood && t.leaves && t.GetComponent<TreeDistanceLod>() && t.GetComponent<TreeDistanceLod>().impostor && !Species.Contains(t))Species.Add(t);
  foreach(var t in Species)Bases.Add(MeasureBase(t));
  baseY=Bases[0];
@@ -54,9 +69,9 @@ public sealed class ForestPreview : MonoBehaviour {
  return baseY;}
  internal static uint Hash(int x,int z,int seed){unchecked{uint h=(uint)x*374761393u+(uint)z*668265263u+(uint)seed*2246822519u;h=(h^(h>>13))*1274126177u;return h^(h>>16);}}
  internal static float Unit(uint h){return (h&0xffffff)/16777216f;}
- void Update(){if(ForestBenchmark.Running)return;using(var sample=ForestMetrics.Measure(0)){UpdateForest();} if(profileTrees)ReportProfile();}
+ void Update(){using var profile53 = Unlimited.DigTiming.Measure("ForestPreview.Update");if(ForestBenchmark.Running)return;using(var sample=ForestMetrics.Measure(0)){UpdateForest();} if(profileTrees)ReportProfile();}
  void UpdateForest(){if(!SpeciesReady)return; if(!player)player=FindAnyObjectByType<PlayerController>(); if(!source)return; if(!player){if(Time.unscaledTime>=nextReport){nextReport=Time.unscaledTime+5;Debug.LogWarning("[Forest] Waiting for PlayerController");}return;} var pos=player.transform.position;
- if(!spawnClearingReady){var cc=player.GetComponent<CharacterController>();if(cc&&!cc.enabled)return;spawnClearingCenter=pos;spawnClearingReady=true;}
+ if(!spawnClearingReady){var cc=player.GetComponent<CharacterController>();if(cc&&!cc.enabled)return;spawnClearingReady=true;}
  float step=GridStep;
  float range=Mathf.Max(272,previewRadius);
  using(var sample=ForestMetrics.Measure(1)){if(Time.unscaledTime>=nextCollider){nextCollider=Time.unscaledTime+.25f;foreach(var pair in live){var go=pair.Value;if(!go)continue;var d=go.GetComponent<TreeDamagePreview>();if(d.State>=2)continue;bool near=(go.transform.position-pos).sqrMagnitude<colliderRadius*colliderRadius;if(!colliderCache.TryGetValue(pair.Key,out var cached))continue;foreach(var c in cached)if(c && c.enabled!=near)c.enabled=near;}}}
@@ -70,13 +85,13 @@ public sealed class ForestPreview : MonoBehaviour {
  if(TryGround(q.x,q.z,expected,out float corrected,out _)){q.y=corrected-baseY*tree.transform.localScale.y+damage.groundOffset-groundSinkDepth-.03f;if(Mathf.Abs(q.y-tree.transform.position.y)>.05f)tree.transform.position=q;}
  }
 
- using(var scan=ForestMetrics.Measure(2)){if(!scanned || Time.unscaledTime>=nextScan || (pos-lastScanPosition).sqrMagnitude>32*32){scanned=true;lastScanPosition=pos;nextScan=Time.unscaledTime+.2f;pending.Clear();remove.Clear();if(retryAfter.Count>4096)retryAfter.Clear();using(var unload=ForestMetrics.Measure(3)){foreach(var pair in live){if(!pair.Value){removedTrees.Add(pair.Key);remove.Add(pair.Key);continue;}var delta=pair.Value.transform.position-pos;if(delta.x*delta.x+delta.z*delta.z>(range+16)*(range+16)){if(pair.Value.GetComponent<TreeDamagePreview>().State!=0)continue;Destroy(pair.Value);remove.Add(pair.Key);visited.Remove(pair.Key);}}foreach(var k in remove){live.Remove(k);colliderCache.Remove(k);if(far)far.Dirty(k);}}
+ using(var scan=ForestMetrics.Measure(2)){if(!scanned || Time.unscaledTime>=nextScan || (pos-lastScanPosition).sqrMagnitude>32*32){scanned=true;lastScanPosition=pos;nextScan=Time.unscaledTime+.2f;pending.Clear();remove.Clear();if(retryAfter.Count>4096)retryAfter.Clear();using(var unload=ForestMetrics.Measure(3)){foreach(var pair in live){if(!pair.Value){remove.Add(pair.Key);continue;}var delta=pair.Value.transform.position-pos;if(delta.x*delta.x+delta.z*delta.z>(range+16)*(range+16)){if(pair.Value.GetComponent<TreeDamagePreview>().State!=0)continue;Destroy(pair.Value);remove.Add(pair.Key);visited.Remove(pair.Key);}}foreach(var k in remove){live.Remove(k);colliderCache.Remove(k);if(far)far.Dirty(k);}}
  int r=Mathf.CeilToInt(range/step);int cx=Mathf.FloorToInt(pos.x/step),cz=Mathf.FloorToInt(pos.z/step);
  // Scan only loaded terrain rectangles, not the entire world.
  var queued=new HashSet<Vector2Int>();
  foreach(var t in terrains){if(!t||!t.drawHeightmap||!t.terrainData)continue;var a=t.GetPosition();var s=t.terrainData.size;
  for(int z=Mathf.Max(cz-r,Mathf.CeilToInt(a.z/step));z<=Mathf.Min(cz+r,Mathf.FloorToInt((a.z+s.z)/step));z++)for(int x=Mathf.Max(cx-r,Mathf.CeilToInt(a.x/step));x<=Mathf.Min(cx+r,Mathf.FloorToInt((a.x+s.x)/step));x++){
- var k=new Vector2Int(x,z);if(InSpawnClearing(k)||visited.Contains(k)||!queued.Add(k))continue;if(retryAfter.TryGetValue(k,out float retry)&&Time.unscaledTime<retry)continue;float dx=x*step-pos.x,dz=z*step-pos.z;if(dx*dx+dz*dz>range*range)continue;
+ var k=new Vector2Int(x,z);if(removedTrees.Contains(k)||visited.Contains(k)||!queued.Add(k))continue;if(retryAfter.TryGetValue(k,out float retry)&&Time.unscaledTime<retry)continue;float dx=x*step-pos.x,dz=z*step-pos.z;if(dx*dx+dz*dz>range*range)continue;
  if(Unit(Hash(x,z,seed))>=Mathf.Min(1,treesPerHectare*.1625f*step*step/10000f))continue;pending.Add(k);}}
  pending.Sort((a,b)=>((new Vector2(a.x*step-pos.x,a.y*step-pos.z)).sqrMagnitude).CompareTo((new Vector2(b.x*step-pos.x,b.y*step-pos.z)).sqrMagnitude));}}
  // Reserve capacity for the nearest candidates, evicting only intact distant trees.
@@ -85,11 +100,11 @@ public sealed class ForestPreview : MonoBehaviour {
  foreach(var pair in live){if(!pair.Value||pair.Value.GetComponent<TreeDamagePreview>().State!=0)continue;float d=DistanceSq(pair.Key,pos);if(d>farthest){farthest=d;victim=pair.Key;found=true;}}
  if(found){live[victim].SetActive(false);Destroy(live[victim]);live.Remove(victim);colliderCache.Remove(victim);visited.Remove(victim);if(far)far.Dirty(victim);}}
  NearPending=pending.Count>0 && DistanceSq(pending[0],pos)<100*100;
- float deadline=Time.realtimeSinceStartup+.002f; int count=0;while(pending.Count>0&&live.Count<maxLiveTrees&&count++<Mathf.Min(spawnBudget,4)&&Time.realtimeSinceStartup<deadline){var k=pending[0];pending.RemoveAt(0);if(InSpawnClearing(k)||visited.Contains(k))continue;float x=k.x*step,z=k.y*step;Terrain best=null;
+ float deadline=Time.realtimeSinceStartup+.002f; int count=0;while(pending.Count>0&&live.Count<maxLiveTrees&&count++<Mathf.Min(spawnBudget,4)&&Time.realtimeSinceStartup<deadline){var k=pending[0];pending.RemoveAt(0);if(removedTrees.Contains(k)||visited.Contains(k))continue;float x=k.x*step,z=k.y*step;Terrain best=null;
  foreach(var t in terrains){if(!t||!t.drawHeightmap||!t.terrainData)continue;var a=t.GetPosition();var s=t.terrainData.size;if(x<a.x||z<a.z||x>=a.x+s.x||z>=a.z+s.z)continue;if(!best||t.terrainData.heightmapResolution>best.terrainData.heightmapResolution)best=t;}
  if(!best){missing++;retryAfter[k]=Time.unscaledTime+.5f;continue;}var p=best.GetPosition();var data=best.terrainData;float u=(x-p.x)/data.size.x,v=(z-p.z)/data.size.z;float expected=p.y+data.GetInterpolatedHeight(u,v);if(DistanceSq(k,pos)>range*range)continue;if(!TryGround(x,z,expected,out float ground,out Vector3 normal)){groundMissing++;retryAfter[k]=Time.unscaledTime+.5f;continue;}if(Vector3.Angle(normal,Vector3.up)>maxSlope){visited.Add(k);rejected++;continue;}
  retryAfter.Remove(k);visited.Add(k);
- using(var spawn=ForestMetrics.Measure(4)){int species=SpeciesIndex(k);float baseY=Bases[species];var instance=Instantiate(Species[species].gameObject,staging);instance.SetActive(false);instance.transform.SetParent(transform,false);var d=instance.GetComponent<TreeDamagePreview>();d.forestInstance=true;instance.transform.rotation=Quaternion.Euler(0,Unit(Hash(k.x,k.y,seed+1))*360,0);instance.transform.localScale=new Vector3(1,.5f,1)*d.treeScale*Mathf.Lerp(minimumScale,maximumScale,Unit(Hash(k.x,k.y,seed+2)));instance.transform.position=new Vector3(x,ground-baseY*instance.transform.localScale.y+d.groundOffset-groundSinkDepth-.03f,z);d.wood.SetActive(true);d.leaves.SetActive(true);foreach(var c in instance.GetComponentsInChildren<Collider>(true))c.enabled=(instance.transform.position-pos).sqrMagnitude<colliderRadius*colliderRadius;var lod=instance.GetComponent<TreeDistanceLod>();if(lod){lod.ConfigureForest();lod.impostorDistance=100000f;lod.cullDistance=100000f;}
+ using(var spawn=ForestMetrics.Measure(4)){int species=SpeciesIndex(k);float baseY=Bases[species];var instance=Instantiate(Species[species].gameObject,staging);instance.SetActive(false);instance.transform.SetParent(transform,false);var d=instance.GetComponent<TreeDamagePreview>();d.forestInstance=true;d.forestOwner=this;d.forestKey=k;instance.transform.rotation=Quaternion.Euler(0,Unit(Hash(k.x,k.y,seed+1))*360,0);instance.transform.localScale=new Vector3(1,.5f,1)*d.treeScale*Mathf.Lerp(minimumScale,maximumScale,Unit(Hash(k.x,k.y,seed+2)));instance.transform.position=new Vector3(x,ground-baseY*instance.transform.localScale.y+d.groundOffset-groundSinkDepth-.03f,z);d.wood.SetActive(true);d.leaves.SetActive(true);foreach(var c in instance.GetComponentsInChildren<Collider>(true))c.enabled=(instance.transform.position-pos).sqrMagnitude<colliderRadius*colliderRadius;var lod=instance.GetComponent<TreeDistanceLod>();if(lod){lod.ConfigureForest();lod.impostorDistance=100000f;lod.cullDistance=100000f;}
  colliderCache[k]=instance.GetComponentsInChildren<Collider>(true);instance.SetActive(true);if(lod && Camera.main)lod.Tick(Camera.main);live[k]=instance; if(far)far.Dirty(k); spawned++; if(source.activeSelf){source.SetActive(false); Debug.Log("[Vegetation] Forest: first tree placed.");}}
  }
  if(Time.unscaledTime>=nextReport){nextReport=Time.unscaledTime+5;Debug.Log($"[Forest] tiles={terrains.Length}, pending={pending.Count}, spawned={spawned}, slopeRejected={rejected}, missingTerrain={missing}, player={pos}, live={live.Count}, groundMissing={groundMissing}, radius={range}, density={treesPerHectare*.1625f}, nearPending={NearPending}, cap={maxLiveTrees}");}

@@ -16,8 +16,11 @@ namespace Unlimited.Mobs
             EditorApplication.delayCall+=()=>{if(!EditorApplication.isPlayingOrWillChangePlaymode)Setup(false);};
             EditorApplication.playModeStateChanged+=s=>{if(s==PlayModeStateChange.ExitingEditMode)Setup(false);};
         }
-        public int callbackOrder=>0;
-        public void OnPreprocessBuild(BuildReport report){Setup(true);}
+        public int callbackOrder=>-150;
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            Setup(true);
+        }
         [MenuItem("Unlimited/Mobs/Install Creature Rhinoceros")]
         public static void Install(){Setup(true);}
         static void Setup(bool verbose)

@@ -8,12 +8,34 @@ using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using Unlimited.DensityTest;
 using Unlimited.Caves;
+using Unlimited.Items;
 
 namespace Unlimited.HybridWorld
 {
     // Read-only integration test: existing Density mesher, real MapMagic heights.
+    [DefaultExecutionOrder(100)]
     public sealed class HybridDensityPatchProbe : MonoBehaviour
     {
+        static HybridDensityPatchProbe startupCoordinator;
+        bool startupIndexReady;
+
+        // A saved column replaces the terrain collider. Do not release the
+        // player on a temporary terrain surface while it is still pending.
+        internal static bool StartupAreaReady(Vector3 feet,float radius)
+        {
+            var root=startupCoordinator;
+            if(!root) return true;
+            if(!root.startupIndexReady) return false;
+            int x0=Mathf.FloorToInt((feet.x-radius)/16f),x1=Mathf.FloorToInt((feet.x+radius)/16f);
+            int z0=Mathf.FloorToInt((feet.z-radius)/16f),z1=Mathf.FloorToInt((feet.z+radius)/16f);
+            for(int z=z0;z<=z1;z++) for(int x=x0;x<=x1;x++) {
+                if(root.pending.ContainsKey(new Vector2Int(x*16,z*16))) return false;
+                if(root.columnOwners.TryGetValue(new WorldChunkKey(x,0,z),out var w) &&
+                    (!w || !w.patch || !w.patch.activeInHierarchy || !w.ValidTileLease()))return false;
+            }
+            return true;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install() {
             TestSectionAddresses();
@@ -25,6 +47,8 @@ namespace Unlimited.HybridWorld
             try { GridBrush.TestTargets(); TestGridDensity(); Debug.Log("[GridBrush] PASS: targeting, density and saved grid masks"); }
             catch(Exception e) { Debug.LogError("[GridBrush] FAIL: "+e); }
             var probe = new GameObject("Hybrid Density Patch Probe").AddComponent<HybridDensityPatchProbe>();
+            startupCoordinator=probe;
+            if (!FindFirstObjectByType<SurfaceDensityRockStreamer>()) probe.gameObject.AddComponent<SurfaceDensityRockStreamer>();
             var settings = UnityEngine.Object.FindFirstObjectByType<HybridWorldSettings>();
             if (settings != null) {
                 probe.debrisEnabled = settings.debrisEnabled;
@@ -70,7 +94,14 @@ namespace Unlimited.HybridWorld
             public List<SavedCube> cubes = new List<SavedCube>();
             public string scene;
             public List<SavedStrike> operations = new List<SavedStrike>();
+            public List<PaintedCell> paintedCells = new List<PaintedCell>();
         }
+        [Serializable] sealed class PaintedCell {
+            public Vector3Int position;
+            public ItemId item;
+        }
+        readonly Dictionary<Vector3Int,ItemId> paintCells=new Dictionary<Vector3Int,ItemId>();
+        readonly Dictionary<Vector3Int,int> paintSections=new Dictionary<Vector3Int,int>();
         [Serializable] sealed class SavedColumn {
             public bool present;
             public List<SurfacePoint> points;
@@ -298,7 +329,7 @@ namespace Unlimited.HybridWorld
                 // Modular entrances use a dedicated persistent snapshot. Older snapshots
                 // contain pre-modular Density columns and must never override the new geometry.
                 var caveLibrary=FindFirstObjectByType<UndergroundCaveWorld>();
-                savePath=Path.Combine(folder,"snapshot-v3-"+scene+(caveLibrary?".cave-connected-v8.json":".modular-entrances-v6.json"));
+                savePath=Path.Combine(folder,"snapshot-v3-"+scene+(caveLibrary?".cave-connected-bends-v11.json":".modular-entrances-v6.json"));
                 Debug.Log("[CaveEntrances] Gameplay snapshot: "+savePath+". Legacy snapshots are not loaded or modified.");
                 if(!File.Exists(savePath)) return;
                 var saved=JsonUtility.FromJson<SavedWorld>(File.ReadAllText(savePath));
@@ -328,15 +359,22 @@ namespace Unlimited.HybridWorld
                     if(!Enum.TryParse<DensityBrushShape>(op.shape,out var shape)) throw new Exception("Invalid brush");
                     strikes.Add(op.position); buildStrikes.Add(op.build); shapeStrikes.Add(shape); sizeStrikes.Add(op.size);
                 }
+                if(saved.paintedCells!=null)foreach(var cell in saved.paintedCells) {
+                    if(cell==null || !ItemCatalog.Placeable(cell.item) || paintCells.ContainsKey(cell.position))
+                        throw new Exception("Invalid painted density cell");
+                    SetPaint(cell.position,cell.item);
+                }
                 if(saved.version<6) saveDirty=true;
                 Debug.Log($"[HybridLoad] Indexed {pending.Count} snapshots, version={saved.version}");
-            } catch(Exception e) { loadFailed=true; pending.Clear(); savedCache.Clear(); strikes.Clear(); strikeIndex.Clear(); indexedStrikes=0; buildStrikes.Clear(); shapeStrikes.Clear(); sizeStrikes.Clear(); Debug.LogError("[HybridLoad] Original save protected: "+e); }
+            } catch(Exception e) { loadFailed=true; paintCells.Clear(); paintSections.Clear(); pending.Clear(); savedCache.Clear(); strikes.Clear(); strikeIndex.Clear(); indexedStrikes=0; buildStrikes.Clear(); shapeStrikes.Clear(); sizeStrikes.Clear(); Debug.LogError("[HybridLoad] Original save protected: "+e); }
         }
         // A tile owns exactly 64 x 64 Density columns. Never round a hole boundary.
         static bool TryHoleBounds(Terrain t, double x, double z, out int hx, out int hz, out int w, out int h) {
             hx=hz=w=h=0;
             if(!t || !t.isActiveAndEnabled || !t.terrainData || !t.drawHeightmap) return false;
             var d=t.terrainData; var a=t.GetPosition();
+            var collider=t.GetComponent<TerrainCollider>();
+            if(!collider || !collider.enabled || collider.terrainData!=d)return false;
             var key=WorldCoordinates.DensityAt(new double3(x,0,z));
             var origin=WorldCoordinates.DensityOrigin(key);
             var tile=WorldCoordinates.TileOrigin(WorldCoordinates.TileOf(key));
@@ -363,7 +401,7 @@ namespace Unlimited.HybridWorld
             SavedPatch item=null;
             // Restore the column containing the player first, then the nearest ready columns.
             var cam=FindPlayerCamera();
-            var position=cam ? cam.transform.position : Vector3.zero;
+            var position=WorldFocus(cam);
             float best=float.PositiveInfinity;
             foreach(var entry in pending) {
                 if(restoreRetry.TryGetValue(entry.Key,out float retry) && Time.unscaledTime<retry) continue;
@@ -431,17 +469,19 @@ namespace Unlimited.HybridWorld
                 var frozen=new List<SavedPatch>(savedCache.Values);
                 var operations=new List<SavedStrike>(strikes.Count);
                 for(int i=0;i<strikes.Count;i++) operations.Add(new SavedStrike { position=strikes[i],build=buildStrikes[i],shape=shapeStrikes[i].ToString(),size=sizeStrikes[i] });
+                var paint=new List<PaintedCell>(paintCells.Count);
+                foreach(var cell in paintCells)paint.Add(new PaintedCell{position=cell.Key,item=cell.Value});
                 var path=savePath; var scene=saveScene;
                 saveDirty=false;
                 saveTask=Task.Run(()=> {
                     // JsonUtility supports background serialization of detached plain data.
                     var snapshot=EncodeCubicSnapshot(scene,frozen);
-                    snapshot.operations=operations;
+                    snapshot.operations=operations; snapshot.paintedCells=paint;
                     // Verify the migrated payload before replacing the previous file.
                     string temp=path+".tmp";
                     string json=JsonUtility.ToJson(snapshot);
                     var roundtrip=JsonUtility.FromJson<SavedWorld>(json);
-                    if(roundtrip==null || roundtrip.version!=6 || roundtrip.scene!=scene || roundtrip.operations==null || roundtrip.operations.Count!=operations.Count || roundtrip.cubes==null || roundtrip.cubes.Count!=snapshot.cubes.Count) throw new Exception("v6 serialization verification failed");
+                    if(roundtrip==null || roundtrip.version!=6 || roundtrip.scene!=scene || roundtrip.operations==null || roundtrip.operations.Count!=operations.Count || roundtrip.cubes==null || roundtrip.cubes.Count!=snapshot.cubes.Count || roundtrip.paintedCells==null || roundtrip.paintedCells.Count!=paint.Count) throw new Exception("v6 serialization verification failed");
                     DecodeCubicSnapshot(roundtrip);
                     File.WriteAllText(temp,json);
                     if(File.Exists(path)) File.Replace(temp,path,path+".bak"); else File.Move(temp,path);
@@ -556,6 +596,8 @@ namespace Unlimited.HybridWorld
         }
         sealed class TileLease {
             public int count;
+            public TerrainData data;
+            public Vector3 origin;
             public Material original, material;
             public float pixelError;
             public int maximumLOD;
@@ -565,9 +607,57 @@ namespace Unlimited.HybridWorld
         internal static int ActivePatchCount { get { int n=0; foreach(var l in leases.Values) n+=l.count; return n; } }
         static readonly Dictionary<Terrain,TileLease> leases = new Dictionary<Terrain,TileLease>();
         TileLease lease;
+        bool ValidTileLease() {
+            return terrain && terrain.isActiveAndEnabled && data && terrain.terrainData==data &&
+                data.holesResolution==holeResolution && lease!=null && lease.data==data &&
+                (terrain.GetPosition()-lease.origin).sqrMagnitude<.0001f;
+        }
+        float nextLeaseAudit;
+        // A tile is sometimes regenerated/recycled without destroying the
+        // Terrain component. Never leave a hole material sampling an old
+        // tile's holes texture or using an old world rectangle.
+        void RefreshTerrainLeaseMaterials() {
+            if(leases.Count==0 || Time.unscaledTime<nextLeaseAudit)return;
+            nextLeaseAudit=Time.unscaledTime+.2f;
+            foreach(var pair in leases) {
+                var t=pair.Key;var l=pair.Value;
+                if(!t || !t.isActiveAndEnabled || !l.data || t.terrainData!=l.data ||
+                    (t.GetPosition()-l.origin).sqrMagnitude>=.0001f || !l.material)continue;
+                var source=t.materialTemplate;
+                if(source && source!=l.material && source.shader==l.material.shader &&
+                    !IsLeaseMaterial(source)) {
+                    l.original=source;l.material.CopyPropertiesFromMaterial(source);
+                }
+                BindHoleMaterial(t,l);
+            }
+            // Recycled/duplicated Terrain components may inherit a runtime
+            // material from another tile. Only its owner may use it.
+            foreach(var t in Terrain.activeTerrains) {
+                if(!t || leases.ContainsKey(t))continue;
+                foreach(var pair in leases) {
+                    if(t.materialTemplate!=pair.Value.material)continue;
+                    t.materialTemplate=pair.Value.original;break;
+                }
+            }
+        }
+        static bool IsLeaseMaterial(Material material) {
+            foreach(var l in leases.Values)if(l.material==material)return true;
+            return false;
+        }
+        static void BindHoleMaterial(Terrain t,TileLease l) {
+            if(!t || !l.material || !l.data)return;
+            var d=l.data;var pos=t.GetPosition();
+            if(d.enableHolesTextureCompression)d.enableHolesTextureCompression=false;
+            l.material.SetFloat("_HybridHoleEnabled",1f);
+            l.material.SetVector("_HybridHoleRect",new Vector4(pos.x,pos.z,d.size.x,d.size.z));
+            l.material.SetFloat("_HybridHoleResolution",d.holesResolution);
+            l.material.SetTexture("_HybridHoleTexture",d.holesTexture);
+            if(t.materialTemplate!=l.material)t.materialTemplate=l.material;
+        }
         Terrain terrain;
         TerrainData data;
         bool[,] original;
+        Vector2Int? claimedSurfaceColumn;
         int hx, hz, holeResolution;
         readonly List<Mesh> meshes = new List<Mesh>();
         GameObject patch;
@@ -602,7 +692,7 @@ namespace Unlimited.HybridWorld
             nextEntranceWork=Time.unscaledTime+Mathf.Max(.2f,entranceWorld.entranceWorkInterval);
             using var timing=Unlimited.DigTiming.Measure("caveEntranceStream");
             var cam=FindPlayerCamera();if(!cam)return;
-            var pos=cam.transform.position;
+            var pos=WorldFocus(cam);
             float radius=Mathf.Max(32f,entranceWorld.entranceLoadRadius);
             float unload=Mathf.Max(radius+32f,entranceWorld.entranceUnloadRadius);
             bool enabled=entranceWorld.SurfaceEntrancesEnabled;
@@ -645,6 +735,8 @@ namespace Unlimited.HybridWorld
             }
             entranceRegions.Sort((a,b)=>EntranceRegionDistance(a,pos).CompareTo(EntranceRegionDistance(b,pos)));
             SurfaceEntrance best=null;Vector2Int bestAddress=default;float bestDistance=radius*radius;
+            bool standingNearSurface=TerrainHeightSource.TrySample(new double3(pos.x,0,pos.z),default,out float localSurface)
+                && pos.y>=localSurface-.35f && pos.y<=localSurface+3f;
             // Consume cached plans nearest first. Work is bounded to one
             // column per interval; the mouth is always the last virgin column.
             foreach(var region in entranceRegions) {
@@ -664,6 +756,10 @@ namespace Unlimited.HybridWorld
                     // its normal restore queue before continuing this group.
                     if(savedCache.ContainsKey(address)||pending.ContainsKey(address))break;
                     if(entranceBuildRetry.TryGetValue(address,out float retry)&&Time.unscaledTime<retry)break;
+                    // Do not punch a virgin terrain hole underneath a surface
+                    // player. Leave the planned entrance queued until they move.
+                    if(standingNearSurface && pos.x>=address.x-2f && pos.x<=address.x+18f
+                        && pos.z>=address.y-2f && pos.z<=address.y+18f) break;
                     if(!EntrancePatchReady(address))break;
                     best=e;bestAddress=address;bestDistance=distance;break;
                 }
@@ -740,6 +836,14 @@ namespace Unlimited.HybridWorld
         // Each worker owns one XZ footprint; together these keys address independent XYZ bands.
         readonly HashSet<int> importedBands=new HashSet<int>();
         readonly HashSet<int> meshBands=new HashSet<int>();
+        // A scheduled empty band is still owned: do not resurrect excavated rock.
+        public bool OwnsSurfaceRenderBand(int worldY) {
+            if(!patch || !patch.activeInHierarchy || activeField==null || !meshBands.Contains(worldY))return false;
+            if(TryGetDensitySection(SectionKey(activeKey,worldY),out var collider) && collider.sharedMesh)return true;
+            // An explicitly uniform band needs no renderer; a failed nonuniform build must retain its source.
+            return !SectionCouldContainSurface(activeField,worldY-activeBaseY);
+        }
+
         static int Band(float y) => Mathf.FloorToInt(y/16f)*16;
         static int[] SortedBands(HashSet<int> bands) { var a=new int[bands.Count]; bands.CopyTo(a); Array.Sort(a); return a; }
         static void ValidateBands(SavedPatch item) {
@@ -784,7 +888,7 @@ namespace Unlimited.HybridWorld
             pureRockMaterial=ResolvePureRock();
             if(!pureRockMaterial) return;
             var caves=FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>();
-            rockDepthThreshold=caves?Mathf.Max(0f,caves.roofClearance):10f;
+            rockDepthThreshold=caves?Mathf.Max(0f,caves.roofClearance)*.5f:5f;
             int cells=WorldCoordinates.DensitySize*(holeResolution/WorldCoordinates.TileSize);
             rockDepthHeights=data.GetHeights(hx,hz,cells+1,cells+1);
             rockDepthTerrainY=terrain.GetPosition().y;
@@ -810,13 +914,13 @@ namespace Unlimited.HybridWorld
             using var timing=Unlimited.DigTiming.Measure("rockMesh");
             if(rockDepthHeights==null || !pureRockMaterial) return material;
             // These conservative bounds avoid walking vertices in wholly deep/shallow sections.
-            if(rockDepthMin-(baseY+mesh.bounds.max.y)>=rockDepthThreshold) return pureRockMaterial;
-            if(rockDepthMax-(baseY+mesh.bounds.min.y)<rockDepthThreshold) return material;
+            if(rockDepthMin-(baseY+mesh.bounds.max.y)>=rockDepthThreshold+1f) return pureRockMaterial;
+            if(rockDepthMax-(baseY+mesh.bounds.min.y)<rockDepthThreshold-1f) return material;
             var uv=new List<Vector2>(vertices.Count);
             bool deep=false, shallow=false;
             foreach(var v in vertices) {
                 float depth=OriginalGround(v)-(baseY+v.y);
-                deep|=depth>=rockDepthThreshold; shallow|=depth<rockDepthThreshold;
+                deep|=depth>=rockDepthThreshold-1f; shallow|=depth<rockDepthThreshold+1f;
                 uv.Add(new Vector2(depth,1f));
             }
             if(!shallow) return pureRockMaterial;
@@ -838,6 +942,10 @@ namespace Unlimited.HybridWorld
                 var t=terrainCollider.GetComponent<Terrain>();
                 return t?t.materialTemplate:null;
             }
+            var painted=hit.collider.GetComponent<DensityMaterialSurface>();
+            if(painted && painted.ItemAt(hit.triangleIndex)!=ItemId.None) {
+                var mat=painted.MaterialAt(hit.triangleIndex);if(mat)return mat;
+            }
             var renderer=hit.collider.GetComponent<Renderer>();
             if(!renderer) renderer=hit.collider.GetComponentInParent<Renderer>();
             if(!renderer) return null;
@@ -850,10 +958,288 @@ namespace Unlimited.HybridWorld
             }
             return source;
         }
-        void Start() { if(!worker) { LoadIndex(); nextEntranceWork=Time.unscaledTime+2f; } }
+        void Start() { if(!worker) { CancelMining(); LoadIndex(); startupIndexReady=true; nextEntranceWork=Time.unscaledTime+2f; } }
+        bool combatGesture;
+        // On-demand diagnostic only: no per-frame mesh scans.
+        void ReportCaveZFighting()
+        {
+            var cam=FindPlayerCamera(); if(!cam) return;
+            var player=cam.GetComponentInParent<global::PlayerController>();
+            var pos=player?player.transform.position:cam.transform.position;
+            int cx=Mathf.FloorToInt(pos.x/16f), cz=Mathf.FloorToInt(pos.z/16f);
+            var report=new System.Text.StringBuilder();
+            report.AppendLine($"[CaveZFighting] player={pos}, column=({cx},{cz}), registeredSections={CaveSurfaceDigSource.CountSections(cx,cz)}");
+            foreach(var t in Terrain.activeTerrains) {
+                if(!t || !t.terrainData) continue;
+                var d=t.terrainData; var o=t.GetPosition();
+                float u=(pos.x-o.x)/d.size.x,v=(pos.z-o.z)/d.size.z;
+                if(u<0||u>=1||v<0||v>=1) continue;
+                int x=Mathf.FloorToInt(u*d.holesResolution),z=Mathf.FloorToInt(v*d.holesResolution);
+                report.AppendLine($"Terrain {t.name} id={t.GetEntityId()} draw={t.drawHeightmap} hole={d.IsHole(x,z)} height={o.y+d.GetInterpolatedHeight(u,v):F3}");
+            }
+            int count=0;
+            foreach(var r in UnityEngine.Object.FindObjectsByType<MeshRenderer>()) {
+                if(!r.enabled||!r.gameObject.activeInHierarchy) continue;
+                var b=r.bounds;
+                if(b.max.x<cx*16f||b.min.x>(cx+1)*16f||b.max.z<cz*16f||b.min.z>(cz+1)*16f||b.max.y<pos.y-24f||b.min.y>pos.y+24f) continue;
+                var f=r.GetComponent<MeshFilter>(); if(!f||!f.sharedMesh) continue;
+                var c=r.GetComponent<MeshCollider>(); var m=r.sharedMaterial;
+                report.AppendLine($"Mesh {r.name} parent={(r.transform.parent?r.transform.parent.name:"-")} id={r.GetEntityId()} mesh={f.sharedMesh.GetEntityId()} verts={f.sharedMesh.vertexCount} bounds={b} collider={(c&&c.enabled)} material={(m?m.name:"-")}");
+                count++;
+            }
+            report.AppendLine($"Candidate renderers={count}; bounds overlap is not proof of coincident triangles.");
+            for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++) {
+                var origin=pos+new Vector3(a*.35f,3f,b*.35f);
+                var hits=Physics.RaycastAll(origin,Vector3.down,12f,~0,QueryTriggerInteraction.Ignore);
+                Array.Sort(hits,(h1,h2)=>h1.distance.CompareTo(h2.distance));
+                foreach(var h in hits) {
+                    if(h.collider.GetComponentInParent<global::PlayerController>()) continue;
+                    report.AppendLine($"Ray({a},{b}) y={h.point.y:F4} collider={h.collider.name} id={h.collider.GetEntityId()}");
+                }
+            }
+            Debug.Log(report.ToString());
+        }
+
+        void ReportFloor52() {
+            var cam=FindPlayerCamera();if(!cam)return;
+            var log=new System.Text.StringBuilder("[CaveFloor52] camera="+cam.transform.position+"\n");
+            Physics.SyncTransforms();
+            bool old=Physics.queriesHitBackfaces;
+            try {
+                for(int mode=0;mode<2;mode++) {
+                    Physics.queriesHitBackfaces=mode==1;
+                    for(int d=0;d<=12;d+=2) {
+                        var p=cam.transform.position+cam.transform.forward*d;
+                        foreach(var dir in new[]{Vector3.down,cam.transform.forward}) {
+                            var hits=Physics.RaycastAll(p,dir,20f,~0,QueryTriggerInteraction.Ignore);
+                            Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+                            log.AppendLine($"backfaces={mode} origin={p} dir={dir} hits={hits.Length}");
+                            foreach(var h in hits) {
+                                if(h.collider.GetComponentInParent<global::PlayerController>())continue;
+                                var mc=h.collider as MeshCollider;var mf=h.collider.GetComponent<MeshFilter>();
+                                log.AppendLine($"  {h.collider.name} point={h.point} normal={h.normal} layer={h.collider.gameObject.layer} sameMesh={(mc&&mf&&mc.sharedMesh==mf.sharedMesh)}");
+                            }
+                        }
+                    }
+                }
+            } finally { Physics.queriesHitBackfaces=old; }
+            Debug.Log(log.ToString());
+        }
+        void ReportMissingCave50(){
+            var cam=FindPlayerCamera();if(!cam)return;
+            var log=new System.Text.StringBuilder("[CaveMissing50] camera="+cam.transform.position+" forward="+cam.transform.forward+"\n");
+            var world=FindFirstObjectByType<UndergroundCaveWorld>();
+            var seen=new HashSet<Vector3Int>();
+            for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){
+                var dir=(cam.transform.forward+cam.transform.right*a*.15f+cam.transform.up*b*.15f).normalized;
+                for(float d=0;d<=64;d+=2){var point=cam.transform.position+dir*d;var key=Vector3Int.FloorToInt(point/16f);if(!seen.Add(key))continue;
+                    log.AppendLine($"section={key} distance={d:F1} point={point}");
+                    CaveSurfaceDigSource.DescribeSection50(key,log);
+                    if(world)world.DescribeModule50(Vector3Int.FloorToInt(point/50f),log);
+                    var wk=new WorldChunkKey(key.x,0,key.z);
+                    if(columnOwners.TryGetValue(wk,out var w)&&w)log.AppendLine($"  hybrid base={w.activeBaseY} top={w.activeTopY} ownsBand={w.OwnsSurfaceRenderBand(key.y*16)}");
+                }
+            }
+            Debug.Log(log.ToString());
+        }
+        void ReportCaveGaps()
+        {
+            var cam=FindPlayerCamera(); if(!cam) return;
+            var player=cam.GetComponentInParent<global::PlayerController>();
+            var pos=player?player.transform.position:cam.transform.position;
+            var report=new System.Text.StringBuilder();
+            report.AppendLine($"[CaveGap39] player={pos} camera={cam.transform.position} forward={cam.transform.forward} radius=25");
+            var area=new Bounds(pos,Vector3.one*50f);
+            var cuts=new List<Bounds>(); CaveSurfaceDigSource.CollectReplacementBounds(cuts);
+            foreach(var b in cuts) if(b.Intersects(area)) report.AppendLine($"Cave cut {b}");
+            for(int x=Mathf.FloorToInt((pos.x-25)/16);x<=Mathf.FloorToInt((pos.x+25)/16);x++)
+            for(int z=Mathf.FloorToInt((pos.z-25)/16);z<=Mathf.FloorToInt((pos.z+25)/16);z++) {
+                var key=new WorldChunkKey(x,0,z);
+                columnOwners.TryGetValue(key,out var w);
+                report.AppendLine($"Column ({x},{z}) claimed={CaveSurfaceDigSource.IsClaimed(x,z)} footprint={CaveSurfaceDigSource.HasSurfaceFootprint(x,z)} sourceSections={CaveSurfaceDigSource.CountSections(x,z)} hybridOwner={(bool)w}");
+                if(w) report.AppendLine($"  base={w.activeBaseY} top={w.activeTopY} imported={string.Join(",",w.importedBands)} meshBands={string.Join(",",w.meshBands)} patchActive={(w.patch&&w.patch.activeInHierarchy)}");
+                for(int y=Mathf.FloorToInt((pos.y-25)/16);y<=Mathf.FloorToInt((pos.y+25)/16);y++) {
+                    var k=new WorldChunkKey(x,y,z);
+                    if(sectionOwners.TryGetValue(k,out var c)) report.AppendLine($"  Hybrid section y={y*16} active={(c&&c.enabled&&c.gameObject.activeInHierarchy)}");
+                }
+            }
+            foreach(var f in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include)) {
+                if(!f.sharedMesh) continue;
+                if(!f.name.StartsWith("Direct density preview ")&&!f.name.StartsWith("Density section ")&&!f.name.StartsWith("Underground")&&!(f.transform.parent&&f.transform.parent.name.StartsWith("Underground"))) continue;
+                var r=f.GetComponent<MeshRenderer>(); var c=f.GetComponent<MeshCollider>();
+                var b=r&&r.gameObject.activeInHierarchy?r.bounds:new Bounds(f.transform.position,Vector3.one*16);
+                if(!area.Intersects(b)) continue;
+                report.AppendLine($"Mesh {f.name} pos={f.transform.position} active={f.gameObject.activeInHierarchy} render={(r&&r.enabled)} collider={(c&&c.enabled)} verts={f.sharedMesh.vertexCount} bounds={b}");
+            }
+            for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++) {
+                var dir=(cam.transform.forward+cam.transform.right*a*.08f+cam.transform.up*b*.08f).normalized;
+                var hits=Physics.RaycastAll(cam.transform.position,dir,25f,~0,QueryTriggerInteraction.Ignore);
+                Array.Sort(hits,(h1,h2)=>h1.distance.CompareTo(h2.distance));
+                int n=0;
+                foreach(var h in hits) {
+                    if(h.collider.GetComponentInParent<global::PlayerController>()) continue;
+                    if(a==0 && b==0 && n==0 && h.collider.name.StartsWith("Density section ")) ReportPlateSamples(report,h.point);
+                    report.AppendLine($"Ray ({a},{b}) hit={h.collider.name} point={h.point} distance={h.distance:F3} normal={h.normal}"); n++;
+                }
+                if(n==0) report.AppendLine($"Ray ({a},{b}) NO HIT within 25m");
+            }
+            Debug.Log(report.ToString());
+        }
+
+        // Explicit local repair of old saved density. Only subtract known baked air;
+        // never fill a player-dug void. A deliberate repair may remove player-built
+        // stone inside the selected original cave, so do not run automatically.
+        void RepairBakedCaveAtAim() {
+            var cam=FindPlayerCamera(); var world=FindFirstObjectByType<UndergroundCaveWorld>();
+            if(!cam || !world || InventoryRuntime.BlocksWorldInput) return;
+            var hits=Physics.RaycastAll(cam.transform.position,cam.transform.forward,12f,~0,QueryTriggerInteraction.Ignore);
+            Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+            Vector3 p=default; bool found=false;
+            foreach(var h in hits) {
+                if(h.collider.GetComponentInParent<global::PlayerController>()) continue;
+                if(h.collider.name.StartsWith("Density section ")) { p=h.point; found=true; }
+                break;
+            }
+            if(!found) { Debug.LogWarning("[CaveSurface46] Aim at the density plate first"); return; }
+            const int radius=4;
+            int cx=Mathf.RoundToInt(p.x),cy=Mathf.RoundToInt(p.y),cz=Mathf.RoundToInt(p.z);
+            var affected=new List<HybridDensityPatchProbe>();
+            var backups=new List<List<SurfacePoint>[]>();
+            var roots=new List<GameObject>(); var outputs=new List<List<Mesh>>();
+            int changed=0;
+            try {
+                foreach(var w in patches) {
+                    if(!w || !w.patch || w.activeField==null || !w.ValidTileLease()) continue;
+                    var f=w.activeField; var o=WorldCoordinates.DensityOrigin(w.activeKey);
+                    if(Mathf.Abs((float)o.x+8-cx)>12+radius || Mathf.Abs((float)o.z+8-cz)>12+radius) continue;
+                    int lo=Mathf.Max(w.activeBaseY,cy-radius),hi=Mathf.Min(w.activeTopY,cy+radius);
+                    if(hi<=lo) continue;
+                    var backup=f.SnapshotColumnReferences();
+                    affected.Add(w); backups.Add(backup);
+                    var values=new float[hi-lo+1]; var states=new UndergroundCaveWorld.DensityStatus[values.Length];
+                    for(int x=0;x<24;x++) for(int z=0;z<24;z++) {
+                        float lx=f.GridToWorldX(x),lz=f.GridToWorldZ(z);
+                        float wx=(float)o.x+8+lx,wz=(float)o.z+8+lz;
+                        if(Mathf.Abs(wx-cx)>radius || Mathf.Abs(wz-cz)>radius) continue;
+                        world.FillWorldDensityColumn(wx,wz,lo,values,states);
+                        int idx=f.IDX(x,z); var column=f.surfaceCache[idx];
+                        if(column==null) continue;
+                        bool detached=false;
+                        for(int j=0;j<values.Length-1;j++) {
+                            if(states[j]!=UndergroundCaveWorld.DensityStatus.Known || states[j+1]!=UndergroundCaveWorld.DensityStatus.Known) continue;
+                            float a=values[j],b=values[j+1];
+                            if(a>=0 && b>=0) continue;
+                            float low=lo+j-w.activeBaseY,high=low+1;
+                            if(a>=0) low+=Mathf.Clamp01(a/(a-b));
+                            if(b>=0) high=lo+j-w.activeBaseY+Mathf.Clamp01(a/(a-b));
+                            if(high<=low) continue;
+                            if(!detached) { column=f.CopyWritableColumn(idx); detached=true; }
+                            SubtractVirginVoid(column,low,high,lx,lz);
+                        }
+                        if(detached) changed++;
+                    }
+                }
+                if(changed==0) { Debug.LogWarning("[CaveSurface46] No known baked air in repair region"); return; }
+                foreach(var w in affected) {
+                    var root=new GameObject("Hybrid Density Patch"); root.SetActive(false);
+                    root.transform.SetParent(w.transform,false); root.transform.position=w.patch.transform.position;
+                    roots.Add(root); var output=new List<Mesh>(); outputs.Add(output);
+                    w.BuildGeometry(w.activeField,w.activeKey,w.activeBaseY,w.activeTopY,root,output);
+                }
+                foreach(var w in affected) w.SealCubicField();
+            } catch(Exception e) {
+                for(int i=0;i<affected.Count;i++) {
+                    var w=affected[i]; var cache=w.activeField.surfaceCache;
+                    for(int j=0;j<cache.Length;j++) cache[j]=backups[i][j];
+                    w.SealCubicField();
+                }
+                foreach(var root in roots) if(root) Destroy(root);
+                foreach(var output in outputs) foreach(var m in output) if(m) Destroy(m);
+                Debug.LogError("[CaveSurface46] Repair failed: "+e); return;
+            }
+            for(int i=0;i<affected.Count;i++) {
+                var w=affected[i]; var old=w.patch; old.SetActive(false);
+                w.patch=roots[i]; w.patch.SetActive(true); w.RefreshSectionIndex(); Destroy(old);
+                foreach(var m in w.meshes) if(m) Destroy(m);
+                w.meshes.Clear(); w.meshes.AddRange(outputs[i]);
+                w.virginEntrance=false; dirtyPatches.Add(w);
+            }
+            saveDirty=true; Physics.SyncTransforms();
+            Debug.Log($"[CaveSurface46] Local baked air restored at {cx},{cy},{cz}; columns={changed}; patches={affected.Count}");
+        }
+
+        void ReportPlateSamples(System.Text.StringBuilder report,Vector3 point) {
+            var world=FindFirstObjectByType<UndergroundCaveWorld>();
+            int cx=Mathf.RoundToInt(point.x), cy=Mathf.RoundToInt(point.y), cz=Mathf.RoundToInt(point.z);
+            var values=new float[5]; var states=new UndergroundCaveWorld.DensityStatus[5];
+            report.AppendLine($"[CaveSurface44] plate sample centre={cx},{cy},{cz}; saved S=solid A=air; source positive=air; baked negative=air");
+            for(int x=cx-2;x<=cx+2;x++) for(int z=cz-2;z<=cz+2;z++) {
+                var key=new WorldChunkKey(Mathf.FloorToInt(x/16f),0,Mathf.FloorToInt(z/16f));
+                columnOwners.TryGetValue(key,out var w);
+                if(world) world.FillWorldDensityColumn(x,z,cy-2,values,states);
+                for(int j=0;j<5;j++) {
+                    int y=cy-2+j; string saved="missing";
+                    if(w && w.activeField!=null) {
+                        var o=WorldCoordinates.DensityOrigin(w.activeKey);
+                        int ix=Mathf.RoundToInt(x-(float)o.x-8-w.activeField.GridToWorldX(0));
+                        int iz=Mathf.RoundToInt(z-(float)o.z-8-w.activeField.GridToWorldZ(0));
+                        if(ix>=0&&ix<24&&iz>=0&&iz<24&&y>=w.activeBaseY&&y<=w.activeTopY)
+                            saved=SolidAt(w.activeField.surfaceCache[w.activeField.IDX(ix,iz)],y-w.activeBaseY)?"S":"A";
+                    }
+                    string source=CaveSurfaceDigSource.TrySample(x,y,z,out float d)?d.ToString("F3"):"missing";
+                    string baked=world?states[j]+":"+values[j].ToString("F3"):"missing";
+                    report.AppendLine($"[CaveSurface44] ({x},{y},{z}) saved={saved} source={source} baked={baked}");
+                }
+            }
+        }
+
+        // Late source registration: recover render bands from existing saved density.
+        // Do not import virgin density over player edits or change column claims.
+        float nextLateSurfaceCheck;
+        void RecoverLateSurfaceBands() {
+            if(Time.unscaledTime<nextLateSurfaceCheck) return;
+            nextLateSurfaceCheck=Time.unscaledTime+1f;
+            foreach(var w in patches) {
+                if(!w || !w.patch || w.activeField==null || w.virginEntrance || !w.ValidTileLease()) continue;
+                var o=WorldCoordinates.DensityOrigin(w.activeKey);
+                if(!CaveSurfaceDigSource.TryColumn(Mathf.FloorToInt((float)o.x/16f),Mathf.FloorToInt((float)o.z/16f),out var bands)) continue;
+                var added=new List<int>();
+                foreach(int y in bands.Keys) {
+                    if(y<w.activeBaseY+16 || y>w.activeTopY-16 || !w.importedBands.Contains(y)) continue;
+                    if(w.meshBands.Add(y)) added.Add(y);
+                }
+                if(added.Count==0) continue;
+                var root=new GameObject("Hybrid Density Patch");
+                root.SetActive(false); root.transform.SetParent(w.transform,false); root.transform.position=w.patch.transform.position;
+                var output=new List<Mesh>();
+                bool wasOpen=w.activeField.HasOpenCubicView;
+                try {
+                    w.BuildGeometry(w.activeField,w.activeKey,w.activeBaseY,w.activeTopY,root,output);
+                } catch(Exception e) {
+                    foreach(int y in added) w.meshBands.Remove(y);
+                    Destroy(root); foreach(var m in output) if(m) Destroy(m);
+                    Debug.LogError("[CaveSurface41] Late render recovery failed: "+e);
+                    nextLateSurfaceCheck=Time.unscaledTime+5f;
+                    return;
+                } finally { if(!wasOpen) w.activeField.ReleaseCubicReadView(); }
+                var old=w.patch;
+                w.patch=root; root.SetActive(true); old.SetActive(false);
+                Destroy(old); foreach(var m in w.meshes) if(m) Destroy(m);
+                w.meshes.Clear(); w.meshes.AddRange(output);
+                w.RefreshSectionIndex(); Physics.SyncTransforms();
+                dirtyPatches.Add(w); saveDirty=true;
+                Debug.Log($"[CaveSurface41] Late render recovery origin={o}, bands={string.Join(",",added)}");
+                return; // At most one rebuild per interval.
+            }
+        }
         void Update()
         {
             if(worker || shuttingDown) return;
+            if(Keyboard.current!=null && Keyboard.current.f10Key.wasPressedThisFrame) ReportCaveZFighting();
+            if(Keyboard.current!=null && Keyboard.current.f11Key.wasPressedThisFrame) {
+                if(Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed) RepairBakedCaveAtAim();
+                else { ReportCaveGaps(); ReportMissingCave50(); ReportFloor52(); }
+            }
             using var timing=Unlimited.DigTiming.Measure("hybridUpdate");
             Unlimited.DigTiming.StartupState("pendingDensity",pending.Count);
             Unlimited.DigTiming.StartupState("activeDensity",patches.Count);
@@ -861,68 +1247,271 @@ namespace Unlimited.HybridWorld
             if(Time.unscaledTime>=nextSave) { nextSave=Time.unscaledTime+5f; SaveWorld(); }
             if(Keyboard.current!=null && Keyboard.current.f9Key.wasPressedThisFrame) { SaveWorld(); return; }
             var keyboard=Keyboard.current;
-            if(keyboard!=null) {
+            if(keyboard!=null && !InventoryRuntime.BlocksWorldInput) {
                 if(keyboard.gKey.wasPressedThisFrame && !Unlimited.RuntimePerformance.IsOpen && global::MobileTouchControls.Active == null) GridBrush.Enabled = !GridBrush.Enabled;
                 var nextShape=brushShape;
-                if(keyboard.digit1Key.wasPressedThisFrame) nextShape=DensityBrushShape.Hemisphere;
-                else if(keyboard.digit2Key.wasPressedThisFrame) nextShape=DensityBrushShape.Sphere;
-                else if(keyboard.digit3Key.wasPressedThisFrame) nextShape=DensityBrushShape.SmoothCube;
-                else if(keyboard.digit4Key.wasPressedThisFrame) nextShape=DensityBrushShape.SharpCube;
+                if(InventoryRuntime.BrushModifier && keyboard.digit1Key.wasPressedThisFrame) nextShape=DensityBrushShape.Hemisphere;
+                else if(InventoryRuntime.BrushModifier && keyboard.digit2Key.wasPressedThisFrame) nextShape=DensityBrushShape.Sphere;
+                else if(InventoryRuntime.BrushModifier && keyboard.digit3Key.wasPressedThisFrame) nextShape=DensityBrushShape.SmoothCube;
+                else if(InventoryRuntime.BrushModifier && keyboard.digit4Key.wasPressedThisFrame) nextShape=DensityBrushShape.SharpCube;
                 if(nextShape!=brushShape) { brushShape=nextShape; Debug.Log("[HybridBrush] "+brushShape); }
             }
             for(int i=patches.Count-1;i>=0;i--) {
                 var w=patches[i];
-                if(!w || !w.patch || !w.terrain || !w.terrain.isActiveAndEnabled || w.terrain.terrainData!=w.data || w.data.holesResolution!=w.holeResolution) {
+                if(!w || !w.patch || !w.ValidTileLease()) {
                     if(w) { if(w.activeField!=null && !w.virginEntrance) { var saved=Capture(w); pending[new Vector2Int(saved.x,saved.z)]=saved; savedCache[new Vector2Int(saved.x,saved.z)]=saved; dirtyPatches.Remove(w); saveDirty=true; } w.Restore(); Destroy(w.gameObject); }
                     patches.RemoveAt(i);
                     if(!w) PruneDestroyedSectionOwners();
                     SaveWorld();
                 }
             }
-            if(Unlimited.RuntimePerformance.IsOpen) { BrushPreview.Hide(); GridBrushPreview.Hide(); LoadOne(); return; }
-            bool preview=false; // Disable destructive preview/reset hotkey in diagnostic builds.
-            var mobileControls = global::MobileTouchControls.Active;
-            bool mobileInput = Application.isMobilePlatform || mobileControls != null;
-            Vector2? digPosition = null, buildPosition = null;
-            bool dig = mobileInput ? mobileControls != null && mobileControls.ConsumeDig(out digPosition) : Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && !GridBrush.BlocksDesktopClick();
-            bool build = mobileInput ? mobileControls != null && mobileControls.ConsumeBuild(out buildPosition) : Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame && !GridBrush.BlocksDesktopClick();
-            if (mobileControls != null) {
-                switch (mobileControls.ConsumeBrush()) {
-                    case 0: brushShape = DensityBrushShape.Hemisphere; break;
-                    case 1: brushShape = DensityBrushShape.Sphere; break;
-                    case 2: brushShape = DensityBrushShape.SmoothCube; break;
-                    case 3: brushShape = DensityBrushShape.SharpCube; break;
+            RecoverLateSurfaceBands();
+            RefreshTerrainLeaseMaterials();
+            if(InventoryRuntime.BlocksWorldInput) {
+                ReportDigInput("Blocked by inventory/HUD");
+                combatGesture=false;
+                CancelMining(); BrushPreview.Hide(); GridBrushPreview.Hide();
+                var controls=global::MobileTouchControls.Active;
+                if(controls!=null) { controls.ConsumeDig(out _); controls.ConsumeBuild(out _); controls.ConsumeBrush(); }
+                int before=pending.Count; LoadOne(); if(before==pending.Count) TickSurfaceEntrances(); return;
+            }
+            if(Unlimited.RuntimePerformance.IsOpen) { ReportDigInput("Blocked by performance menu"); combatGesture=false;CancelMining(); BrushPreview.Hide(); GridBrushPreview.Hide(); LoadOne(); return; }
+            var mobileControls=global::MobileTouchControls.Active;
+            bool mobileInput=Application.isMobilePlatform || mobileControls!=null;
+            Vector2? digPosition=null,buildPosition=null;
+            var mouse=Mouse.current;
+            bool request=mobileInput?mobileControls!=null && mobileControls.ConsumeDig(out digPosition):
+                mouse!=null && mouse.leftButton.wasPressedThisFrame && !GridBrush.BlocksDesktopClick();
+            bool build=mobileInput?mobileControls!=null && mobileControls.ConsumeBuild(out buildPosition):
+                mouse!=null && mouse.rightButton.wasPressedThisFrame && !GridBrush.BlocksDesktopClick();
+            if(mobileControls!=null) {
+                switch(mobileControls.ConsumeBrush()) {
+                    case 0: brushShape=DensityBrushShape.Hemisphere; break;
+                    case 1: brushShape=DensityBrushShape.Sphere; break;
+                    case 2: brushShape=DensityBrushShape.SmoothCube; break;
+                    case 3: brushShape=DensityBrushShape.SharpCube; break;
                 }
             }
-            if (build) dig = false;
-            if(preview && (patches.Count>0 || strikes.Count>0 || pending.Count>0)) { dirtyPatches.Clear(); ClearPatches(); pending.Clear(); savedCache.Clear(); saveDirty=true; SaveWorld(true); return; }
-            if(!preview && !dig && !build) { UpdateBrushPreview(); int before=pending.Count; LoadOne(); if(before==pending.Count) TickSurfaceEntrances(); return; }
+            if(mobileInput && request && digPosition.HasValue) {
+                CancelMining(); miningTap=digPosition;
+            }
+            bool dig=request || (mobileInput?miningTap.HasValue || (mobileControls!=null && mobileControls.DigHeld):
+                mouse!=null && mouse.leftButton.isPressed && !GridBrush.BlocksDesktopClick());
+            if(request||!dig||build)combatGesture=false;
+            if(build) { Unlimited.Mobs.PlayerCombat.ClearHeldAttackTarget();CancelMining(); dig=false; }
+            if(!dig && !build) {
+                Unlimited.Mobs.PlayerCombat.ClearHeldAttackTarget();
+                ReportDigInput("No dig request (check mobile input / grid button)");
+                CancelMining(); UpdateBrushPreview(); IdleWorld(); return;
+            }
             BrushPreview.Hide(); GridBrushPreview.Hide();
-            var cam=FindPlayerCamera(); if(!cam) { Debug.LogWarning("[HybridDig] No player camera"); return; }
-            Vector3? targetPoint=null;
-            if(!preview) {
-                Vector2? actionPosition = build ? buildPosition : digPosition;
-                Ray actionRay = actionPosition.HasValue ? cam.ScreenPointToRay(actionPosition.Value) : new Ray(cam.transform.position, cam.transform.forward);
-                if (!TryBrushTarget(actionRay, out var point, out var tree, out var surfaceHit)) return;
-                var mob = surfaceHit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>();
-                if (mob != null) { if (dig) mob.Hit(); return; }
-                if (tree != null) { if (dig) tree.Hit(); return; }
-                var shape = brushShape;
-                var size = BrushSize();
-                if (GridBrush.Enabled) {
-                    GridBrush.Targets(surfaceHit.point,surfaceHit.normal,actionRay.direction,out var digCell,out var buildCell);
-                    point = build ? buildCell : digCell;
-                    if(build && GridBrush.OverlapsPlayer(point,cam)) return;
-                    shape = DensityBrushShape.SharpCube;
-                    size = GridBrush.Size;
-                }
-                DigAcross(point,build,!build && debrisEnabled?HitSurfaceMaterial(surfaceHit):null,shape,size); return;
+            var cam=FindPlayerCamera(); if(!cam) { ReportDigInput("No camera"); CancelMining(); return; }
+            Vector2? actionPosition=build?buildPosition:miningTap;
+            var visual=cam.GetComponentInParent<global::LionGuardianPlayerVisual>();
+            Ray ray=BrushAimRay(cam,actionPosition);
+            var selected=InventoryRuntime.SelectedItem;
+            if(selected==ItemId.HealSlice && (build || (mobileInput && request)))
+            {
+                InventoryRuntime.TryEatHealSlice();
+                CancelMining();IdleWorld();return;
             }
-            var go=new GameObject("Hybrid Patch State"); go.transform.SetParent(transform,false);
-            var next=go.AddComponent<HybridDensityPatchProbe>(); next.worker=true; next.owner=this;
-            next.CreatePatch(preview,targetPoint);
-            if(next.patch) { RegisterPatch(next); Debug.Log($"[HybridWorld] Active patches: {patches.Count}"); }
-            else Destroy(go);
+            if(ItemCatalog.IsStaff(selected) && dig)
+            {
+                var combat=cam.GetComponentInParent<Unlimited.Mobs.PlayerCombat>();
+                if(combat && combat.TryFireStaff(ray) && visual)visual.RequestAttack("Ophanim staff");
+                CancelMining();IdleWorld();return;
+            }
+            bool hasTarget=TryBrushTarget(ray,out var point,out var tree,out var hit);
+            // Route all presses through one explicit policy. Swords always
+            // attack, including when the ray hits terrain or nothing.
+            if(dig && visual)
+            {
+                var equipped=InventoryRuntime.SelectedItem;
+                var combat=visual.GetComponent<Unlimited.Mobs.PlayerCombat>();
+                var direct=hasTarget?hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>():null;
+                Ray screenRay=actionPosition.HasValue?cam.ScreenPointToRay(actionPosition.Value):
+                    cam.ViewportPointToRay(new Vector3(.5f,.5f,0f));
+                var enemy=combat?combat.ResolveAttackTarget(ray,screenRay,request,direct):direct;
+                bool liveEnemy=enemy&&enemy.Health>0;
+                bool resource=hasTarget&&!direct || (miningActive&&Time.unscaledTime-miningLastSeen<=.35f);
+                var action=global::PlayerActionRouting.Resolve(equipped,liveEnemy,combatGesture,resource);
+                if(action==global::PlayerActionRouting.Kind.Combat)
+                {
+                    if(liveEnemy)
+                    {
+                        combatGesture=true;
+                        visual.QueueMobAttack(enemy,request);
+                    }
+                    else visual.RequestAttack(global::PlayerActionRouting.IsSword(equipped)?"sword":"air / combat hold");
+                    CancelMining();
+                    IdleWorld();
+                    return;
+                }
+            }
+            if(!hasTarget) {
+                ReportDigInput("No target: "+ray.origin+" direction="+ray.direction);
+                if(miningActive && Time.unscaledTime-miningLastSeen<=.35f) {
+                    if(dig && visual)visual.RequestWork();
+                } else {
+                    CancelMining();
+                    if(dig && visual)visual.RequestAttack();
+                }
+                IdleWorld(); return;
+            }
+            var placed=hit.collider.GetComponentInParent<InventoryPlacedBlock>();
+            var mob=hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>();
+            if(mob) {
+                if(dig && visual){combatGesture=true;visual.QueueMobAttack(mob,request);}
+                else if(dig)Unlimited.Mobs.PlayerCombat.RequireWeapon();
+                // No direct damage fallback: combat hits must come from an animated swing.
+                CancelMining();return;
+            }
+            if(build && placed && placed.Item==ItemId.Furnace) { InventoryRuntime.OpenFurnace(placed); return; }
+            if(build && placed && placed.Item==ItemId.Workbench) { InventoryRuntime.OpenWorkbench(placed); return; }
+            var shape=brushShape; var size=BrushSize();
+            if(GridBrush.Enabled) {
+                GridBrush.Targets(hit.point,hit.normal,ray.direction,out var digCell,out var buildCell);
+                point=build?buildCell:digCell;
+                if(build && !placed && !tree && !hit.collider.GetComponentInParent<SurfaceDensityRock>())
+                {
+                    var owner=cam.GetComponentInParent<global::PlayerController>();
+                    var capsule=owner?owner.GetComponent<CharacterController>():null;
+                    // On a non-grid terrain surface the upper adjacent cell can
+                    // be higher than the entire jump. Underfoot only, choose a
+                    // vertical cell whose top is reachable in this jump.
+                    Vector3 above=GridBrush.Cell(hit.point-Vector3.up*.01f)+Vector3.up;
+                    if(owner && owner.IsJumping && ray.direction.y<-.5f && GridBrush.IsUnderfoot(capsule,above))
+                    {
+                        point=above;
+                        if(point.y+.5f-hit.point.y>Mathf.Max(.5f,owner.jumpHeight-.06f))point-=Vector3.up;
+                    }
+                }
+                shape=DensityBrushShape.SharpCube;size=GridBrush.Size;
+            }
+            if(dig) {
+                // Never dig using a sword, even before the visual is ready.
+                if(global::PlayerActionRouting.IsSword(InventoryRuntime.SelectedItem))
+                {if(visual)visual.RequestAttack("sword fallback");CancelMining();return;}
+                if(visual)visual.RequestWork("resource hit");
+                // A separately placed grid block is exactly one metre, even with a larger selected brush.
+                if(placed){point=placed.Cell;shape=DensityBrushShape.SharpCube;size=GridBrush.Size;}
+                Vector3 center=point;
+                if(shape==DensityBrushShape.Hemisphere)center.y+=size.x*.5f;
+                var rock=hit.collider.GetComponentInParent<SurfaceDensityRock>();
+                var hitMaterial=HitSurfaceMaterial(hit);
+                ItemId resource=placed?placed.Item:tree?ItemId.Log:rock?rock.Resource:
+                    InventoryRuntime.ResourceFromHit(hit,hitMaterial);
+                // Natural entrance density uses the same original-ground depth as its material.
+                if(!placed && !tree && !rock && hit.collider.GetComponent<Unlimited.Caves.CaveSurfaceMouthLifetime>()) {
+                    var depth=hit.textureCoord2;
+                    if(depth.y>.5f) {
+                        var caves=FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>();
+                        float threshold=caves?Mathf.Max(0f,caves.roofClearance)*.5f:5f;
+                        resource=depth.x>=threshold?ItemId.Stone:ItemId.Soil;
+                    }
+                }
+                ItemId equipped=InventoryRuntime.SelectedItem;
+                if(!ItemCatalog.CanMine(resource,equipped)) {
+                    ReportDigInput("Wrong tool: "+equipped+" for "+resource);
+                    CancelMining();InventoryRuntime.BuildMessage("Miststone requires a flint, mist or bloodstone pickaxe");IdleWorld();return;
+                }
+                if(!AdvanceMining(hit,point,center,shape,size,resource,equipped)) {ReportDigInput("Mining "+resource+" with "+equipped+" elapsed="+(Time.unscaledTime-miningStarted).ToString("F1")+"/"+miningDuration+"s");LoadOne();return;}
+                ReportDigInput("Mining complete: "+resource, true);
+                point=miningPoint;
+                if(placed){CancelMining();if(InventoryRuntime.BreakBlock(placed))InventoryRuntime.WearSelectedTool();return;}
+                if(tree){
+                    CancelMining();
+                    byte old=tree.State;tree.Hit();
+                    if(old==0 && tree.State==1) {
+                        InventoryRuntime.Collect(ItemId.Stick,2,hit.point);
+                        InventoryRuntime.Collect(ItemId.DryLeaves,2,hit.point);
+                    }
+                    else if(old==1 && tree.State==2) InventoryRuntime.Collect(ItemId.Log,4,hit.point);
+                    if(old!=tree.State)InventoryRuntime.WearSelectedTool();
+                    return;
+                }
+                if(rock){CancelMining();rock.Dig(point,shape,size,debrisEnabled,debrisPerHit,debrisPickupDelay,debrisPickupSpeed,cam);return;}
+                if(DigAcross(point,false,debrisEnabled?hitMaterial:null,shape,size,resource)) CancelMining();
+                else { InventoryRuntime.BuildMessage("Terrain edit failed - try again"); CancelMining(); }
+                return;
+            }
+            if(tree)return;
+            if(!InventoryRuntime.HasSelectedBlock){InventoryRuntime.BuildMessage("Select a building material");return;}
+            if(GridBrush.Enabled || InventoryRuntime.SelectedItem==ItemId.Workbench || InventoryRuntime.SelectedItem==ItemId.Furnace) {
+                if(!GridBrush.Enabled){GridBrush.Targets(hit.point,hit.normal,ray.direction,out _,out var adjacent);point=adjacent;}
+                InventoryRuntime.TryPlaceSelected(point,cam);
+                return;
+            }
+            // A freeform brush edits the same density geometry as before, but only
+            // adds the selected material, with a transactionally checked item cost.
+            if(placed || hit.collider.GetComponentInParent<SurfaceDensityRock>()) {
+                // A separate solid is not part of the terrain density. Attach
+                // the new brush outside its hit face instead of overlapping it.
+                float extent=size.x;
+                if(shape==DensityBrushShape.SharpCube||shape==DensityBrushShape.SmoothCube) {
+                    Vector3 n=hit.normal;
+                    float rounding=shape==DensityBrushShape.SmoothCube?Mathf.Clamp(size.y,0,size.x):0;
+                    extent=(size.x-rounding)*(Mathf.Abs(n.x)+Mathf.Abs(n.y)+Mathf.Abs(n.z))+rounding;
+                }
+                point=hit.point+hit.normal*(extent+.005f);
+                if(shape==DensityBrushShape.Hemisphere)point.y+=size.x*.5f;
+            }
+            DigAcross(point,true,null,shape,size,InventoryRuntime.SelectedItem);
+        }
+        float nextDigInputReport;
+        void ReportDigInput(string message, bool force=false) {
+            if(Mouse.current==null || !Mouse.current.leftButton.isPressed) return;
+            if(!force && !Mouse.current.leftButton.wasPressedThisFrame && Time.unscaledTime<nextDigInputReport) return;
+            nextDigInputReport=Time.unscaledTime+.7f;
+            // Warning-free diagnostics even when CaveOnlyLogging is enabled.
+            try {
+                string path=Path.Combine(Application.isMobilePlatform ? Application.persistentDataPath : Path.GetDirectoryName(Application.dataPath),"UnlimitedDigInput.txt");
+                if(new FileInfo(path).Exists && new FileInfo(path).Length>65536) File.WriteAllText(path,"");
+                File.AppendAllText(path,DateTime.Now.ToString("HH:mm:ss")+" "+message+Environment.NewLine);
+            } catch(Exception) { }
+        }
+        void IdleWorld(){int before=pending.Count;LoadOne();if(before==pending.Count)TickSurfaceEntrances();}
+        ItemId miningResource,miningEquipped;
+        float miningDuration;
+        Collider miningCollider;
+        bool miningActive;
+        float miningLastSeen;
+        Vector3 miningPoint,miningOrigin;
+        DensityBrushShape miningShape;
+        Vector2 miningSize;
+        float miningStarted;
+        Vector2? miningTap;
+        void CancelMining(){
+            miningCollider=null;miningTap=null;miningActive=false;
+            Shader.SetGlobalVector("_UnlimitedDamageCenter",Vector4.zero);
+        }
+        bool AdvanceMining(RaycastHit hit,Vector3 point,Vector3 center,DensityBrushShape shape,Vector2 size,ItemId resource,ItemId equipped){
+            float tolerance=size.y<0?.01f:Mathf.Clamp(size.x*.35f,.35f,1f);
+            miningLastSeen=Time.unscaledTime;
+            bool changed=miningActive && ( miningShape!=shape || miningSize!=size || miningResource!=resource || miningEquipped!=equipped ||
+                (point-miningPoint).sqrMagnitude>tolerance*tolerance);
+            
+            if(!miningActive || changed) {
+                miningActive=true;
+                miningCollider=hit.collider; miningPoint=point; miningShape=shape;miningSize=size;
+                miningStarted=Time.unscaledTime;miningOrigin=hit.point;
+                miningResource=resource;miningEquipped=equipped;miningDuration=ItemCatalog.MiningSeconds(resource,equipped);
+            }
+            miningCollider=hit.collider;
+            center=miningPoint;
+            if(shape==DensityBrushShape.Hemisphere)center.y+=size.x*.5f;
+            float elapsed=Time.unscaledTime-miningStarted;
+            bool box=shape==DensityBrushShape.SharpCube||shape==DensityBrushShape.SmoothCube;
+            Shader.SetGlobalVector("_UnlimitedDamageCenter",new Vector4(center.x,center.y,center.z,1));
+            Shader.SetGlobalVector("_UnlimitedDamageParams",new Vector4(size.x,shape==DensityBrushShape.SmoothCube?Mathf.Max(0,size.y):0,box?1:0,Mathf.Clamp01(elapsed/miningDuration)));
+            Shader.SetGlobalVector("_UnlimitedDamageOrigin",new Vector4(miningOrigin.x,miningOrigin.y,miningOrigin.z,0));
+            return elapsed>=miningDuration;
+        }
+        static Ray BrushAimRay(Camera cam, Vector2? position)
+        {
+            var visual=cam.GetComponentInParent<global::LionGuardianPlayerVisual>();
+            return visual ? visual.WorldAimRay(cam,position) :
+                position.HasValue ? cam.ScreenPointToRay(position.Value) : new Ray(cam.transform.position,cam.transform.forward);
         }
         readonly RaycastHit[] brushHits = new RaycastHit[64];
         bool TryBrushTarget(Ray ray, out Vector3 point, out Unlimited.Vegetation.TreeDamagePreview tree, out RaycastHit surfaceHit) {
@@ -933,8 +1522,9 @@ namespace Unlimited.HybridWorld
             float nearest=float.PositiveInfinity;
             for(int i=0;i<count;i++) {
                 var hit=hits[i]; if(hit.distance>=nearest || !hit.collider) continue;
+                if(hit.collider.GetComponentInParent<global::PlayerController>()) continue;
                 var candidate=hit.collider.GetComponentInParent<Unlimited.Vegetation.TreeDamagePreview>();
-                bool valid=hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>() != null || candidate!=null || hit.collider is TerrainCollider || hit.collider.GetComponentInParent<Unlimited.Caves.CaveReplacementClip>() != null;
+                bool valid=hit.collider.GetComponentInParent<InventoryPlacedBlock>() != null || hit.collider.GetComponentInParent<SurfaceDensityRock>() != null || hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>() != null || candidate!=null || hit.collider is TerrainCollider || hit.collider.GetComponentInParent<Unlimited.Caves.CaveReplacementClip>() != null;
                 if(!valid && hit.collider.GetComponentInParent<Unlimited.Caves.UndergroundCaveWorld>() && hit.collider.GetComponent<MeshRenderer>()) valid=true;
                 if(!valid) valid=sectionColliders.Contains(hit.collider);
                 if(!valid) continue;
@@ -948,7 +1538,7 @@ namespace Unlimited.HybridWorld
             var mobile = global::MobileTouchControls.Active;
             Vector2? touch = GridBrush.Enabled && mobile != null ? mobile.GridAimPosition : null;
             if(!cam) { BrushPreview.Hide(); GridBrushPreview.Hide(); return; }
-            Ray ray = touch.HasValue ? cam.ScreenPointToRay(touch.Value) : new Ray(cam.transform.position,cam.transform.forward);
+            Ray ray = BrushAimRay(cam,touch);
             if(!TryBrushTarget(ray,out var point,out var tree,out var hit) || tree!=null || hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>() != null) { BrushPreview.Hide(); GridBrushPreview.Hide(); return; }
             if (GridBrush.Enabled) {
                 BrushPreview.Hide();
@@ -987,10 +1577,14 @@ namespace Unlimited.HybridWorld
                 if(!TryHoleBounds(best,o.x,o.z,out hx,out hz,out int w,out int h)) throw new Exception("Terrain hole grid changed before patch creation");
                 Debug.Log($"[HybridTerrainHole] TILE: resolution={data.heightmapResolution}, holes={holeResolution}, patch={w} x {h}");
                 var saved=data.GetHoles(hx,hz,w,h);
-                foreach(bool solid in saved) if(!solid) throw new Exception("Existing hole in test area");
+                bool surfaceTakeover=CaveSurfaceDigSource.TryColumn(Mathf.FloorToInt((float)o.x/16f), Mathf.FloorToInt((float)o.z/16f), out _);
+                foreach(bool solid in saved) if(!solid && !surfaceTakeover) throw new Exception("Existing hole in test area");
                 using(Unlimited.DigTiming.Measure("restoreTryBuild")) if (!TryBuild(key, null, snapshot)) throw new Exception("Missing heights");
-                original=saved;
-                if(leases.TryGetValue(terrain,out lease)) { lease.count++; }
+                if(leases.TryGetValue(terrain,out var existing)) {
+                    if(existing.data!=data || (existing.origin-pos).sqrMagnitude>=.0001f)
+                        throw new Exception("Terrain is being recycled; retry after its old patch lease is released");
+                    lease=existing;lease.count++;
+                }
                 else {
                 originalTerrainMaterial=terrain.materialTemplate;
                 if(!originalTerrainMaterial) throw new Exception("Terrain has no material template");
@@ -1005,15 +1599,18 @@ namespace Unlimited.HybridWorld
                 testTerrainMaterial.SetFloat("_HybridHoleEnabled",1);
                 testTerrainMaterial.SetVector("_HybridHoleRect",new Vector4(pos.x,pos.z,data.size.x,data.size.z));
                 testTerrainMaterial.SetFloat("_HybridHoleResolution",holeResolution);
-                lease=new TileLease { count=1, original=originalTerrainMaterial, material=testTerrainMaterial, pixelError=terrain.heightmapPixelError, maximumLOD=terrain.heightmapMaximumLOD, holesCompression=data.enableHolesTextureCompression };
+                lease=new TileLease { count=1, data=data, origin=pos, original=originalTerrainMaterial, material=testTerrainMaterial, pixelError=terrain.heightmapPixelError, maximumLOD=terrain.heightmapMaximumLOD, holesCompression=data.enableHolesTextureCompression };
                 leases.Add(terrain,lease);
                 // Preserve original terrain LOD settings.
                 data.enableHolesTextureCompression=false;
                 }
+                original=saved;
+                var claimKey=new Vector2Int(Mathf.FloorToInt((float)o.x/16f),Mathf.FloorToInt((float)o.z/16f));
                 using(Unlimited.DigTiming.Measure("restoreActivate")) patch.SetActive(true);
+                CaveSurfaceDigSource.ClaimColumn(claimKey.x,claimKey.y,this);
+                claimedSurfaceColumn=claimKey;
                 using(Unlimited.DigTiming.Measure("restoreTerrainHoles")) { data.SetHoles(hx,hz,new bool[h,w]); terrain.Flush(); }
-                lease.material.SetTexture("_HybridHoleTexture",data.holesTexture);
-                terrain.materialTemplate=lease.material;
+                BindHoleMaterial(terrain,lease);
                 foreach(bool solid in data.GetHoles(hx,hz,w,h)) if(solid) throw new Exception("Hole readback failed");
                 using(Unlimited.DigTiming.Measure("restoreCreateSync")) Physics.SyncTransforms();
                 var center=new Vector3((float)o.x+8, data.size.y+pos.y+100, (float)o.z+8);
@@ -1050,7 +1647,7 @@ namespace Unlimited.HybridWorld
             var key=ColumnKey(WorldCoordinates.DensityAt(o));
             return columnOwners.TryGetValue(key,out var w) && w && w.patch ? w : null;
         }
-        void DigAcross(Vector3 p, bool build, Material debrisMaterial, DensityBrushShape shape, Vector2 size) {
+        bool DigAcross(Vector3 p, bool build, Material debrisMaterial, DensityBrushShape shape, Vector2 size, ItemId resource) {
             using var timing = Unlimited.DigTiming.Strike(p, build, patches.Count, strikes.Count);
             var added=new List<HybridDensityPatchProbe>();
             var affected=new List<HybridDensityPatchProbe>();
@@ -1063,12 +1660,52 @@ namespace Unlimited.HybridWorld
             var outputs=new List<List<Mesh>>();
             var rebuildSections=new List<Func<int,bool>>();
             var debris = new List<Vector3>();
+            var paintUndo=new Dictionary<Vector3Int,ItemId>();
+            var loot=new Dictionary<ItemId,int>();
+            int naturalRemoved=0, buildCost=0, spent=0;
+            bool committed=false, removedMatter=false;
+            bool gridDig=!build && shape==DensityBrushShape.SharpCube && size.y<0f;
+            Vector3Int gridCell=Vector3Int.RoundToInt(p);
             try {
                 float reach=size.x+1f;
                 int x0=Mathf.FloorToInt((p.x-reach)/16), x1=Mathf.FloorToInt((p.x+reach)/16);
                 int z0=Mathf.FloorToInt((p.z-reach)/16), z1=Mathf.FloorToInt((p.z+reach)/16);
+                // Keep unknown holes protected, but do not veto an edit in a
+                // valid column just because the neighbour padding overlaps one.
+                var protectedColumns=new HashSet<Vector2Int>();
+                var targetColumn=new Vector2Int(Mathf.FloorToInt(p.x/16f),Mathf.FloorToInt(p.z/16f));
+                for(int x=x0;x<=x1;x++) for(int z=z0;z<=z1;z++) {
+                    if(FindPatch(new double3(x*16,0,z*16))) continue;
+                    if(CaveSurfaceDigSource.TryColumn(x,z,out _)) continue;
+                    foreach(var t in Terrain.activeTerrains) {
+                        if(!TryHoleBounds(t,x*16,z*16,out int px,out int pz,out int pw,out int ph)) continue;
+                        var mask=t.terrainData.GetHoles(px,pz,pw,ph);
+                        bool hole=false;
+                        foreach(bool solid in mask) if(!solid){hole=true;break;}
+                        if(!hole)continue;
+                        var column=new Vector2Int(x,z);
+                        protectedColumns.Add(column);
+                        int sections=CaveSurfaceDigSource.CountSections(x,z);
+                        Debug.Log($"[CaveSurfaceStep30] protected column={column}, target={targetColumn}, registeredSections={sections}");
+                        break;
+                    }
+                }
+                if(protectedColumns.Contains(targetColumn)) {
+                    Debug.Log($"[CaveSurfaceStep30] rejected: target has no unambiguous density source; point={p}");
+                    return false;
+                }
+                // Do not cut across a protected column: only ignore padding-only neighbours.
+                foreach(var column in protectedColumns) {
+                    float dx=Mathf.Max(0f,Mathf.Max(column.x*16f-p.x,p.x-(column.x+1)*16f));
+                    float dz=Mathf.Max(0f,Mathf.Max(column.y*16f-p.z,p.z-(column.y+1)*16f));
+                    if(dx<=size.x && dz<=size.x) {
+                        Debug.Log($"[CaveSurfaceStep30] rejected: brush overlaps protected column={column}; point={p}");
+                        return false;
+                    }
+                }
                 // Restore every saved column touched by the brush before starting the edit transaction.
                 for(int x=x0;x<=x1;x++) for(int z=z0;z<=z1;z++) {
+                    if(protectedColumns.Contains(new Vector2Int(x,z))) continue;
                     var address=new Vector2Int(x*16,z*16);
                     if(!pending.TryGetValue(address,out var snapshot)) continue;
                     if(RestoreSavedPatch(snapshot)) continue;
@@ -1083,15 +1720,16 @@ namespace Unlimited.HybridWorld
                         }
                         Debug.LogError($"[HybridRestore] Brush waiting at {address}; ready={TileReady(snapshot)}; candidates:{details}");
                     }
-                    return;
+                    return false;
                 }
                 for(int x=x0;x<=x1;x++) for(int z=z0;z<=z1;z++) {
+                    if(protectedColumns.Contains(new Vector2Int(x,z))) continue;
                     var o=new double3(x*16,0,z*16);
                     if(FindPatch(o)) continue;
                     var go=new GameObject("Hybrid Patch State"); go.transform.SetParent(transform,false);
                     var w=go.AddComponent<HybridDensityPatchProbe>(); w.worker=true; w.owner=this;
                     using (Unlimited.DigTiming.Measure("createPatch")) w.CreatePatch(false,new Vector3(x*16+8,p.y,z*16+8));
-                    if(!w.patch) { Destroy(go); throw new Exception("Neighbour patch unavailable"); }
+                    if(!w.patch) { Destroy(go); throw new Exception($"[CaveSurfaceStep30] Neighbour patch unavailable: ({x},{z}), point={p}"); }
                     RegisterPatch(w); added.Add(w);
                     IndexStrikes();
                     if(strikeIndex.TryGetValue(new Vector2Int(x,z),out var history))
@@ -1120,27 +1758,71 @@ namespace Unlimited.HybridWorld
                     // copy above must remain from before the import, in case the transaction fails.
                     bool touchesBrush=Mathf.Abs(p.x-c.x)<=12+size.x && Mathf.Abs(p.z-c.z)<=12+size.x;
                     bool seeded=touchesBrush && w.PrepareLocalDensity(p,size.x*(shape==DensityBrushShape.Hemisphere?1.5f:1f));
+                    var occupiedBefore=touchesBrush?SampleBrushCells(w,p,shape,size,build):null;
+                    // Grid targeting comes from a real ray hit, not the centre
+                    // of a smooth solid. A sloping face or cave WallCut can
+                    // intersect the voxel without hitting any of five samples.
+                    bool gridTarget=gridDig && occupiedBefore!=null && occupiedBefore.ContainsKey(gridCell);
+                    bool alreadyGridAir=gridTarget && IsExplicitGridAir(w,gridCell);
                     var debrisBefore=backup; int debrisBase=oldBases[oldBases.Count-1];
-                    if(seeded && !build && debrisEnabled) {
+                    if(seeded && !build) {
                         debrisBefore=w.activeField.SnapshotColumnReferences();
                         debrisBase=w.activeBaseY;
                     }
-                    using (Unlimited.DigTiming.Measure("brush")) w.ApplyStrike(p,build,shape,size,false);
-                    if (!build && debrisEnabled) {
-                        using (Unlimited.DigTiming.Measure("debrisCollect")) CollectRemoved(w, debrisBefore, debrisBase, p, size.x, debris);
+                    bool edited;
+                    using (Unlimited.DigTiming.Measure("brush")) edited=w.ApplyStrike(p,build,shape,size,false);
+                    if(!build && !gridDig && edited)removedMatter=true;
+                    if(occupiedBefore!=null) {
+                        foreach(var sample in occupiedBefore) {
+                            int current=SolidMask(w,sample.Key);
+                            int previous=sample.Value;
+                            if(gridDig && sample.Key!=gridCell)continue;
+                            paintCells.TryGetValue(sample.Key,out var oldItem);
+                            if(build && (current & ~previous)!=0 && oldItem==ItemId.None) {
+                                paintUndo[sample.Key]=oldItem;
+                                SetPaint(sample.Key,resource);buildCost++;
+                            } else if(!build && (gridDig
+                                ? GridLootEligible(gridTarget,alreadyGridAir,current)
+                                : previous!=0 && current==0)) {
+                                removedMatter=true;
+                                if(oldItem!=ItemId.None) {
+                                    paintUndo[sample.Key]=oldItem;
+                                    SetPaint(sample.Key,ItemId.None);
+                                    loot.TryGetValue(oldItem,out int n);loot[oldItem]=n+1;
+                                } else naturalRemoved++;
+                            }
+                        }
+                    }
+                    if(!build && debrisEnabled) {
+                        using (Unlimited.DigTiming.Measure("debrisCollect")) CollectRemoved(w,debrisBefore,debrisBase,p,size.x,debris);
+                    }
+                }
+                if(!build && !removedMatter) throw new BuildRejected("No solid terrain removed");
+                // Geometry generation is a second pass, so every shared section
+                // sees the complete material map (including its neighbours).
+                if(build && (buildCost==0 || !InventoryRuntime.CanSpend(resource,buildCost))) {
+                    throw new BuildRejected(buildCost==0?"No new density cells":"Not enough "+ItemCatalog.Name(resource)+" ("+buildCost+" required)");
+                }
+                for(int ai=0;ai<affected.Count;ai++) {
+                    var w=affected[ai];
+                    var c=w.patch.transform.position;
+                    bool boundaryChanged=false;
+                    foreach(var a in added) {
+                        var ac=a.patch.transform.position;
+                        if(Mathf.Abs(ac.x-c.x)+Mathf.Abs(ac.z-c.z)<=16.01f){boundaryChanged=true;break;}
                     }
                     var root=new GameObject("Hybrid Density Patch"); root.SetActive(false);
                     root.transform.SetParent(w.transform,false); root.transform.position=new Vector3(c.x,w.activeBaseY,c.z);
                     roots.Add(root); var output=new List<Mesh>(); outputs.Add(output);
                     // Selection is in WORLD section coordinates, even when the patch's base shifts.
                     // A new horizontal neighbour changes only the heightfield stitching, not cave sections.
-                    int oldBase=oldBases[oldBases.Count-1], oldTop=oldTops[oldTops.Count-1];
+                    int oldBase=oldBases[ai], oldTop=oldTops[ai];
                     float margin=size.x*(shape==DensityBrushShape.Hemisphere?1.5f:1f)+4f;
                     float lo=p.y-margin, hi=p.y+margin;
                     bool lower=w.activeBaseY<oldBase, upper=w.activeTopY>oldTop;
                     float groundLo=w.rockDepthHeights!=null?Mathf.Min(w.surfaceMinY,w.rockDepthMin):w.terrain.GetPosition().y;
                     float groundHi=w.rockDepthHeights!=null?Mathf.Max(w.surfaceMaxY,w.rockDepthMax):w.terrain.GetPosition().y+w.data.size.y;
-                    var previousBands=new HashSet<int>(oldMeshBands[oldMeshBands.Count-1]);
+                    var previousBands=new HashSet<int>(oldMeshBands[ai]);
                     bool newWorker=added.Contains(w);
                     Func<int,bool> rebuild=y=>newWorker || !previousBands.Contains(y) || SectionIntersects(y,lo,hi)
                         || (lower && y<=oldBase+16)
@@ -1150,6 +1832,10 @@ namespace Unlimited.HybridWorld
                     using (Unlimited.DigTiming.Measure("geometry")) w.BuildGeometry(w.activeField,w.activeKey,w.activeBaseY,w.activeTopY,root,output,rebuild,true);
                 }
                 foreach(var w in affected) w.SealCubicField();
+                if(build) {
+                    if(!InventoryRuntime.Spend(resource,buildCost))throw new BuildRejected("Not enough material");
+                    spent=buildCost;
+                }
                 for(int i=0;i<affected.Count;i++) {
                     var w=affected[i]; var old=w.patch; old.SetActive(false);
                     // Keep untouched section objects and their already cooked colliders.
@@ -1175,23 +1861,176 @@ namespace Unlimited.HybridWorld
                 }
                 foreach(var w in affected) { w.virginEntrance=false; dirtyPatches.Add(w); }
                 saveDirty=true;
+                committed=true;
                 strikes.Add(p); buildStrikes.Add(build); shapeStrikes.Add(shape); sizeStrikes.Add(size); using (Unlimited.DigTiming.Measure("physicsSync")) Physics.SyncTransforms();
                 if(build && size.y>=0f) { lastBuildBrush=p; lastBuildExtent=size.x; safetyFrames=3; LiftPlayerAboveBuild(p); }
+                if(gridDig && removedMatter && debrisEnabled && debris.Count==0)debris.Add(p);
                 if (!build && debrisEnabled && debris.Count > 0) {
                     try { using var debrisTiming=Unlimited.DigTiming.Measure("debrisEmit"); TriangularDigDebris.Emit(debris, p, debrisMaterial, debrisPerHit, debrisPickupDelay, debrisPickupSpeed, FindPlayerCamera()); }
                     catch(Exception effectError) { Debug.LogWarning("[DigDebris] " + effectError.Message); }
                 }
                 if (!build) {
+                    try {
+                        foreach(var entry in loot)InventoryRuntime.Collect(entry.Key,entry.Value,p);
+                        int amount=size.y<0f?Mathf.Min(naturalRemoved,1):
+                            Mathf.Clamp(Mathf.CeilToInt(naturalRemoved/3f),0,32);
+                        if(amount>0) {
+                            if(resource==ItemId.Gravel)InventoryRuntime.CollectMinedGravel(amount,p);
+                            else InventoryRuntime.Collect(resource==ItemId.Soil?ItemId.Soil:ItemId.Stone,amount,p);
+                        }
+                    } catch(Exception itemError) { Debug.LogWarning("[Inventory] "+itemError.Message); }
+                    if(removedMatter)InventoryRuntime.WearSelectedTool();
                     var caveWorld = FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>();
                     if (caveWorld) caveWorld.NotifyDig(p);
                 }
                 Debug.Log($"[HybridDig] PASS: {(build ? "build" : "dig")} strike {strikes.Count}, active patches {patches.Count}");
             } catch(Exception e) {
+                if(committed){Debug.LogWarning("[HybridDig] Post-commit: "+e);return true;}
+                foreach(var changed in paintUndo)SetPaint(changed.Key,changed.Value);
+                if(spent>0)InventoryRuntime.Collect(resource,spent,p);
                 for(int i=0;i<affected.Count;i++) { var w=affected[i]; w.activeField=oldFields[i]; w.activeField.RestoreSharpCells(oldMasks[i],0); w.activeBaseY=oldBases[i]; w.activeTopY=oldTops[i]; w.activeConfig.height=w.activeField.H; w.importedBands.Clear(); w.importedBands.UnionWith(oldImported[i]); w.meshBands.Clear(); w.meshBands.UnionWith(oldMeshBands[i]); var cache=w.activeField.surfaceCache; for(int j=0;j<cache.Length;j++) cache[j]=backups[i][j]; w.SealCubicField(); }
                 foreach(var root in roots) if(root) Destroy(root);
                 foreach(var output in outputs) foreach(var m in output) if(m) Destroy(m);
                 foreach(var w in added) { patches.Remove(w); w.Restore(); Destroy(w.gameObject); }
-                Debug.LogError("[HybridDig] Cross-boundary rebuild failed: "+e);
+                if(e is BuildRejected){Debug.Log($"[CaveSurfaceStep30] rejected: {e.Message}; point={p}");InventoryRuntime.BuildMessage(e.Message);}
+                else Debug.LogError("[HybridDig] Cross-boundary rebuild failed: "+e);
+                return false;
+            }
+            return true;
+        }
+        sealed class BuildRejected:Exception {public BuildRejected(string message):base(message){}}
+        static Vector3Int PaintSection(Vector3Int p) => new Vector3Int(
+            Mathf.FloorToInt(p.x/16f),Mathf.FloorToInt(p.y/16f),Mathf.FloorToInt(p.z/16f));
+        void SetPaint(Vector3Int position,ItemId item) {
+            var section=PaintSection(position);
+            bool had=paintCells.ContainsKey(position);
+            if(item==ItemId.None) {
+                if(!had)return;
+                paintCells.Remove(position);
+                if(paintSections.TryGetValue(section,out int n)){
+                    if(n<=1)paintSections.Remove(section);else paintSections[section]=n-1;
+                }
+            } else {
+                paintCells[position]=item;
+                if(!had){paintSections.TryGetValue(section,out int n);paintSections[section]=n+1;}
+            }
+        }
+        // Density columns are one metre apart. Sample five heights per cell to
+        // account for curved brush boundaries, not just whole cubes.
+        static bool GridLootEligible(bool targeted,bool previouslyAir,int currentMask)
+            =>targeted && !previouslyAir && currentMask==0;
+        static bool IsExplicitGridAir(HybridDensityPatchProbe w,Vector3Int world) {
+            var f=w.activeField;var c=w.patch.transform.position;
+            var local=new Vector3Int(f.WorldToGridX(world.x-c.x),world.y-w.activeBaseY,f.WorldToGridZ(world.z-c.z));
+            return f.GridSamples.TryGetValue(local,out bool solid) && !solid;
+        }
+        static int SolidMask(HybridDensityPatchProbe w,Vector3Int world) {
+            var f=w.activeField;
+            var c=w.patch.transform.position;
+            int x=f.WorldToGridX(world.x-c.x),z=f.WorldToGridZ(world.z-c.z);
+            int y=world.y-w.activeBaseY;
+            if(x<0||x>=f.W||z<0||z>=f.D)return 0;
+            if(f.GridSamples.TryGetValue(new Vector3Int(x,y,z),out bool sharp))return sharp?31:0;
+            var column=f.surfaceCache[f.IDX(x,z)];
+            int mask=0;
+            for(int i=0;i<5;i++)if(SolidAt(column,y+(i-2)*.2f))mask|=1<<i;
+            return mask;
+        }
+        static Dictionary<Vector3Int,int> SampleBrushCells(HybridDensityPatchProbe w,Vector3 point,DensityBrushShape shape,Vector2 size,bool build) {
+            var origin=WorldCoordinates.DensityOrigin(w.activeKey);
+            Vector3 center=point;
+            if(shape==DensityBrushShape.Hemisphere)center.y+=(build?-1:1)*size.x*.5f;
+            float radius=size.x+.6f;
+            int minX=Mathf.Max((int)origin.x,Mathf.CeilToInt(center.x-radius)),maxX=Mathf.Min((int)origin.x+15,Mathf.FloorToInt(center.x+radius));
+            int minZ=Mathf.Max((int)origin.z,Mathf.CeilToInt(center.z-radius)),maxZ=Mathf.Min((int)origin.z+15,Mathf.FloorToInt(center.z+radius));
+            int minY=Mathf.CeilToInt(center.y-radius),maxY=Mathf.FloorToInt(center.y+radius);
+            var samples=new Dictionary<Vector3Int,int>();
+            for(int x=minX;x<=maxX;x++)for(int z=minZ;z<=maxZ;z++)for(int y=minY;y<=maxY;y++){
+                var key=new Vector3Int(x,y,z);samples.Add(key,SolidMask(w,key));
+            }
+            return samples;
+        }
+        ItemId PaintAtSurface(Vector3 point,Vector3 normal) {
+            // The mesh lies on the zero isosurface; choose the occupied cell
+            // just inside it, not the air-side cell.
+            var store=owner?owner:this;
+            foreach(float step in PaintProbeOffsets) {
+                var p=point-normal*step;
+                var cell=new Vector3Int(Mathf.FloorToInt(p.x+.5f),Mathf.FloorToInt(p.y+.5f),Mathf.FloorToInt(p.z+.5f));
+                if(store.paintCells.TryGetValue(cell,out var item))return item;
+            }
+            return ItemId.None;
+        }
+        static readonly float[] PaintProbeOffsets={.20f,.42f,0f};
+        void AssignPaint(Mesh mesh,MeshRenderer renderer,Vector3 offset,int sectionY,bool collision) {
+            var store=owner?owner:this;
+            if(store.paintSections.Count==0 && !data)return;
+            var section=PaintSection(new Vector3Int(Mathf.FloorToInt(offset.x),sectionY,Mathf.FloorToInt(offset.z)));
+            bool near=false;
+            for(int x=-1;x<=1&&!near;x++)for(int y=-1;y<=1&&!near;y++)for(int z=-1;z<=1;z++)
+                if(store.paintSections.ContainsKey(section+new Vector3Int(x,y,z))){near=true;break;}
+            if(!near && !data)return;
+            var vertices=mesh.vertices;var normals=mesh.normals;var triangles=mesh.GetTriangles(0);
+            var baseMaterial=renderer.sharedMaterial;
+            var soilTexture=Resources.Load<Texture2D>("UnlimitedBuildTextures/Soil");
+            bool blend=data && terrain && baseMaterial && baseMaterial.HasProperty("_ExcavatedBlend") && soilTexture;
+            if(blend) {
+                baseMaterial.SetFloat("_ExcavatedBlend",1f);
+                baseMaterial.SetTexture("_ExcavatedSoil",soilTexture);
+                var weights=new List<Vector2>(vertices.Length);
+                var t=terrain.GetPosition();
+                for(int i=0;i<vertices.Length;i++) {
+                    var p=vertices[i]+offset;
+                    float u=Mathf.Clamp01((p.x-t.x)/data.size.x),v=Mathf.Clamp01((p.z-t.z)/data.size.z);
+                    float depth=t.y+data.GetInterpolatedHeight(u,v)-p.y;
+                    var original=data.GetInterpolatedNormal(u,v);
+                    float exposed=Mathf.InverseLerp(.03f,.8f,depth);
+                    float soil=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.48f,.68f,original.y));
+                    weights.Add(new Vector2(exposed*soil,exposed));
+                }
+                mesh.SetUVs(2,weights);
+            }
+            var groups=new SortedDictionary<(ItemId id,bool painted),List<int>>();
+            for(int i=0;i<triangles.Length;i+=3) {
+                int a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+                Vector3 normal=normals.Length==vertices.Length?(normals[a]+normals[b]+normals[c]).normalized:
+                    Vector3.Cross(vertices[b]-vertices[a],vertices[c]-vertices[a]).normalized;
+                var local=(vertices[a]+vertices[b]+vertices[c])/3f;
+                var world=local+offset;
+                var id=near?PaintAtSurface(world,normal):ItemId.None;
+                bool painted=id!=ItemId.None;
+                if(id==ItemId.None && data && terrain) {
+                    var t=terrain.GetPosition();
+                    float u=Mathf.Clamp01((world.x-t.x)/data.size.x);
+                    float v=Mathf.Clamp01((world.z-t.z)/data.size.z);
+                    float depth=t.y+data.GetInterpolatedHeight(u,v)-world.y;
+                    var originalNormal=data.GetInterpolatedNormal(u,v);
+                    float threshold=rockDepthThreshold>0f?rockDepthThreshold:5f;
+                    // Classify by original terrain, never the newly cut face angle.
+                    if(depth>=threshold || originalNormal.y<.58f) id=ItemId.Stone;
+                    else if(depth>.12f || Vector3.Dot(normal,originalNormal)<.85f) id=ItemId.Soil;
+                }
+                if(id!=ItemId.None && !InventoryRuntime.SharedMaterial(id))id=ItemId.None;
+                var key=(id,painted);
+                if(!groups.TryGetValue(key,out var list)){list=new List<int>();groups[key]=list;}
+                list.Add(a);list.Add(b);list.Add(c);
+            }
+            if(groups.Count==0 || groups.Count==1 && groups.ContainsKey((ItemId.None,false)))return;
+            var ids=new ItemId[groups.Count];var ends=new int[groups.Count];var materials=new Material[groups.Count];var natural=new bool[groups.Count];
+            int submesh=0,end=0;
+            mesh.subMeshCount=groups.Count;
+            foreach(var group in groups) {
+                ids[submesh]=group.Key.id;natural[submesh]=!group.Key.painted;materials[submesh]=group.Key.id==ItemId.None?baseMaterial:InventoryRuntime.SharedMaterial(group.Key.id);
+                mesh.SetTriangles(group.Value,submesh,false);end+=group.Value.Count/3;ends[submesh]=end;submesh++;
+            }
+            var renderMaterials=(Material[])materials.Clone();
+            if(blend) {
+                for(int i=0;i<ids.Length;i++)if(natural[i])renderMaterials[i]=baseMaterial;
+            }
+            renderer.sharedMaterials=renderMaterials;
+            if(collision) {
+                var marker=renderer.gameObject.AddComponent<DensityMaterialSurface>();
+                marker.items=ids;marker.ends=ends;marker.materials=materials;
             }
         }
         static bool SolidAt(List<SurfacePoint> column, float y) {
@@ -1199,7 +2038,7 @@ namespace Unlimited.HybridWorld
             float nearest = float.PositiveInfinity;
             bool solid = false;
             foreach (var point in column) {
-                if (point.y < y || point.y >= nearest) continue;
+                if (point.kind==SurfaceKind.WallCut || point.y < y || point.y >= nearest) continue;
                 nearest = point.y;
                 solid = point.kind == SurfaceKind.Top;
             }
@@ -1368,6 +2207,9 @@ namespace Unlimited.HybridWorld
             finally { Destroy(go); }
         }
         static void TestGridDensity() {
+            if(!GridLootEligible(true,false,0) || GridLootEligible(true,true,0) ||
+                GridLootEligible(false,false,0) || GridLootEligible(true,false,1))
+                throw new Exception("Grid loot: ray hit, empty marker, no duplicate");
             var go = new GameObject("Grid density self-test");
             try {
                 var cfg=go.AddComponent<DensityWorldConfig>();
@@ -1429,9 +2271,9 @@ namespace Unlimited.HybridWorld
             activeField=next; activeBaseY=bottom; activeTopY=top;
             Debug.Log($"[HybridDensity] Vertical range expanded: {bottom} .. {top} m");
         }
-        void ApplyStrike(Vector3 p, bool build, DensityBrushShape shape, Vector2 size, bool prepare=true) {
+        bool ApplyStrike(Vector3 p, bool build, DensityBrushShape shape, Vector2 size, bool prepare=true) {
             var center=patch.transform.position;
-            if(Mathf.Abs(p.x-center.x)>12+size.x || Mathf.Abs(p.z-center.z)>12+size.x) return;
+            if(Mathf.Abs(p.x-center.x)>12+size.x || Mathf.Abs(p.z-center.z)>12+size.x) return false;
             if(prepare) PrepareLocalDensity(p,size.x*(shape==DensityBrushShape.Hemisphere?1.5f:1f));
             var local=p-new Vector3(center.x,activeBaseY,center.z);
             var operation=new DensityDigOperation(activeField,activeConfig,true);
@@ -1449,10 +2291,16 @@ namespace Unlimited.HybridWorld
                 // cave wall cuts can otherwise override the sign in the density sampler.
                 activeField.MarkGridSample(activeField.WorldToGridX(local.x),Mathf.RoundToInt(local.y),activeField.WorldToGridZ(local.z),build);
             } else activeField.MarkBrushCells(result,shape==DensityBrushShape.SharpCube);
+            return result.Changed;
+        }
+        static Vector3 WorldFocus(Camera cam)
+        {
+            var player=cam?cam.GetComponentInParent<global::PlayerController>():null;
+            return player?player.transform.position:cam?cam.transform.position:Vector3.zero;
         }
         static Camera FindPlayerCamera()
         {
-            foreach (var player in UnityEngine.Object.FindObjectsByType<global::PlayerController>(FindObjectsSortMode.None))
+            foreach (var player in UnityEngine.Object.FindObjectsByType<global::PlayerController>())
             {
                 if (!player.isActiveAndEnabled) continue;
                 foreach (var camera in player.GetComponentsInChildren<Camera>())
@@ -1469,23 +2317,29 @@ namespace Unlimited.HybridWorld
             UnregisterColumn();
             if(original!=null && data && data.holesResolution==holeResolution) { data.SetHoles(hx,hz,original); if(terrain && terrain.terrainData==data) terrain.Flush(); }
             original=null;
+            
             if(lease!=null) {
                 if(--lease.count==0) {
                     if(terrain) {
                         terrain.heightmapPixelError=lease.pixelError; terrain.heightmapMaximumLOD=lease.maximumLOD;
-                        if(data && terrain.terrainData==data) data.enableHolesTextureCompression=lease.holesCompression;
+                        if(lease.data) lease.data.enableHolesTextureCompression=lease.holesCompression;
                         if(terrain.materialTemplate==lease.material) terrain.materialTemplate=lease.original;
                     }
-                    if(!ReferenceEquals(terrain,null)) leases.Remove(terrain);
-                    if(lease.material) Destroy(lease.material);
+                    if(!ReferenceEquals(terrain,null) && leases.TryGetValue(terrain,out var registered) && registered==lease) leases.Remove(terrain);
+                    if(lease.material) {
+                        foreach(var tile in Terrain.activeTerrains)
+                            if(tile && tile.materialTemplate==lease.material)tile.materialTemplate=lease.original;
+                        Destroy(lease.material);
+                    }
                 } else if(terrain && data && terrain.terrainData==data) {
-                    terrain.Flush(); lease.material.SetTexture("_HybridHoleTexture",data.holesTexture);
+                    terrain.Flush(); BindHoleMaterial(terrain,lease);
                 }
                 lease=null;
             } else if(testTerrainMaterial) Destroy(testTerrainMaterial);
             testTerrainMaterial=null; originalTerrainMaterial=null;
             if(patch) { patch.SetActive(false); Destroy(patch); }
             patch=null;
+            if(claimedSurfaceColumn.HasValue){var c=claimedSurfaceColumn.Value;claimedSurfaceColumn=null;CaveSurfaceDigSource.ReleaseColumn(c.x,c.y,this);}
             foreach(var m in meshes) if(m) Destroy(m);
             meshes.Clear();
             if(material) Destroy(material); material=null;
@@ -1498,7 +2352,7 @@ namespace Unlimited.HybridWorld
             if(worker) {
                 if(owner && owner.dirtyPatches.Contains(this)) owner.CachePatch(this);
                 Restore();
-            } else { BrushPreview.Hide(); GridBrushPreview.Hide(); ShutdownSave(); ClearPatches(); }
+            } else { CancelMining(); BrushPreview.Hide(); GridBrushPreview.Hide(); ShutdownSave(); ClearPatches(); }
         }
         static List<Vector3> Clip(List<Vector3> input,int axis,float bound,bool greater)
         {
@@ -1658,12 +2512,17 @@ namespace Unlimited.HybridWorld
         }
         static string HashBytes(byte[] bytes) { using(var sha=System.Security.Cryptography.SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", ""); }
         internal static void InspectSeams(System.Text.StringBuilder log) {
-            foreach(var w in FindObjectsByType<HybridDensityPatchProbe>(FindObjectsSortMode.None)) if(!w.worker && !w.shuttingDown) { w.ReportSeam(); return; }
+            foreach(var w in FindObjectsByType<HybridDensityPatchProbe>()) if(!w.worker && !w.shuttingDown) { w.ReportSeam(); return; }
             throw new InvalidOperationException("No active hybrid world controller");
         }
-        internal static void DensityRenderers(List<Renderer> result) { foreach(var w in FindObjectsByType<HybridDensityPatchProbe>(FindObjectsSortMode.None))if(w.worker&&w.patch)result.AddRange(w.patch.GetComponentsInChildren<Renderer>()); }
+        internal static void DensityRenderers(List<Renderer> result) { foreach(var w in FindObjectsByType<HybridDensityPatchProbe>())if(w.worker&&w.patch)result.AddRange(w.patch.GetComponentsInChildren<Renderer>()); }
         bool HasDensityNeighbour(double3 origin) {
             if(owner&&owner.FindPatch(origin))return true;
+            // An untouched entrance already owns the neighbouring surface.
+            // Do not snap its shared edge to Terrain or emit a Terrain strip.
+            if(CaveSurfaceDigSource.HasSurfaceFootprint(
+                Mathf.FloorToInt((float)origin.x/16f),
+                Mathf.FloorToInt((float)origin.z/16f)))return true;
             // Both members are sampled from the same entrance plan. During
             // staged creation the final shared boundary is already known.
             return entrancePlan!=null&&entrancePlan.ContainsFootprint(new Vector2Int((int)origin.x,(int)origin.z));
@@ -1842,6 +2701,9 @@ namespace Unlimited.HybridWorld
             int baseY=snapshot!=null?snapshot.baseY:Mathf.FloorToInt(low/16)*16-16;
             if(entrance!=null)baseY=Mathf.Min(baseY,Mathf.FloorToInt(entrance.target.y/16f)*16-16);
             int topY=snapshot!=null?snapshot.topY:Mathf.CeilToInt(high/16)*16+16;
+            bool surfaceSource=CaveSurfaceDigSource.TryColumn(Mathf.FloorToInt((float)origin.x/16f),Mathf.FloorToInt((float)origin.z/16f),out var surfaceBands);
+            if(surfaceSource && snapshot==null) foreach(int y in surfaceBands.Keys){baseY=Mathf.Min(baseY,y-16);topY=Mathf.Max(topY,y+32);}
+
             Debug.Log($"[HybridDensityPatch] HEIGHTS: {low:F3} .. {high:F3}, base {baseY}, top {topY}");
             var config=GetComponent<DensityWorldConfig>(); if(!config) config=gameObject.AddComponent<DensityWorldConfig>();
             config.width=side; config.depth=side; config.height=topY-baseY+1; config.noDigBorderVoxels=0;
@@ -1860,10 +2722,42 @@ namespace Unlimited.HybridWorld
                 field.RestoreSharpCells(snapshot.sharpCells ?? Array.Empty<Vector3Int>(),0);
             }
             if(snapshot==null) {
+                ImportCaveDensity(field,key,baseY,baseY,topY);
                 if(entrance!=null)ImportEntranceDensity(field,key,baseY,topY,caveWorld,entrance);
-                else ImportCaveDensity(field,key,baseY,baseY,topY);
+            }
+            if(snapshot==null){
+                // Include adjacent source bands: the 24x24 field includes a sampling halo.
+                var sourceYs=new HashSet<int>(surfaceBands.Keys);
+                int cx=Mathf.FloorToInt((float)origin.x/16f),cz=Mathf.FloorToInt((float)origin.z/16f);
+                for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)
+                    if(CaveSurfaceDigSource.TryColumn(cx+dx,cz+dz,out var adjacent))
+                        foreach(int y in adjacent.Keys)sourceYs.Add(y);
+                foreach(int y in sourceYs) for(int x=0;x<side;x++)for(int z=0;z<side;z++){
+                    float lx=field.GridToWorldX(x),lz=field.GridToWorldZ(z);
+                    int wx=Mathf.RoundToInt((float)origin.x+8+lx),wz=Mathf.RoundToInt((float)origin.z+8+lz);
+                    var column=field.surfaceCache[field.IDX(x,z)];
+                    for(int j=0;j<16;j++){
+                        if(!CaveSurfaceDigSource.TrySample(wx,y+j,wz,out float a)||!CaveSurfaceDigSource.TrySample(wx,y+j+1,wz,out float b))continue;
+                        if(a<=0&&b<=0)continue;
+                        float lo=y+j-baseY,hi=lo+1;
+                        if(a<=0)lo+=Mathf.Clamp01(a/(a-b));
+                        if(b<=0)hi=y+j-baseY+Mathf.Clamp01(a/(a-b));
+                        lo=Mathf.Max(0,lo);hi=Mathf.Min(topY-baseY,hi);
+                        if(hi>lo)SubtractVirginVoid(column,lo,hi,lx,lz);
+                    }
+                }
             }
             RestoreBandIndex(snapshot,baseY,topY);
+            // A saved render-band index can predate registration of the entrance.
+            // Rebuild only already imported bands; never replace saved density.
+            if(snapshot!=null && surfaceSource) {
+                int recovered=0;
+                foreach(int y in surfaceBands.Keys) {
+                    if(y<baseY+16 || y>topY-16 || !importedBands.Contains(y)) continue;
+                    if(meshBands.Add(y)) recovered++;
+                }
+                if(recovered>0) Debug.Log($"[CaveSurface40Fix2] restored render bands={recovered}, origin={origin}");
+            }
             activeField=field; activeConfig=config; activeKey=key; activeBaseY=baseY; activeTopY=topY;
             if(digPoint.HasValue) {
                 var p=digPoint.Value-new Vector3((float)origin.x+8,baseY,(float)origin.z+8);
@@ -1954,26 +2848,17 @@ namespace Unlimited.HybridWorld
                 float wx=field.GridToWorldX(x), wz=field.GridToWorldZ(z);
                 world.FillWorldDensityColumn((float)origin.x+8+wx,(float)origin.z+8+wz,fromY,densities,statuses);
                 Unlimited.DigTiming.Count("importSamples",length);
-                float previous=0, start=0; bool valid=false, open=false;
-                for(int j=0;j<length;j++) {
-                    int y=fromY+j;
-                    var status=statuses[j]; float d=densities[j];
-                    if(status==Unlimited.Caves.UndergroundCaveWorld.DensityStatus.Outside) d=1;
-                    else if(status!=Unlimited.Caves.UndergroundCaveWorld.DensityStatus.Known) { valid=false; open=false; continue; }
-                    if(valid && previous>=0 && d<0) { start=y-1+Mathf.Clamp01(previous/(previous-d)); open=true; }
-                    if(valid && previous<0 && d>=0 && open) {
-                        float end=y-1+Mathf.Clamp01(previous/(previous-d));
-                        // Only subtract a fully bounded void from a virgin solid interval.
-                        for(int i=0;i+1<column.Count;i++) {
-                            var a=column[i]; var b=column[i+1];
-                            if(a.kind!=SurfaceKind.Ceiling || b.kind!=SurfaceKind.Top || start-baseY<=a.y || end-baseY>=b.y) continue;
-                            column.Insert(i+1,new SurfacePoint{y=start-baseY,kind=SurfaceKind.Top,realX=wx,realZ=wz});
-                            column.Insert(i+2,new SurfacePoint{y=end-baseY,kind=SurfaceKind.Ceiling,realX=wx,realZ=wz});
-                            runs++; break;
-                        }
-                        open=false;
-                    }
-                    previous=d; valid=true;
+                // Use the same known-air interval subtraction as the successful Step46 repair.
+                // A missing sample elsewhere in the column must not discard known cave air.
+                for(int j=0;j<length-1;j++) {
+                    if(statuses[j]!=UndergroundCaveWorld.DensityStatus.Known ||
+                       statuses[j+1]!=UndergroundCaveWorld.DensityStatus.Known) continue;
+                    float a=densities[j], b=densities[j+1];
+                    if(a>=0f && b>=0f) continue;
+                    float lo=fromY+j-baseY, hi=lo+1f;
+                    if(a>=0f) lo+=Mathf.Clamp01(a/(a-b));
+                    if(b>=0f) hi=fromY+j-baseY+Mathf.Clamp01(a/(a-b));
+                    if(hi>lo) { SubtractVirginVoid(column,lo,hi,wx,wz); runs++; }
                 }
             }
             if(runs>0) Debug.Log($"[CaveDensity] live import origin={origin}; range={fromY}..{toY}; voidRuns={runs}");
@@ -2187,6 +3072,12 @@ namespace Unlimited.HybridWorld
                     Destroy(mesh);
                     mesh=clipped;
                     if(!mesh) continue;
+                    var caveKey=new Vector3Int(Mathf.FloorToInt((float)origin.x/16f),worldY/16,Mathf.FloorToInt((float)origin.z/16f));
+                    UndergroundCaveWorld.ExtendDensityBoundary(mesh,new Vector3(-8f,y,-8f),delta=>{
+                        var neighbour=caveKey+delta;
+                        if(delta.y!=0 && meshBands.Contains(worldY+delta.y*16))return false;
+                        return CaveSurfaceDigSource.HasSampledBand(neighbour)&&!CaveSurfaceDigSource.HasClaimedBand(neighbour);
+                    });
                     output.Add(mesh);
                     {
                         foreach(var v in mesh.vertices) if(float.IsNaN(v.x)||float.IsNaN(v.y)||float.IsNaN(v.z)||float.IsInfinity(v.x)||float.IsInfinity(v.y)||float.IsInfinity(v.z)) throw new Exception("Non-finite vertex");
@@ -2194,14 +3085,19 @@ namespace Unlimited.HybridWorld
                     var child=new GameObject("Density section "+y);
                         child.transform.SetParent(root.transform,false);
                         child.AddComponent<MeshFilter>().sharedMesh=mesh;
-                        child.AddComponent<MeshRenderer>().sharedMaterial=sectionMaterial;
-                        using (Unlimited.DigTiming.Measure("colliderAssign")) child.AddComponent<MeshCollider>().sharedMesh=mesh;
+                        var sectionRenderer=child.AddComponent<MeshRenderer>();sectionRenderer.sharedMaterial=sectionMaterial;
+                        AssignPaint(mesh,sectionRenderer,root.transform.position,worldY,true);
+                        using (Unlimited.DigTiming.Measure("colliderAssign")) {
+                            var col=child.AddComponent<MeshCollider>();col.convex=false;col.isTrigger=false;col.sharedMesh=mesh;col.enabled=true;
+                        }
                         if(seam) {
                             output.Add(seam);
                             var closure=new GameObject("Visual seam closure");
                             closure.transform.SetParent(child.transform,false);
                             closure.AddComponent<MeshFilter>().sharedMesh=seam;
-                            var sr=closure.AddComponent<MeshRenderer>(); sr.sharedMaterial=seamMaterial; sr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                            var sr=closure.AddComponent<MeshRenderer>(); sr.sharedMaterial=seamMaterial;
+                            AssignPaint(seam,sr,root.transform.position,worldY,false);
+                            sr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                         }
                     }
                 }

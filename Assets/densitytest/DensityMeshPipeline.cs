@@ -311,12 +311,13 @@ namespace Unlimited.DensityTest
 
                 timer.Restart();
 
-                Mesh mesh = AssembleMesh(
+                Mesh mesh = AssembleMeshCore(
                     cellVertices,
                     faces,
                     vertexRemap
                 );
 
+                if (mesh) { TotalVertices += mesh.vertexCount; TotalTriangles += (long)mesh.GetIndexCount(0) / 3; }
                 timer.Stop();
 
                 TotalAssemblyMilliseconds +=
@@ -347,17 +348,138 @@ namespace Unlimited.DensityTest
             }
         }
 
-        private Mesh AssembleMesh(
+        // Pre-sampled cave field: use the very same smooth-cell, face and mesh
+        // assembly implementation as digging. Face ownership is by lattice edge,
+        // not by the first vertex of a triangle (which depends on winding).
+        public static Mesh BuildSampledChunkMesh(float[] field, Vector3Int key,
+            Dictionary<Vector3Int, float[]> neighbors, out int seamQuads)
+        {
+            if (field == null || field.Length != 8000) throw new ArgumentException("Expected 20 cubed samples");
+            seamQuads = 0;
+            var densityOrigin = new int3(-2);
+            var densitySize = new int3(20);
+            var cellOrigin = new int3(-1);
+            var cellSize = new int3(18);
+            var faceSize = new int3(17);
+            using (var densities = new NativeArray<float>(field, Allocator.TempJob))
+            using (var cells = new NativeArray<DensityCellVertex>(5832, Allocator.TempJob))
+            using (var faces = new NativeArray<DensityCellFaces>(4913, Allocator.TempJob))
+            using (var remap = new NativeArray<int>(5832, Allocator.TempJob))
+            {
+                var handle = new DensitySurfaceNetsJob {
+                    Densities = densities, CellVertices = cells,
+                    DensityGridOrigin = densityOrigin, DensityGridSize = densitySize,
+                    CellGridOrigin = cellOrigin, CellGridSize = cellSize,
+                    WorldWidth = 0, WorldDepth = 0
+                }.Schedule(cells.Length, 64);
+                try {
+                    handle = new DensityFacesJob {
+                        Densities = densities, CellVertices = cells, Faces = faces,
+                        DensityGridOrigin = densityOrigin, DensityGridSize = densitySize,
+                        CellGridOrigin = cellOrigin, CellGridSize = cellSize,
+                        FaceGridOrigin = int3.zero, FaceGridSize = faceSize
+                    }.Schedule(faces.Length, 64, handle);
+                } finally { using (Unlimited.DigTiming.Measure("54.meshJobsWait")) handle.Complete(); }
+                // The extra positive layer is needed only on exposed boundaries.
+                // Internal edges belong to the section containing their anchor.
+                using (Unlimited.DigTiming.Measure("54.faceOwnership")) {
+                var faceArray = faces;
+                for (int i = 0; i < faces.Length; i++) {
+                    int x = i / 289, y = i / 17 % 17, z = i % 17;
+                    if (x == 16 || y == 16 || z == 16) {
+                        var next = key + new Vector3Int(x == 16 ? 1 : 0, y == 16 ? 1 : 0, z == 16 ? 1 : 0);
+                        if (neighbors.ContainsKey(next)) { faceArray[i] = default; continue; }
+                    }
+                    if (x == 0 || y == 0 || z == 0 || x == 16 || y == 16 || z == 16) {
+                        var f = faces[i]; seamQuads += f.xFace.active + f.yFace.active + f.zFace.active;
+                    }
+                }
+                }
+                return AssembleMeshCore(cells, faces, remap);
+            }
+        }
+
+        // Persistent buffers may survive more than four frames.
+        public sealed class SampledMeshRequest : IDisposable
+        {
+            NativeArray<float> densities;
+            NativeArray<DensityCellVertex> cells;
+            NativeArray<DensityCellFaces> faces;
+            NativeArray<int> remap;
+            JobHandle handle;
+            bool disposed, consumed;
+            public bool IsCompleted => handle.IsCompleted;
+            public SampledMeshRequest(float[] field)
+            {
+                if (field == null || field.Length != 8000) throw new ArgumentException("Expected 20 cubed samples");
+                try {
+                    densities = new NativeArray<float>(field, Allocator.Persistent);
+                    cells = new NativeArray<DensityCellVertex>(5832, Allocator.Persistent);
+                    faces = new NativeArray<DensityCellFaces>(4913, Allocator.Persistent);
+                    remap = new NativeArray<int>(5832, Allocator.Persistent);
+                    handle = new DensitySurfaceNetsJob {
+                        Densities = densities, CellVertices = cells,
+                        DensityGridOrigin = new int3(-2), DensityGridSize = new int3(20),
+                        CellGridOrigin = new int3(-1), CellGridSize = new int3(18),
+                        WorldWidth = 0, WorldDepth = 0
+                    }.Schedule(cells.Length, 64);
+                    handle = new DensityFacesJob {
+                        Densities = densities, CellVertices = cells, Faces = faces,
+                        DensityGridOrigin = new int3(-2), DensityGridSize = new int3(20),
+                        CellGridOrigin = new int3(-1), CellGridSize = new int3(18),
+                        FaceGridOrigin = int3.zero, FaceGridSize = new int3(17)
+                    }.Schedule(faces.Length, 64, handle);
+                    JobHandle.ScheduleBatchedJobs();
+                } catch { Dispose(); throw; }
+            }
+            public Mesh Finish(Vector3Int key, Dictionary<Vector3Int,float[]> neighbors, out int seamQuads)
+            {
+                if (disposed || consumed || !IsCompleted) throw new InvalidOperationException("Mesh request not ready");
+                consumed = true;
+                seamQuads = 0;
+                using (Unlimited.DigTiming.Measure("61.completeReady")) handle.Complete();
+                // The extra positive layer is needed only on exposed boundaries.
+                // Internal edges belong to the section containing their anchor.
+                using (Unlimited.DigTiming.Measure("54.faceOwnership")) {
+                var faceArray = faces;
+                for (int i = 0; i < faces.Length; i++) {
+                    int x = i / 289, y = i / 17 % 17, z = i % 17;
+                    if (x == 16 || y == 16 || z == 16) {
+                        var next = key + new Vector3Int(x == 16 ? 1 : 0, y == 16 ? 1 : 0, z == 16 ? 1 : 0);
+                        if (neighbors.ContainsKey(next)) { faceArray[i] = default; continue; }
+                    }
+                    if (x == 0 || y == 0 || z == 0 || x == 16 || y == 16 || z == 16) {
+                        var f = faces[i]; seamQuads += f.xFace.active + f.yFace.active + f.zFace.active;
+                    }
+                }
+                }
+                return AssembleMeshCore(cells, faces, remap);
+            }
+            public void Dispose()
+            {
+                if (disposed) return;
+                disposed = true;
+                handle.Complete();
+                if (remap.IsCreated) remap.Dispose();
+                if (faces.IsCreated) faces.Dispose();
+                if (cells.IsCreated) cells.Dispose();
+                if (densities.IsCreated) densities.Dispose();
+            }
+        }
+
+        private static Mesh AssembleMeshCore(
             NativeArray<DensityCellVertex> cellVertices,
             NativeArray<DensityCellFaces> faces,
             NativeArray<int> vertexRemap)
         {
+            using var profile54 = Unlimited.DigTiming.Measure("54.meshAssemblyTotal");
             var vertices = new List<Vector3>();
 
             var triangles = new List<int>();
 
             var uvs = new List<Vector2>();
 
+            using (Unlimited.DigTiming.Measure("54.vertexRemap")) {
             // Convert sparse cell indices into
             // compact mesh vertex indices.
 
@@ -392,6 +514,8 @@ namespace Unlimited.DensityTest
                 );
             }
 
+            }
+            using (Unlimited.DigTiming.Measure("54.triangleAssembly")) {
             // Convert quads into triangles.
 
             for (int i = 0; i < faces.Length; i++)
@@ -418,10 +542,13 @@ namespace Unlimited.DensityTest
                 );
             }
 
+            }
             if (triangles.Count == 0)
                 return null;
 
-            var mesh = new Mesh();
+            Mesh mesh;
+            using (Unlimited.DigTiming.Measure("54.meshUpload")) {
+            mesh = new Mesh();
 
             mesh.indexFormat = IndexFormat.UInt32;
 
@@ -429,11 +556,10 @@ namespace Unlimited.DensityTest
             mesh.SetTriangles(triangles, 0);
             mesh.SetUVs(0, uvs);
 
+            }
             using (Unlimited.DigTiming.Measure("normals")) mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
-            TotalVertices += vertices.Count;
-            TotalTriangles += triangles.Count / 3;
 
             return mesh;
         }

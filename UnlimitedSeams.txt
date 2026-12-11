@@ -1,0 +1,72 @@
+=== 2026-12-11T21:14:32.9352715+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-5.18422, 78.01727, 5.19441) direction: (-0.52662, -0.11147, 0.84276)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T21:15:55.6892299+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-223.60920, 34.78645, 2083.37400) direction: (-0.10012, 0.13572, 0.98568)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T21:22:03.0225551+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-224.36200, 35.28905, 2083.50100) direction: (0.38381, -0.18738, 0.90420)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T21:22:50.9884509+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-267.95590, 49.66082, 3594.61700) direction: (-0.34027, -0.10106, 0.93488)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T21:37:27.0971722+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-267.13840, 49.99978, 3595.47100) direction: (-0.86583, -0.31896, 0.38549)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T21:41:15.8569107+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-117.61500, -36.97720, 483.48650) direction: (0.51354, -0.56784, -0.64330)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T21:53:52.2516338+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-120.94110, 65.29123, 479.09980) direction: (-0.65142, -0.46020, -0.60322)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T21:57:15.3174560+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (149.33420, 61.62010, -2893.50700) direction: (0.69385, 0.50302, -0.51530)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T22:30:08.6794656+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (149.74710, 62.47856, -2892.90500) direction: (0.42842, -0.04885, -0.90226)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T22:31:21.8980847+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-489.88130, 136.31430, -5454.41700) direction: (0.06203, -0.35184, -0.93400)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T22:46:59.6356161+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (5.63073, 88.06255, -3.23849) direction: (-0.81401, -0.56208, 0.14646)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+
+=== 2026-12-11T22:51:23.4944521+03:00 ===
+Platform=WindowsEditor editor=True Unity=6000.6.10f1 GPU=Intel(R) HD Graphics 3000 API=Direct3D11 quality=Mobile pipeline=Mobile_RPAsset (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) resolution=1605x767
+Camera: (-525.49050, 16.32008, 1386.91500) direction: (0.34241, -0.45399, -0.82259)
+ERROR: System.Exception: No seam near aim within 40 m; move closer and aim at seam
+  at Unlimited.HybridWorld.HybridDensityPatchProbe.ReportSeam () [0x003e7] in C:\Unlimited Sandbox\Assets\Scripts\HybridWorld\HybridDensityPatchProbe.cs:2411 
+

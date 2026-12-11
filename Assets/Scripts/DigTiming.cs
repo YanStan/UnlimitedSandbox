@@ -2,89 +2,56 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Globalization;
 using UnityEngine;
+using Unity.Profiling;
+using UnityEngine.InputSystem;
 using Stopwatch = System.Diagnostics.Stopwatch;
 namespace Unlimited {
-[DefaultExecutionOrder(10000)]
+[DefaultExecutionOrder(-32000)]
 public sealed class DigTiming : MonoBehaviour {
- static readonly Dictionary<string,double> times = new Dictionary<string,double>();
- static readonly Dictionary<string,int> counts = new Dictionary<string,int>();
- static readonly StringBuilder buffer = new StringBuilder();
- static bool enabledLog, inStrike;
- static int hit;
- // First 45 seconds: aggregate every call (including sub-ms calls), independently of dig strikes.
- static readonly Dictionary<string,double> startupTimes=new Dictionary<string,double>();
- static readonly Dictionary<string,double> startupPeaks=new Dictionary<string,double>();
- static readonly Dictionary<string,int> startupCalls=new Dictionary<string,int>();
- static readonly Dictionary<string,int> startupCounters=new Dictionary<string,int>();
- static readonly Dictionary<string,int> startupState=new Dictionary<string,int>();
- static bool startupRecording;
- static float startupBegin;
- float startupNext;
- int startupFrames;
- double startupFrameSum,startupFrameMax;
- public static void StartupState(string name,int value){if(startupRecording)startupState[name]=value;}
- public static void StartupNote(string report){if(startupRecording)buffer.AppendLine("STARTUP ENGINE t="+(Time.realtimeSinceStartup-startupBegin).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"s\n"+report);}
- static void StartupSample(string name,double ms){
-  if(!startupRecording)return;
-  startupTimes.TryGetValue(name,out double old);startupTimes[name]=old+ms;
-  startupPeaks.TryGetValue(name,out double peak);startupPeaks[name]=Math.Max(peak,ms);
-  startupCalls.TryGetValue(name,out int calls);startupCalls[name]=calls+1;
- }
- static string path;
- float nextFlush;
- [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
- static void Install() {
-  if (enabledLog) return;
-  try {
-   path=Path.Combine(Path.GetDirectoryName(Application.dataPath),"UnlimitedDigProfile_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt");
-   File.WriteAllText(path,"Times in ms; nested scopes overlap; colliderAssign excludes deferred physics work.\n");
-   enabledLog=true; startupRecording=true; startupBegin=Time.realtimeSinceStartup;
-   buffer.AppendLine("STARTUP V2: first 45s, per-window total/max/calls in ms; nested timings overlap; frame time includes GPU/engine work.");
-   var go=new GameObject("Dig timing recorder"); DontDestroyOnLoad(go); go.AddComponent<DigTiming>();
-  } catch(Exception e) { Debug.LogWarning("Dig profiler: "+e.Message); }
- }
+ static DigTiming instance;
+ static bool recording;
+ static int mainThread;
+ static readonly List<Event> events = new List<Event>(2048);
+ static readonly Dictionary<string,int> states = new Dictionary<string,int>();
+ struct Event { public string name; public long start,end; }
  public struct Scope : IDisposable {
-  internal string name; internal long start; internal bool strike;
-  public void Dispose() {
-   if(name==null || !enabledLog) return;
-   double ms=(Stopwatch.GetTimestamp()-start)*1000.0/Stopwatch.Frequency;
-   StartupSample(name,ms);
-   if(strike) {
-    buffer.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,"hit={0} frame={1} total={2:F2}",hit,Time.frameCount,ms);
-    foreach(var v in times) buffer.AppendFormat(System.Globalization.CultureInfo.InvariantCulture," {0}={1:F2}",v.Key,v.Value);
-    foreach(var v in counts) buffer.AppendFormat(" {0}={1}",v.Key,v.Value);
-    buffer.AppendLine(); inStrike=false;
-   } else if(inStrike) { times.TryGetValue(name,out double old); times[name]=old+ms; }
-   else if(ms>=1 || name=="caveRebuild") buffer.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,"frame={0} lastHit={1} {2}={3:F2}\n",Time.frameCount,hit,name,ms);
-  }
+  internal string name; internal long start;
+  public void Dispose(){if(name!=null && recording && System.Threading.Thread.CurrentThread.ManagedThreadId==mainThread && events.Count<20000) events.Add(new Event{name=name,start=start,end=Stopwatch.GetTimestamp()});}
  }
- public static Scope Measure(string name) => enabledLog ? new Scope{name=name,start=Stopwatch.GetTimestamp()} : default;
- public static void Count(string name,int n) { if(!enabledLog)return; if(startupRecording){startupCounters.TryGetValue(name,out int total);startupCounters[name]=total+n;} if(inStrike){counts.TryGetValue(name,out int old);counts[name]=old+n;} else if(name=="clipBoxes"||name=="clipNewBoxes"||name=="caveDirtyModules"||name=="caveDirtyPorts"||name=="cavePortBuilds"||name=="cavePortCacheHits")buffer.AppendLine("frame="+Time.frameCount+" lastHit="+hit+" "+name+"="+n); }
- public static Scope Strike(Vector3 p,bool build,int patches,int history) {
-  if(!enabledLog)return default;
-  hit++; times.Clear(); counts.Clear(); inStrike=true;
-  buffer.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,"begin hit={0} frame={1} pos={2:F1},{3:F1},{4:F1} build={5} patches={6} history={7}\n",hit,Time.frameCount,p.x,p.y,p.z,build,patches,history);
-  return new Scope{name="strike",start=Stopwatch.GetTimestamp(),strike=true};
- }
- void LateUpdate(){
-  if(!startupRecording)return;
-  float age=Time.realtimeSinceStartup-startupBegin;
-  double frameMs=Time.unscaledDeltaTime*1000.0;
-  startupFrames++;startupFrameSum+=frameMs;startupFrameMax=Math.Max(startupFrameMax,frameMs);
-  if(age<startupNext && age<45f)return;
-  startupNext=age+1f;
-  buffer.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,"STARTUP t={0:F2}s frame={1} fps={2:F1} avgMs={3:F2} maxMs={4:F2} frames={5}",age,Time.frameCount,1000*startupFrames/Math.Max(.001,startupFrameSum),startupFrameSum/startupFrames,startupFrameMax,startupFrames);
-  foreach(var e in startupState)buffer.AppendFormat(" {0}={1}",e.Key,e.Value);
-  foreach(var e in startupTimes)buffer.AppendFormat(System.Globalization.CultureInfo.InvariantCulture," {0}={1:F2}/{2:F2}/{3}",e.Key,e.Value,startupPeaks[e.Key],startupCalls[e.Key]);
-  foreach(var e in startupCounters)buffer.AppendFormat(" {0}={1}",e.Key,e.Value);
-  buffer.AppendLine();startupTimes.Clear();startupPeaks.Clear();startupCalls.Clear();startupCounters.Clear();
-  startupFrames=0;startupFrameSum=startupFrameMax=0;
-  if(age>=45f){startupRecording=false;buffer.AppendLine("STARTUP END");Flush();}
- }
- void Update(){ if(!enabledLog)return; if(Time.unscaledDeltaTime>0.05f) buffer.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,"frame={0} lastHit={1} frameMs={2:F2}\n",Time.frameCount,hit,Time.unscaledDeltaTime*1000); if(Time.unscaledTime>=nextFlush){nextFlush=Time.unscaledTime+2;Flush();} }
- static void Flush(){if(!enabledLog||buffer.Length==0)return;try{File.AppendAllText(path,buffer.ToString());buffer.Clear();}catch(Exception e){enabledLog=false;Debug.LogWarning("Dig profiler: "+e.Message);}}
- void OnApplicationQuit(){Flush();}
- void OnApplicationPause(bool paused){if(paused)Flush();}
+ public static Scope Measure(string name)=> recording && System.Threading.Thread.CurrentThread.ManagedThreadId==mainThread ? new Scope{name=name,start=Stopwatch.GetTimestamp()} : default;
+ public static Scope Strike(Vector3 p,bool build,int patches,int history)=>Measure("digStrike");
+ public static void Count(string name,int n){if(recording && System.Threading.Thread.CurrentThread.ManagedThreadId==mainThread){states.TryGetValue(name,out int old);states[name]=old+n;}}
+ public static void StartupState(string name,int value){if(recording && System.Threading.Thread.CurrentThread.ManagedThreadId==mainThread)states[name]=value;}
+ public static void StartupNote(string report){}
+ [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Install(){if(instance)return;mainThread=System.Threading.Thread.CurrentThread.ManagedThreadId;var go=new GameObject("Unlimited Freeze Profiler 62");DontDestroyOnLoad(go);instance=go.AddComponent<DigTiming>();}
+ readonly List<ProfilerRecorder> recorders=new List<ProfilerRecorder>();
+ readonly List<string> names=new List<string>();
+ readonly Queue<string> history=new Queue<string>();
+ StreamWriter writer; long previous; int frame,g0,g1,g2; float nextFlush; string path; int spikes; Transform player;
+ static double Ms(long ticks)=>ticks*1000.0/Stopwatch.Frequency;
+ static string F(double x)=>x.ToString("F3",CultureInfo.InvariantCulture);
+ void Add(ProfilerCategory category,string name){try{var r=ProfilerRecorder.StartNew(category,name,1);if(r.Valid){recorders.Add(r);names.Add(name);}else{r.Dispose();writer.WriteLine("UNAVAILABLE "+name);}}catch(Exception e){writer.WriteLine("UNAVAILABLE "+name+" "+e.GetType().Name);}}
+ void Begin(){try{
+  string dir=@"C:\Unlimited Sandbox";Directory.CreateDirectory(dir);path=Path.Combine(dir,"UnlimitedFreeze63_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt");writer=new StreamWriter(path,false,Encoding.UTF8);writer.WriteLine("Freeze63 | Unity "+Application.unityVersion+" | "+SystemInfo.processorType+" | "+SystemInfo.graphicsDeviceName+" | mobs disabled | native timings in ns; memory in bytes; counts raw");
+  foreach(string n in new[]{"Main Thread","Render Thread","PlayerLoop","GC.Collect","WaitForJobGroupID","Gfx.WaitForPresentOnGfxThread","Physics.Simulate","Physics.SyncTransforms","Physics.BakeMesh","Loading.ReadObject","AsyncReadManager.ReadFile","JobHandle.Complete","Terrain.Flush","TerrainData.SetHoles"})Add(ProfilerCategory.Internal,n);
+  foreach(string n in new[]{"GC Allocated In Frame","GC Used Memory","Total Used Memory","Total Reserved Memory"})Add(ProfilerCategory.Memory,n);
+  foreach(string n in new[]{"Draw Calls Count","Batches Count","Triangles Count","Vertices Count","SetPass Calls Count"})Add(ProfilerCategory.Render,n);
+  Add(ProfilerCategory.Physics,"Physics.Simulate");
+  FrameTimingManager.CaptureFrameTimings();events.Clear();states.Clear();history.Clear();spikes=0;previous=Stopwatch.GetTimestamp();frame=Time.frameCount;g0=GC.CollectionCount(0);g1=GC.CollectionCount(1);g2=GC.CollectionCount(2);nextFlush=Time.realtimeSinceStartup+2;var p=FindFirstObjectByType<global::PlayerController>();player=p?p.transform:null;recording=true;Debug.Log("[Freeze63] Recording: "+path);
+ }catch(Exception e){End();Debug.LogError("[Freeze63] "+e);}}
+ readonly FrameTiming[] timings=new FrameTiming[1];
+ void Update(){bool toggle=Keyboard.current!=null && Keyboard.current.f8Key.wasPressedThisFrame;if(recording)Capture();if(toggle){if(recording)End();else Begin();}}
+ void Capture(){long now=Stopwatch.GetTimestamp();double wall=Ms(now-previous);var b=new StringBuilder(2048);b.Append("FRAME ").Append(frame).Append(" wallMs=").Append(F(wall)).Append(" unityUnscaledMs=").Append(F(Time.unscaledDeltaTime*1000));if(player)b.Append(" pos=").Append(player.position.ToString("F2"));int a=GC.CollectionCount(0),c=GC.CollectionCount(1),d=GC.CollectionCount(2);b.Append(" GCdelta=").Append(a-g0).Append(',').Append(c-g1).Append(',').Append(d-g2);g0=a;g1=c;g2=d;
+  if(FrameTimingManager.GetLatestTimings(1,timings)>0)b.Append(" cpuMs=").Append(F(timings[0].cpuFrameTime)).Append(" gpuMs=").Append(F(timings[0].gpuFrameTime));FrameTimingManager.CaptureFrameTimings();
+  for(int i=0;i<recorders.Count;i++)b.Append(" | ").Append(names[i]).Append('=').Append(recorders[i].LastValue);
+  foreach(var s in states)b.Append(" | ").Append(s.Key).Append('=').Append(s.Value);
+  events.Sort((x,y)=>x.start.CompareTo(y.start));foreach(var e in events)b.Append("\n  ").Append(e.name).Append(" atMs=").Append(F(Ms(e.start-previous))).Append(" durationMs=").Append(F(Ms(e.end-e.start)));
+  string line=b.ToString();if(wall>=33.0){spikes++;writer.WriteLine("SPIKE "+spikes);foreach(string h in history)writer.WriteLine("PRE "+h);writer.WriteLine(line);}else if(frame%60==0)writer.WriteLine(line);history.Enqueue(line);while(history.Count>3)history.Dequeue();events.Clear();states.Clear();frame=Time.frameCount;previous=now;if(Time.realtimeSinceStartup>=nextFlush){writer.Flush();nextFlush=Time.realtimeSinceStartup+2;}}
+ void End(){recording=false;foreach(var r in recorders)r.Dispose();recorders.Clear();names.Clear();if(writer!=null){writer.WriteLine("END spikes="+spikes);writer.Dispose();writer=null;Debug.Log("[Freeze63] Saved: "+path);}events.Clear();history.Clear();states.Clear();}
+ void OnDestroy(){if(instance==this){End();instance=null;}}
+ void OnApplicationQuit(){End();}
+ void OnGUI(){if(recording)GUI.Label(new Rect(12,12,500,28),"Freeze63 REC | spikes: "+spikes+" | F8 stop");}
 }
 }

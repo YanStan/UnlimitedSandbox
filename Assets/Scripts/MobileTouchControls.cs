@@ -21,7 +21,7 @@ public sealed class MobileTouchControls : MonoBehaviour
     }
     public static MobileTouchControls Active { get; private set; }
     private bool digQueued, buildQueued, digHeld;
-    private float nextDig;
+    public bool DigHeld => digHeld;
     private int brushIndex = 1;
     private int brushQueued = -1;
     private Text brushLabel, gridLabel, tapLabel;
@@ -45,17 +45,17 @@ public sealed class MobileTouchControls : MonoBehaviour
     public bool ConsumeBuild(out Vector2? position) { bool v = buildQueued; position=buildPosition; buildQueued=false; buildPosition=null; return v; }
     public bool ConsumeBuild() => ConsumeBuild(out _);
     private void QueueBuild(Vector2? position) { buildPosition=position; buildQueued=true; }
-    private void QueueTap(Vector2 position) { if(GridTapBuild) QueueBuild(position); else QueueDig(position); }
+    private void QueueTap(Vector2 position) { if(Unlimited.Mobs.PlayerCombat.SelectMobileTap(position)) { QueueDig(position); return; } if(GridTapBuild) QueueBuild(position); else QueueDig(position); }
     public int ConsumeBrush() { int v = brushQueued; brushQueued = -1; return v; }
     private void OnEnable() { Active = this; }
     private void OnDisable() { if (Active == this) Active = null; digHeld = digQueued = buildQueued = jumpHeld = downHeld = jumpQueued = false; Running = false; Move = Vector2.zero; }
     private void Update() {
         RefreshGridLabel();
-        if (digHeld && Time.unscaledTime >= nextDig) { QueueDig(null); nextDig = Time.unscaledTime + 0.35f; }
+        // The density controller owns mining timing, not a second repeat timer.
     }
     private void SetDig(bool held) {
         digHeld = held;
-        if (held) { QueueDig(null); nextDig = Time.unscaledTime + 0.35f; }
+        if (held) QueueDig(null);
     }
     private void CycleBrush() {
         brushIndex = (brushIndex + 1) % 4; brushQueued = brushIndex;
@@ -174,6 +174,9 @@ public sealed class MobileTouchControls : MonoBehaviour
         Label(tap,"TAP: DIG"); tapButton=tap.gameObject; tapLabel=tap.GetComponentInChildren<Text>();
         var tapHandler=tap.gameObject.AddComponent<TouchArea>(); tapHandler.owner=this; tapHandler.kind=TouchArea.Kind.TapMode;
         RefreshGridLabel();
+        var home = Panel(root, "HomeButton", new Vector2(0f,0f), new Vector2(150f,90f), new Vector2(360f,315f), new Color(0,0,0,.65f));
+        Label(home,"HOME");
+        var homeHandler=home.gameObject.AddComponent<TouchArea>(); homeHandler.owner=this; homeHandler.kind=TouchArea.Kind.Home;
         var downLabel = AddAction(root, "DownButton", "DOWN", new Vector2(-325f, 160f), TouchArea.Kind.Down);
         downButton = downLabel.transform.parent.gameObject;
         downButton.SetActive(false);
@@ -205,7 +208,7 @@ public sealed class MobileTouchControls : MonoBehaviour
 
     private sealed class TouchArea : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
     {
-        internal enum Kind { Look, Joystick, Run, Jump, Dig, Build, Brush, Down, Grid, TapMode }
+        internal enum Kind { Look, Joystick, Run, Jump, Dig, Build, Brush, Down, Grid, TapMode, Home }
         internal Kind kind;
         internal MobileTouchControls owner;
         private int activePointer = int.MinValue;
@@ -223,6 +226,7 @@ public sealed class MobileTouchControls : MonoBehaviour
             else if (kind == Kind.Run) owner.SetRun(true);
             else if (kind == Kind.Jump) { owner.jumpHeld = true; owner.Jump(); }
             else if (kind == Kind.Down) owner.downHeld = true;
+            else if (kind == Kind.Home) { var player=FindFirstObjectByType<PlayerController>(); if(player && !Unlimited.Items.InventoryRuntime.IsOpen) player.TeleportHome(); }
             else if (kind == Kind.Dig) owner.SetDig(true);
             else if (kind == Kind.Build) owner.QueueBuild(null);
             else if (kind == Kind.Brush) owner.CycleBrush();

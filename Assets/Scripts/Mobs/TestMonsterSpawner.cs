@@ -11,6 +11,7 @@ namespace Unlimited.Mobs
     public sealed class TestMonsterSpawner : MonoBehaviour
     {
         public bool spawnEnabled = true;
+        public static readonly bool FreezeProfileDisableMobs = true;
         // Temporary inspection filter. Set false to restore the full lineup.
         private const bool FireVortexOnly = false;
         public bool respawn = false;
@@ -19,7 +20,10 @@ namespace Unlimited.Mobs
         [Header("World mob streaming")]
         [Tooltip("Restore the old inspection row on the next Play session.")]
         public bool useInspectionLineup = false;
+        [Tooltip("Base cap: default 48 gives up to 48 Bloodstone golems and 48 other mobs, with independent populations.")]
         [Range(8,128)] public int worldMobLimit = 48;
+        private int EffectiveWorldMobLimit => Mathf.Max(2, Mathf.RoundToInt(Mathf.Clamp(worldMobLimit,8,128) / 3f));
+        [Tooltip("Base spawn interval. Runtime uses nine times this value.")]
         [Min(.1f)] public float worldSpawnInterval = .45f;
         [Tooltip("Pause new spawns during very fast flight; distance unloading always remains active.")]
         [Min(0f)] public float worldMaxSpawnSpeed = 100f;
@@ -34,6 +38,7 @@ namespace Unlimited.Mobs
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void EnsurePlayerSpawner()
         {
+            if (FreezeProfileDisableMobs) { foreach(var spawner in FindObjectsByType<TestMonsterSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None)) spawner.enabled=false; foreach(var mob in FindObjectsByType<TestMonster>(FindObjectsInactive.Include, FindObjectsSortMode.None)) mob.gameObject.SetActive(false); return; }
             // Older scenes may have a disabled test spawner on the player.
             foreach (var controller in FindObjectsByType<global::PlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
@@ -45,9 +50,26 @@ namespace Unlimited.Mobs
 
         void Start()
         {
+            if (FreezeProfileDisableMobs) { enabled=false; return; }
             player = GetComponent<CharacterController>();
             var catalog = Resources.Load<MobCatalog>("Unlimited/MobCatalog");
             var entries = catalog ? catalog.entries : null;
+            var recovery=Resources.Load<MobCatalog>("Unlimited/BloodstoneFallback");
+            if(recovery && recovery.entries!=null)
+            {
+                var loaded=(entries??Array.Empty<MobCatalog.Entry>()).Where(e=>e!=null && e.model).ToList();
+                bool good=loaded.Any(e=>WorldMobStreaming.IsBloodstone(e) && e.material && e.avatar && e.controller && e.attack);
+                if(!good)
+                {
+                    var backup=recovery.entries.FirstOrDefault(e=>WorldMobStreaming.IsBloodstone(e) && e.model && e.material && e.avatar && e.controller && e.attack);
+                    if(backup!=null)
+                    {
+                        loaded.RemoveAll(e=>WorldMobStreaming.IsBloodstone(e));loaded.Add(backup);
+                        Debug.LogWarning("[WorldMobs] Restored Bloodstone from fallback references.",this);
+                    }
+                }
+                entries=loaded.ToArray();
+            }
 #if UNITY_EDITOR
             // A stale saved catalog or disabled domain reload cannot hide newly installed
             // creatures. Resolve each GLB independently, leaving ice/golem references intact.
@@ -55,13 +77,15 @@ namespace Unlimited.Mobs
             merged.RemoveAll(e=>e!=null && (e.name=="Dryad" || MobCatalog.IsRetiredPreview(e.name)));
             foreach(string id in MobCatalog.CreatureIds)
             {
+                try
+                {
                 if (FireVortexOnly && id != "Magnetar" && id != "UndeadCat" && id != "MoonWolf") continue;
                 var model=UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(MobCatalog.CreatureModelPath(id));
                 var material=UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/"+(MobCatalog.IsCosmicBear(id)?"UrsaMajor/UrsaMajor":id+"/"+id)+".mat");
                 var motion=UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Animations/"+id+"/"+id+".bytes");
                 if(!model){Debug.LogError("[Mobs] Missing imported model: "+MobCatalog.CreatureModelPath(id),this);continue;}
                 string name=MobCatalog.CreatureName(id);
-                merged.RemoveAll(e=>e!=null && e.name==name);
+                if(merged.Exists(e=>e!=null && e.name==name && e.model && e.material && (!e.simpleAnimations || e.crabMotion)))continue;
                 var entry=MobCatalog.CreateCreatureEntry(id,model,material,motion);
                 if(id=="FoxFurZombie" || MobCatalog.IsNativeFbx(id) || MobCatalog.IsCosmicBear(id) || id=="FireVortex" || id=="Magnetar" || id=="UndeadCat" || id=="SilverCat" || id=="MoonWolf" || id=="UndeadHorse")entry.clips=UnityEditor.AssetDatabase.LoadAllAssetsAtPath(MobCatalog.CreatureModelPath(id)).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__preview__") && c.length>0).ToArray();
                 if(id=="Troglodyte")entry.surfaceMaterials=new[]{material,UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/Troglodyte/TroglodyteUpperJaw.mat")};
@@ -75,7 +99,10 @@ namespace Unlimited.Mobs
                     for(int i=0;i<slotCount;i++)entry.surfaceMaterials[i]=UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/"+id+"/"+id+"Slot"+i+".mat");
                     entry.material=entry.surfaceMaterials[id=="Ophanim"?1:0];
                 }
+                merged.RemoveAll(e=>e!=null && e.name==name);
                 merged.Add(entry);
+                }
+                catch(Exception ex){Debug.LogWarning("[WorldMobs] Keeping previous entry for "+id+": "+ex.Message,this);}
             }
             if(!FireVortexOnly && !merged.Exists(e=>e!=null && e.name=="Necromancer" && e.model))
             {
@@ -128,6 +155,21 @@ namespace Unlimited.Mobs
             // Absolute inspection dimensions also override stale serialized catalogs.
             foreach(var e in entries)
             {
+                const float golemHeight=3.6f/2.5f*1.5f*.9f*.8f*.8f;
+                if(WorldMobStreaming.IsBloodstone(e) && e.height>golemHeight+.0001f)
+                {
+                    float ratio=golemHeight/e.height;
+                    e.height=golemHeight;e.radius*=ratio;e.visualScale*=ratio;e.visualOffset*=ratio;
+                }
+                // Absolute target avoids repeated reductions after scene reloads
+                // when Unity keeps the Resources catalogue in memory.
+                const float crabHeight=1.65f*1.5f*.7f;
+                if(WorldMobStreaming.IsCrab(e) && e.height>crabHeight+.0001f)
+                {
+                    float ratio=crabHeight/e.height;
+                    e.height=crabHeight;e.radius*=ratio;e.visualScale*=ratio;e.visualOffset*=ratio;
+                    e.attackRange*=ratio;
+                }
                 if(e.name=="Sandworm"){e.visualScale=2f;e.height=5.4f;e.radius=2.2f;}
                 if(e.name=="Velociraptor"){e.visualScale=2f;e.height=4.1f;e.radius=1.1f;e.attackRange=4.6f;}
                 if(e.name=="Necromancer"){e.visualScale=5f;e.height=12.5f;e.radius=3.25f;e.hoverHeight=0f;}
@@ -140,14 +182,17 @@ namespace Unlimited.Mobs
                 if(e.name=="FoxFurZombie"){e.visualScale=.416f;e.height=2.88f;e.radius=.56f;e.hoverHeight=0f;}
             }
             spawnEnabled=true;
-            inspectionLineup = useInspectionLineup;
+            inspectionLineup = useInspectionLineup && !Application.isMobilePlatform;
             if (!inspectionLineup)
             {
-                world = new WorldMobStreaming(transform, entries,
+                var owner=GetComponent<global::PlayerController>();
+                Vector3 home=owner?owner.HomePosition:transform.position;
+                if(!entries.Any(WorldMobStreaming.IsBloodstone))Debug.LogWarning("[WorldMobs] Bloodstone golem missing; ordinary species will still spawn beyond the starter zone.",this);
+                world = new WorldMobStreaming(transform, home, entries,
                     (entry, position, rotation) => Create(entry,position,rotation,transform,false));
                 activeWorldMobs = 0;
-                Debug.Log("[WorldMobs] Spatial spawning enabled; radius=150m; limit="+worldMobLimit+
-                    "; catalog="+entries.Length+"; old inspection row disabled.",this);
+                Debug.Log("[WorldMobs] Spatial spawning enabled; radius="+WorldMobStreaming.LoadRadius+"m; shared limit="+EffectiveWorldMobLimit+"; other limit="+Mathf.Min(16,EffectiveWorldMobLimit)+
+                    "; starter zone 150m from home; catalog="+entries.Length+"; old inspection row disabled.",this);
                 return;
             }
             Array.Sort(entries, (a,b) => LineupOrder(a).CompareTo(LineupOrder(b)));
@@ -190,11 +235,15 @@ namespace Unlimited.Mobs
         }
         void Update()
         {
+            if (FreezeProfileDisableMobs) { enabled=false; return; }
             if (!player) player = GetComponent<CharacterController>();
             if (world!=null)
             {
                 if(!spawnEnabled || !player){world.Clear();activeWorldMobs=0;return;}
-                world.Tick(Mathf.Clamp(worldMobLimit,8,128),Mathf.Max(.1f,worldSpawnInterval),worldMaxSpawnSpeed);
+                var owner=GetComponent<global::PlayerController>();
+                if(owner && owner.IsWaitingForWorld){world.CullOutside();activeWorldMobs=world.ActiveCount;return;}
+                world.Tick(EffectiveWorldMobLimit,Mathf.Max(.1f,worldSpawnInterval)*9f,
+                    owner && !owner.IsFlying?0f:worldMaxSpawnSpeed);
                 activeWorldMobs=world.ActiveCount;
                 return;
             }
@@ -207,7 +256,8 @@ namespace Unlimited.Mobs
                 if (!player.enabled && !s.data.simpleAnimations) continue;
                 s.nextTry=Time.time+.75f;
                 if (!s.data.simpleAnimations && !TestMonster.TryFloor(transform.position,.6f,1.2f,transform,null,out _)) continue;
-                if (!TryPosition(s.data,i,out var p,out var q))
+                if (!TryPosition(s.data,i,out var p,out var q) ||
+                    (p-transform.position).sqrMagnitude>WorldMobStreaming.LoadRadius*WorldMobStreaming.LoadRadius)
                 {
                     if (s.data.simpleAnimations && !s.reported && Time.time-s.waitingSince > 12f)
                     {
@@ -229,9 +279,21 @@ namespace Unlimited.Mobs
         // Catch movement that occurred after our Update and deactivate before rendering.
         void LateUpdate()
         {
-            if(world==null)return;
-            world.CullOutside();
-            activeWorldMobs=world.ActiveCount;
+            if (world != null)
+            {
+                world.CullOutside();
+                activeWorldMobs = world.ActiveCount;
+                return;
+            }
+            // The optional inspection lineup obeys the same hard visibility limit.
+            float radiusSquared = WorldMobStreaming.LoadRadius * WorldMobStreaming.LoadRadius;
+            foreach (var slot in slots)
+            {
+                if (!slot.instance) continue;
+                var root = slot.instance.gameObject;
+                bool near = (root.transform.position - transform.position).sqrMagnitude <= radiusSquared;
+                if (root.activeSelf != near) root.SetActive(near);
+            }
         }
         static int LineupOrder(MobCatalog.Entry e)
         {
@@ -290,7 +352,7 @@ namespace Unlimited.Mobs
         void SpawnLineSlot(int index,Vector3 p,Quaternion q)
         {
             Slot slot=slots[index];
-            if(slot.spawned)return;
+            if(slot.spawned || (p-transform.position).sqrMagnitude>WorldMobStreaming.LoadRadius*WorldMobStreaming.LoadRadius)return;
             try
             {
                 slot.instance=Create(slot.data,p,q,transform,!(rhinoCombatInLineup && slot.data.name=="Creature Rhinoceros"));
@@ -493,7 +555,7 @@ namespace Unlimited.Mobs
         }
         static TestMonster Create(MobCatalog.Entry e,Vector3 p,Quaternion q,Transform player,bool standStill=false)
         {
-            var root=new GameObject(e.name);root.SetActive(false);
+            var root=new GameObject(WorldMobStreaming.IsBloodstone(e) ? "Bloodstone golem" : e.name);root.SetActive(false);
             try
             {
                 root.transform.SetPositionAndRotation(p,q);
@@ -546,7 +608,7 @@ namespace Unlimited.Mobs
                 TestMonster mob;
                 if(e.humanoid){var golem=root.AddComponent<HumanoidGolemTest>();golem.jumpAttack=e.attack;golem.walkClip=e.walk;mob=golem;}
                 else {mob=root.AddComponent<TestMonster>();mob.clips=e.name=="Creature Rhinoceros" && !e.staticPreview?root.AddComponent<CreatureRhinoAnimationAliases>().Prepare(e.clips):e.name=="Silver Cat"?root.AddComponent<SilverCatAnimationAliases>().Prepare(e.clips):e.clips;mob.forceDirectSampling=e.directSampling;mob.simpleAnimations=e.simpleAnimations;mob.crabMotion=e.crabMotion;mob.crabVisual=model.transform;}
-                mob.animator=animator;mob.attackRange=e.attackRange;mob.standStill=standStill;mob.staticPreview=e.staticPreview;mob.hoverHeight=e.hoverHeight;mob.hoverSoleCurve=e.hoverSoleCurve;mob.hoverClipLength=e.hoverClipLength;mob.hoverIdleClip=e.hoverIdleClip;mob.sourceGrounding=e.sourceGrounding;mob.sourceGroundSole=e.sourceGroundSole;mob.sourceSoleProbe=e.sourceSoleProbe;
+                mob.crystalCrab=WorldMobStreaming.IsCrab(e);mob.animator=animator;mob.attackRange=e.attackRange;mob.standStill=standStill;mob.staticPreview=e.staticPreview;mob.hoverHeight=e.hoverHeight;mob.hoverSoleCurve=e.hoverSoleCurve;mob.hoverClipLength=e.hoverClipLength;mob.hoverIdleClip=e.hoverIdleClip;mob.sourceGrounding=e.sourceGrounding;mob.sourceGroundSole=e.sourceGroundSole;mob.sourceSoleProbe=e.sourceSoleProbe;
                 if(e.morphMotion)mob.raptorMorph=new RaptorMorphPlayer(e.morphMotion,model.transform);
                 root.SetActive(true);
                 if(e.name=="Troglodyte")

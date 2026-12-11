@@ -26,7 +26,7 @@ public sealed class RuntimePerformance : MonoBehaviour {
     readonly float[] frames=new float[8192]; readonly FrameTiming[] timings=new FrameTiming[1]; readonly int[] lod=new int[6];
     public static bool IsOpen { get; private set; }
     CursorLockMode oldLock; bool oldCursor;
-    void SetVisible(bool value){ if(value==visible)return; visible=value; IsOpen=value; if(value){oldLock=Cursor.lockState;oldCursor=Cursor.visible;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}else{Cursor.lockState=oldLock;Cursor.visible=oldCursor;} }
+    void SetVisible(bool value){ if(value==visible)return; visible=value; IsOpen=value; if(value){oldLock=Cursor.lockState;oldCursor=Cursor.visible;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}else{if(!benchmarking){RestoreRender();hideTerrain=false;hideDensity=false;hideTrees=false;HideFarForest=false;if(hideShadows){QualitySettings.shadows=previousShadows;hideShadows=false;}}Cursor.lockState=oldLock;Cursor.visible=oldCursor;} }
     int n; double sum,gpu; int gpuN; float elapsed; bool visible, recording; string report="Collecting...", path=""; StreamWriter writer; Vector2 scroll;
     void Awake(){for(int i=0;i<rec.Length;i++)try{rec[i]=ProfilerRecorder.StartNew(cats[i],names[i],1);}catch(Exception){} ToggleRecording(); }
     static readonly List<Vector3> gaps=new List<Vector3>();
@@ -65,7 +65,7 @@ public sealed class RuntimePerformance : MonoBehaviour {
             }
         } finally {ApplyTest(0);benchmarking=false;benchmarkStatus="Benchmark finished";try{File.WriteAllText(Path.Combine(LogDirectory(),"UnlimitedAB_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt"),log.ToString());}catch(Exception e){Debug.LogException(e);benchmarkStatus=e.Message;}}
     }
-    void Update(){if(!benchmarking&&Keyboard.current!=null&&Keyboard.current.f6Key.wasPressedThisFrame)SetVisible(!visible);if(Keyboard.current!=null&&Keyboard.current.f8Key.wasPressedThisFrame)ScanSeams();if(Keyboard.current!=null&&Keyboard.current.f7Key.wasPressedThisFrame)StartBenchmark();
+    void Update(){if(!benchmarking&&Keyboard.current!=null&&Keyboard.current.f4Key.wasPressedThisFrame)SetVisible(!visible);if(Keyboard.current!=null&&Keyboard.current.f8Key.wasPressedThisFrame)ScanSeams();if(visible&&Keyboard.current!=null&&Keyboard.current.f7Key.wasPressedThisFrame)StartBenchmark();
         if(visible){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
         float dt=Time.unscaledDeltaTime; elapsed+=dt; if(n<frames.Length){frames[n++]=dt*1000;sum+=dt*1000;}
         for(int i=0;i<rec.Length;i++)if(rec[i].Valid&&rec[i].Count>0){sums[i]+=rec[i].LastValue;counts[i]++;}
