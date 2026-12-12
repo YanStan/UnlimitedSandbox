@@ -15,7 +15,9 @@ public sealed class CaveReplacementClip : MonoBehaviour {
  bool cachedNormals;
  readonly HashSet<Bounds> previousSet=new HashSet<Bounds>();
  struct V { public Vector3 p,n; public Vector2 uv; public static V Lerp(V a,V b,float t)=>new V{p=Vector3.LerpUnclamped(a.p,b.p,t),n=Vector3.LerpUnclamped(a.n,b.n,t),uv=Vector2.LerpUnclamped(a.uv,b.uv,t)}; }
- public void Initialize(Mesh source){pending=null;Source=source;cachedPieces=null;previous.Clear();previousSet.Clear();filter=GetComponent<MeshFilter>();collider=GetComponent<MeshCollider>();renderer=GetComponent<MeshRenderer>();}
+ CaveSourceSnapshots69 sourceSnapshots;
+ public void Initialize(Mesh source)=>Initialize(source,null);
+ internal void Initialize(Mesh source,CaveSourceSnapshots69 snapshots){sourceSnapshots=snapshots;pending=null;Source=source;cachedPieces=null;previous.Clear();previousSet.Clear();filter=GetComponent<MeshFilter>();collider=GetComponent<MeshCollider>();renderer=GetComponent<MeshRenderer>();}
  static List<V> Half(List<V> poly,int axis,float plane,bool greater){
  if(poly.Count==0)return poly;
  bool allIn=true,allOut=true;
@@ -99,7 +101,17 @@ public sealed class CaveReplacementClip : MonoBehaviour {
  List<List<V>> seed=incremental?cachedPieces:null;
  bool hasNormals=incremental?cachedNormals:false;
  Vector3[] vertices=null,normals=null;Vector2[] uv=null;int[][] triangles=null;
- if(!incremental){using var snap=Unlimited.DigTiming.Measure("63.snapshot");vertices=Source.vertices;normals=Source.normals;uv=Source.uv;hasNormals=normals.Length==vertices.Length;triangles=new int[Source.subMeshCount][];for(int sub=0;sub<triangles.Length;sub++)triangles[sub]=Source.GetTriangles(sub);}
+ if(!incremental){
+  using var snap=Unlimited.DigTiming.Measure("63.snapshot");
+  if(sourceSnapshots!=null){
+   if(!sourceSnapshots.TryGet(Source,defer,out var snapshot))return false;
+   vertices=snapshot.Vertices;normals=snapshot.Normals;uv=snapshot.UV;triangles=snapshot.Submeshes;
+  }else{
+   vertices=Source.vertices;normals=Source.normals;uv=Source.uv;
+   triangles=new int[Source.subMeshCount][];for(int sub=0;sub<triangles.Length;sub++)triangles[sub]=Source.GetTriangles(sub);
+  }
+  hasNormals=normals.Length==vertices.Length;
+ }
  var inverse=transform.worldToLocalMatrix;
  if(defer){
  pendingSet=currentSet;pendingMatrix=matrix;pendingSource=Source;pendingNormals=hasNormals;

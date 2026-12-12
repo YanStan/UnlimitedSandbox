@@ -19,9 +19,10 @@ internal sealed class CavePortSeams {
  readonly HashSet<Mesh> cachedMeshes=new HashSet<Mesh>();
  readonly HashSet<(Vector3Int,int)> dirtyPorts=new HashSet<(Vector3Int,int)>();
  readonly HashSet<(Vector3Int,int)> pendingPorts=new();
+ internal readonly CaveSourceSnapshots69 Snapshots = new();
  public bool HasPending => pendingPorts.Count>0;
  public void Clear(){pendingPorts.Clear();foreach(var go in bridges.Values) Dispose(go);bridges.Clear();}
- public void ReleaseCache(){Clear();foreach(var mesh in cachedMeshes)if(mesh)Object.Destroy(mesh);cachedMeshes.Clear();geometryCache.Clear();outlineCache.Clear();outlineJobs.Clear();}
+ public void ReleaseCache(){Clear();foreach(var mesh in cachedMeshes)if(mesh)Object.Destroy(mesh);cachedMeshes.Clear();geometryCache.Clear();outlineCache.Clear();outlineJobs.Clear();Snapshots.Release();}
  void Dispose(GameObject go){if(!go)return;go.SetActive(false);var f=go.GetComponent<MeshFilter>();if(f&&f.sharedMesh&&!cachedMeshes.Contains(f.sharedMesh))Object.Destroy(f.sharedMesh);Object.Destroy(go);}
  static Mesh SourceMesh(GameObject go){var clip=go.GetComponent<CaveReplacementClip>();return clip?clip.Source:go.GetComponent<MeshFilter>().sharedMesh;}
  public void RefreshLocal(Dictionary<Vector3Int,GameObject> active,HashSet<Vector3Int> dirty,System.Func<Bounds,bool> blocked,Material mat,Transform parent){
@@ -135,8 +136,10 @@ internal sealed class CavePortSeams {
   if(!mesh||!mesh.isReadable){result=(new List<Edge>(),new List<Edge>());return true;}
   if(outlineJobs.ContainsKey(key))return false;
   if(outlineJobs.Count>=2){Unlimited.DigTiming.Count("62.queueWait",1);return false;}
-  Vector3[] vertices;int[] triangles;
-  using(Unlimited.DigTiming.Measure("62.snapshot")){vertices=mesh.vertices;triangles=mesh.triangles;}
+  CaveSourceSnapshots69.Snapshot snapshot;
+  using(Unlimited.DigTiming.Measure("62.snapshot"))
+   if(!Snapshots.TryGet(mesh,true,out snapshot))return false;
+  var vertices=snapshot.Vertices;var triangles=snapshot.Triangles;
   outlineJobs[key]=Task.Run(()=>{
    var boundary=new List<Edge>();var inner=new List<Edge>();
    Outlines(vertices,triangles,rotation,axis,positive?-25f:25f,positive?-HalfOverlap:HalfOverlap,boundary,inner);

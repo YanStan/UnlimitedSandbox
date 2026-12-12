@@ -1,0 +1,256 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace Unlimited.HybridWorld
+{
+    public sealed partial class HybridDensityPatchProbe
+    {
+        // Background preparation only: the normal Density mesh pipeline and
+        // collider-bake scheduler are shared with streamed virgin entrances.
+        // Pending snapshot, existing owners and actual Terrain holes stay live
+        // until the new column AND its cardinal neighbours are ready.
+        IEnumerator restoreWork70;
+        SavedPatch restoreTarget70;
+        int restoreFrame70 = -1;
+        readonly HashSet<Vector2Int> restoreFallback70 = new();
+
+        sealed class RestoreNeighbour70
+        {
+            public HybridDensityPatchProbe worker;
+            public GameObject previous, prepared;
+            public readonly List<Mesh> meshes = new();
+        }
+
+        void StartRestore70(SavedPatch item)
+        {
+            restoreTarget70 = item;
+            restoreWork70 = BuildSavedPatch70(item);
+            Unlimited.DigTiming.Count("70.restoreScheduled", 1);
+        }
+
+        void DisposeRestore70()
+        {
+            var work = restoreWork70;
+            restoreWork70 = null;
+            restoreTarget70 = null;
+            (work as IDisposable)?.Dispose();
+        }
+
+        void CancelRestore70()
+        {
+            if (restoreWork70 == null) return;
+            using var timing = Unlimited.DigTiming.Measure("70.restoreCancel");
+            DisposeRestore70();
+            Unlimited.DigTiming.Count("70.restoreCancelled", 1);
+        }
+
+        void PumpRestore70()
+        {
+            if (restoreWork70 == null || restoreFrame70 == Time.frameCount) return;
+            restoreFrame70 = Time.frameCount;
+            using var timing = Unlimited.DigTiming.Measure("70.restoreSlice");
+            var item = restoreTarget70;
+            try
+            {
+                if (restoreWork70.MoveNext()) return;
+                DisposeRestore70();
+            }
+            catch (Exception ex)
+            {
+                // Never repeatedly retry a failed asynchronous path. The next
+                // attempt reuses the original synchronous restore transaction.
+                var address = new Vector2Int(item.x, item.z);
+                restoreFallback70.Add(address);
+                restoreRetry[address] = Time.unscaledTime + 0.15f;
+                try { DisposeRestore70(); }
+                catch (Exception cleanup) { Debug.LogError("[HybridRestore70] Cleanup: " + cleanup); }
+                Unlimited.DigTiming.Count("70.restoreFallback", 1);
+                Unlimited.DigTiming.Note("[HybridRestore70] " + ex.GetType().Name + ": " + ex.Message.Replace('\r', ' ').Replace('\n', ' '));
+                Debug.LogWarning("[HybridRestore70] Preparation failed; next attempt is synchronous: " + ex);
+            }
+        }
+
+        IEnumerator BuildSavedPatch70(SavedPatch item)
+        {
+            var address = new Vector2Int(item.x, item.z);
+            var futureNeighbour = new HashSet<Vector2Int> { address };
+            var neighbours = new List<RestoreNeighbour70>(4);
+            int topology = columnTopologyRevision;
+            int history = strikes.Count;
+            HybridDensityPatchProbe staged = null;
+            bool committed = false, changedHeight = false, publicationStarted = false;
+            var watchedTerrains = new HashSet<Terrain>();
+            void OnHeightChanged(Terrain tile, RectInt region, bool synched)
+            {
+                if (watchedTerrains.Contains(tile)) changedHeight = true;
+            }
+
+            bool Valid()
+            {
+                if (shuttingDown || loadFailed || changedHeight ||
+                    columnTopologyRevision != topology || strikes.Count != history ||
+                    !pending.TryGetValue(address, out var current) || !ReferenceEquals(current, item) ||
+                    FindPatch(new double3(item.x, 0, item.z))) return false;
+                if (staged && !staged.PreparedTerrainValid()) return false;
+                foreach (var n in neighbours)
+                {
+                    if (!n.worker || n.worker.patch != n.previous ||
+                        !n.previous || !n.worker.ValidTileLease()) return false;
+                }
+                return true;
+            }
+
+            TerrainCallbacks.heightmapChanged += OnHeightChanged;
+            try
+            {
+                if (!TileReady(item) || !Valid()) yield break;
+                // Snapshot the exact set used by the synchronous neighbour
+                // refresh. Topology/history changes invalidate the transaction.
+                foreach (var n in patches)
+                {
+                    if (!n || !n.patch || !n.ValidTileLease()) continue;
+                    var o = WorldCoordinates.DensityOrigin(n.activeKey);
+                    if (Math.Abs(o.x - item.x) + Math.Abs(o.z - item.z) > 16) continue;
+                    neighbours.Add(new RestoreNeighbour70 { worker = n, previous = n.patch });
+                    watchedTerrains.Add(n.terrain);
+                }
+                var go = new GameObject("Hybrid Patch State");
+                go.transform.SetParent(transform, false);
+                staged = go.AddComponent<HybridDensityPatchProbe>();
+                staged.worker = true;
+                staged.owner = this;
+                using (Unlimited.DigTiming.Measure("70.restorePrepare"))
+                    staged.PreparePatch(false, new Vector3(item.x + 8, item.baseY, item.z + 8), item);
+                watchedTerrains.Add(staged.terrain);
+                yield return null;
+
+                var build = staged.BuildGeometryBudgeted();
+                try
+                {
+                    while (Valid() && build.MoveNext()) yield return build.Current;
+                }
+                finally { (build as IDisposable)?.Dispose(); }
+                if (!Valid()) yield break;
+
+                // Build the neighbours against the future column ownership.
+                // Never turn off their current roots during preparation.
+                foreach (var entry in neighbours)
+                {
+                    if (!Valid()) yield break;
+                    var n = entry.worker;
+                    var root = new GameObject("Hybrid Density Patch");
+                    entry.prepared = root;
+                    root.SetActive(false);
+                    root.transform.SetParent(n.transform, false);
+                    root.transform.position = entry.previous.transform.position;
+                    var field = n.activeField;
+                    bool wasOpen = field.HasOpenCubicView;
+                    var oldNeighbours = n.stagedNeighbours;
+                    var rebuild = n.BuildGeometryCore(field, n.activeKey, n.activeBaseY,
+                        n.activeTopY, root, entry.meshes, null, false, true);
+                    try
+                    {
+                        while (Valid())
+                        {
+                            bool more;
+                            // The temporary ownership view is visible only to
+                            // this MoveNext call, not other systems between frames.
+                            n.stagedNeighbours = futureNeighbour;
+                            try
+                            {
+                                using (Unlimited.DigTiming.Measure("70.neighbourSlice"))
+                                    more = rebuild.MoveNext();
+                            }
+                            finally { n.stagedNeighbours = oldNeighbours; }
+                            if (!more) break;
+                            yield return rebuild.Current;
+                        }
+                    }
+                    finally
+                    {
+                        (rebuild as IDisposable)?.Dispose();
+                        n.stagedNeighbours = oldNeighbours;
+                        if (!wasOpen) field.ReleaseCubicReadView();
+                    }
+                    if (!Valid()) yield break;
+                }
+
+                // All mesh/bake jobs have completed and all staged colliders
+                // have their final sharedMesh. No job survives the publication.
+                if (!Valid()) yield break;
+                using (Unlimited.DigTiming.Measure("70.restoreCommit"))
+                {
+                    // The old synchronous activation does the same hole mask,
+                    // lease, physics readback and validation.
+                    publicationStarted = true;
+                    staged.ActivatePreparedPatch(false);
+                    RegisterPatch(staged);
+                    foreach (var entry in neighbours)
+                    {
+                        var n = entry.worker;
+                        entry.previous.SetActive(false);
+                        n.patch = entry.prepared;
+                        n.patch.SetActive(true);
+                        n.RefreshSectionIndex();
+                    }
+                    Physics.SyncTransforms();
+
+                    // Only after all live roots/indices were installed do we
+                    // remove the saved-pending flag and release old geometry.
+                    pending.Remove(address);
+                    restoreRetry.Remove(address);
+                    restoreFallback70.Remove(address);
+                    committed = true;
+                    // Leave the ordinary route scheduler its original 150 ms
+                    // selection interval before staging another saved column.
+                    nextLoad = Time.unscaledTime + 0.15f;
+                    foreach (var entry in neighbours)
+                    {
+                        var n = entry.worker;
+                        Destroy(entry.previous);
+                        foreach (var m in n.meshes) if (m) Destroy(m);
+                        n.meshes.Clear();
+                        n.meshes.AddRange(entry.meshes);
+                    }
+                    Unlimited.DigTiming.Count("restoredPatches", 1);
+                    Unlimited.DigTiming.Count("70.restoreCommitted", 1);
+                    Unlimited.DigTiming.Count("70.neighboursCommitted", neighbours.Count);
+                    Debug.Log($"[HybridLoad] Restored patch {item.x}, {item.z}; pending {pending.Count}");
+                }
+            }
+            finally
+            {
+                TerrainCallbacks.heightmapChanged -= OnHeightChanged;
+                if (!committed)
+                {
+                    // Undo a partially published group if activation/indexing
+                    // failed. Previous meshes were deliberately not destroyed.
+                    foreach (var entry in neighbours)
+                    {
+                        var n = entry.worker;
+                        if (n && n.patch == entry.prepared && entry.prepared)
+                        {
+                            entry.prepared.SetActive(false);
+                            n.patch = entry.previous;
+                            if (entry.previous) entry.previous.SetActive(true);
+                            n.RefreshSectionIndex();
+                        }
+                        if (entry.prepared) Destroy(entry.prepared);
+                        foreach (var m in entry.meshes) if (m) Destroy(m);
+                    }
+                    if (staged)
+                    {
+                        patches.Remove(staged);
+                        staged.Restore();
+                        Destroy(staged.gameObject);
+                    }
+                    if (publicationStarted) Physics.SyncTransforms();
+                    Unlimited.DigTiming.Count("70.restoreAbandoned", 1);
+                }
+            }
+        }
+    }
+}

@@ -304,7 +304,10 @@ namespace Unlimited.HybridWorld
 
         void TickUnifiedSurfaceRoutes()
         {
-            if(worker||shuttingDown||loadFailed||!startupIndexReady||routeWorkFrame==Time.frameCount)return;
+            // Pause the route transaction during the saved-column transaction.
+            // Both use the same live column registry; do not publish either
+            // geometry change while its other transaction is preparing.
+            if(worker||shuttingDown||loadFailed||!startupIndexReady||restoreWork70!=null||routeWorkFrame==Time.frameCount)return;
             routeWorkFrame=Time.frameCount;
             if(routeWork!=null) {
                 bool more=false;

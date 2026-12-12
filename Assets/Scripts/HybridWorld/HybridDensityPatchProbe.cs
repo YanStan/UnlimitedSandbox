@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
 using Unity.Mathematics;
+using Unity.Jobs;
 using UnityEngine.InputSystem;
 using Unlimited.DensityTest;
 using Unlimited.Caves;
@@ -44,10 +45,10 @@ namespace Unlimited.HybridWorld
                 var address=new Vector2Int(x*16,z*16);
                 // Pending saved edits or a recycled lease still require protection.
                 if(root.pending.ContainsKey(address)){
-                    if(!startup){
-                        root.movementPriority65=address;
-                        root.movementPriorityUntil65=Time.unscaledTime+.5f;
-                    }
+                    // Spawn/rejoin is urgent too: retain the old direct
+                    // restore for any saved column holding the player.
+                    root.movementPriority65=address;
+                    root.movementPriorityUntil65=Time.unscaledTime+.5f;
                     reason="saved-column";return false;
                 }
                 if(root.columnOwners.TryGetValue(new WorldChunkKey(x,0,z),out var w) &&
@@ -453,9 +454,14 @@ namespace Unlimited.HybridWorld
                (!restoreRetry.TryGetValue(movementPriority65,out float waitUntil)||Time.unscaledTime>=waitUntil) &&
                TileReady(priority)){
                 Unlimited.DigTiming.Count("65.restorePriority",1);
+                Unlimited.DigTiming.Count("70.restoreUrgent",1);
+                CancelRestore70();
                 RestoreSavedPatch(priority);
                 return;
             }
+            // Only one staged restore at a time. Its iterator is pumped each
+            // Update independently of the 150 ms selection interval.
+            if(restoreWork70!=null)return;
             foreach(var entry in pending) {
                 if(restoreRetry.TryGetValue(entry.Key,out float retry) && Time.unscaledTime<retry) continue;
                 var candidate=entry.Value;
@@ -467,9 +473,14 @@ namespace Unlimited.HybridWorld
                 if(!cam) break;
             }
             if(item==null) return;
-            RestoreSavedPatch(item);
+            var address=new Vector2Int(item.x,item.z);
+            if(restoreFallback70.Contains(address)){
+                Unlimited.DigTiming.Count("70.restoreSyncFallback",1);
+                if(RestoreSavedPatch(item))restoreFallback70.Remove(address);
+            }else StartRestore70(item);
         }
         bool RestoreSavedPatch(SavedPatch item) {
+            CancelRestore70();
             using var timing=Unlimited.DigTiming.Measure("restorePatch");
             var address=new Vector2Int(item.x,item.z);
             if(loadFailed || !TileReady(item)) return false;
@@ -478,7 +489,7 @@ namespace Unlimited.HybridWorld
             var w=go.AddComponent<HybridDensityPatchProbe>(); w.worker=true; w.owner=this;
             using(Unlimited.DigTiming.Measure("restoreCreatePatch")) w.CreatePatch(false,new Vector3(item.x+8,item.baseY,item.z+8),item);
             if(!w.patch) { Destroy(go); restoreRetry[address]=Time.unscaledTime+2f; return false; }
-            RegisterPatch(w); pending.Remove(address); restoreRetry.Remove(address);
+            RegisterPatch(w); pending.Remove(address); restoreRetry.Remove(address); restoreFallback70.Remove(address);
             // Refresh adjacent meshes after their shared boundary becomes internal.
             using(Unlimited.DigTiming.Measure("restoreNeighbours")) foreach(var n in patches) {
                 var o=WorldCoordinates.DensityOrigin(n.activeKey);
@@ -907,7 +918,16 @@ namespace Unlimited.HybridWorld
             }
             return source;
         }
-        void Start() { if(!worker) { CancelMining(); LoadIndex(); startupIndexReady=true; } }
+        void Start()
+        {
+            if(worker)return;
+            CancelMining(); LoadIndex(); startupIndexReady=true;
+            // Only the world coordinator owns the IMGUI callback. Density
+            // workers must not register Unity's OnGUI message at all.
+            var panel=GetComponent<HybridDensityGui68>();
+            if(!panel)panel=gameObject.AddComponent<HybridDensityGui68>();
+            panel.Bind(this);
+        }
         bool combatGesture;
         // On-demand diagnostic only: no per-frame mesh scans.
         void ReportCaveZFighting()
@@ -1039,6 +1059,7 @@ namespace Unlimited.HybridWorld
         // never fill a player-dug void. A deliberate repair may remove player-built
         // stone inside the selected original cave, so do not run automatically.
         void RepairBakedCaveAtAim() {
+            CancelRestore70();
             var cam=FindPlayerCamera(); var world=FindFirstObjectByType<UndergroundCaveWorld>();
             if(!cam || !world || InventoryRuntime.BlocksWorldInput) return;
             var hits=Physics.RaycastAll(cam.transform.position,cam.transform.forward,12f,~0,QueryTriggerInteraction.Ignore);
@@ -1173,6 +1194,7 @@ namespace Unlimited.HybridWorld
             for(int i=patches.Count-1;i>=0;i--) {
                 var w=patches[i];
                 if(!w || !w.patch || !w.ValidTileLease()) {
+                    CancelRestore70();
                     if(w) { if(w.activeField!=null && !w.virginEntrance) { var saved=Capture(w); pending[new Vector2Int(saved.x,saved.z)]=saved; savedCache[new Vector2Int(saved.x,saved.z)]=saved; dirtyPatches.Remove(w); saveDirty=true; } w.Restore(); Destroy(w.gameObject); }
                     patches.RemoveAt(i);
                     if(!w) PruneDestroyedSectionOwners();
@@ -1180,6 +1202,8 @@ namespace Unlimited.HybridWorld
                 }
             }
             RefreshTerrainLeaseMaterials();
+            Unlimited.DigTiming.StartupState("70.restoreWorking",restoreWork70!=null?1:0);
+            PumpRestore70();
             TickUnifiedSurfaceRoutes();
             if(InventoryRuntime.BlocksWorldInput) {
                 ReportDigInput("Blocked by inventory/HUD");
@@ -1455,6 +1479,8 @@ namespace Unlimited.HybridWorld
             }
         }
         void ClearPatches() {
+            CancelRestore70();
+            restoreFallback70.Clear();
             CancelUnifiedRoutes();
             foreach(var w in patches) if(w) { w.Restore(); Destroy(w.gameObject); }
             patches.Clear(); columnOwners.Clear(); sectionOwners.Clear(); sectionColliders.Clear(); strikes.Clear(); strikeIndex.Clear(); indexedStrikes=0; buildStrikes.Clear(); shapeStrikes.Clear(); sizeStrikes.Clear(); safetyFrames=0;
@@ -1592,6 +1618,7 @@ namespace Unlimited.HybridWorld
             return columnOwners.TryGetValue(key,out var w) && w && w.patch ? w : null;
         }
         bool DigAcross(Vector3 p, bool build, Material debrisMaterial, DensityBrushShape shape, Vector2 size, ItemId resource) {
+            CancelRestore70();
             using var timing = Unlimited.DigTiming.Strike(p, build, patches.Count, strikes.Count);
             var added=new List<HybridDensityPatchProbe>();
             var affected=new List<HybridDensityPatchProbe>();
@@ -2312,7 +2339,7 @@ namespace Unlimited.HybridWorld
         }
         string seamStatus = "";
         float seamStatusUntil;
-        void OnGUI() {
+        internal void DrawGui68() {
             if(worker) return;
             if(!Application.isMobilePlatform && global::MobileTouchControls.Active==null && !Unlimited.RuntimePerformance.IsOpen) {
                 GridBrush.Enabled = GUI.Toggle(GridBrush.DesktopRect,GridBrush.Enabled,"Grid (G)");
@@ -2521,8 +2548,24 @@ namespace Unlimited.HybridWorld
                 if(Vector3.Cross(b-a,c-a).sqrMagnitude<1e-12f)return;
                 triangles.Add(Index(a));triangles.Add(Index(b));triangles.Add(Index(c));
             }
+            // A triangle strictly within the hole cannot be changed by any
+            // clipping plane, terrain-edge snap or seam strip. Preserve order,
+            // shared vertex indexing and degeneracy filtering via Tri().
+            bool StrictInterior(Vector3 q) =>
+                q.x>minX+0.00002f && q.x<maxX-0.00002f &&
+                q.z>minZ+0.00002f && q.z<maxZ-0.00002f;
+            int fastInside=0,fastOutside=0,boundaryWork=0;
             for(int i=0;i<indices.Length;i+=3) {
-                var poly=new List<Vector3>{input[indices[i]],input[indices[i+1]],input[indices[i+2]]};
+                var va=input[indices[i]];var vb=input[indices[i+1]];var vc=input[indices[i+2]];
+                if(StrictInterior(va)&&StrictInterior(vb)&&StrictInterior(vc)) {
+                    Tri(va,vb,vc);fastInside++;continue;
+                }
+                if((va.x<minX&&vb.x<minX&&vc.x<minX)||(va.x>maxX&&vb.x>maxX&&vc.x>maxX)||
+                   (va.z<minZ&&vb.z<minZ&&vc.z<minZ)||(va.z>maxZ&&vb.z>maxZ&&vc.z>maxZ)) {
+                    fastOutside++;continue;
+                }
+                boundaryWork++;
+                var poly=new List<Vector3>{va,vb,vc};
                 poly=Clip(poly,0,minX,true);poly=Clip(poly,0,maxX,false);poly=Clip(poly,2,minZ,true);poly=Clip(poly,2,maxZ,false);
                 if(poly.Count<3)continue;
                 var ring=new List<Vector3>(); bool boundary=false;
@@ -2584,12 +2627,19 @@ namespace Unlimited.HybridWorld
                     }
                 }
             }
+            Unlimited.DigTiming.Count("66.stitchInterior",fastInside);
+            Unlimited.DigTiming.Count("66.stitchOutside",fastOutside);
+            Unlimited.DigTiming.Count("66.stitchBoundary",boundaryWork);
             if(triangles.Count==0)return null;
             // Report the actual outer edge coverage of each generated section.
             float[] coverage=new float[4];
             var edgeCounts=new Dictionary<(int,int),int>();
             for(int i=0;i<triangles.Count;i+=3) for(int j=0;j<3;j++) {
-                int a=triangles[i+j], b=triangles[i+(j+1)%3]; var e=(Math.Min(a,b),Math.Max(a,b));
+                int a=triangles[i+j], b=triangles[i+(j+1)%3];
+                var va=vertices[a];var vb=vertices[b];
+                if(!((On(va.x,minX)&&On(vb.x,minX))||(On(va.x,maxX)&&On(vb.x,maxX))||
+                     (On(va.z,minZ)&&On(vb.z,minZ))||(On(va.z,maxZ)&&On(vb.z,maxZ))))continue;
+                var e=(Math.Min(a,b),Math.Max(a,b));
                 edgeCounts.TryGetValue(e,out int c); edgeCounts[e]=c+1;
             }
             foreach(var e in edgeCounts) if(e.Value==1) {
@@ -2914,8 +2964,67 @@ namespace Unlimited.HybridWorld
             }
             return !allSolid && !allAir;
         }
+        // Physics.BakeMesh is thread-safe in Unity 6000.6. No Unity object
+        // reference is passed to the worker: the final Mesh's EntityId and
+        // the collider's exact cooking options are captured on the main thread.
+        struct BakeColliderJob66 : IJob
+        {
+            public EntityId id;
+            public MeshColliderCookingOptions options;
+            public void Execute() { Physics.BakeMesh(id,false,options); }
+        }
+
+        // Only inactive, staged patches use this queue. Each mesh is baked once,
+        // after clipping and all material/submesh changes. It is never modified
+        // or destroyed while its bake is in flight. Ordinary digging is unchanged.
+        sealed class PendingColliderBakes66 : IDisposable
+        {
+            sealed class Entry
+            {
+                public MeshCollider collider;
+                public Mesh mesh;
+                public JobHandle handle;
+            }
+            readonly List<Entry> entries=new List<Entry>(2);
+            public int Count => entries.Count;
+            public void Schedule(MeshCollider collider,Mesh mesh)
+            {
+                if(entries.Count>=2 || collider.gameObject.activeInHierarchy)
+                    throw new InvalidOperationException("Invalid staged collider bake");
+                using var timing=Unlimited.DigTiming.Measure("66.bakeSchedule");
+                var entry=new Entry{collider=collider,mesh=mesh};
+                var job=new BakeColliderJob66{id=mesh.GetEntityId(),options=collider.cookingOptions};
+                entry.handle=job.Schedule();
+                entries.Add(entry);
+                JobHandle.ScheduleBatchedJobs();
+                Unlimited.DigTiming.Count("66.bakeScheduled",1);
+            }
+            public void PumpCompleted()
+            {
+                for(int i=entries.Count-1;i>=0;i--) {
+                    var e=entries[i];
+                    if(!e.handle.IsCompleted)continue;
+                    using var timing=Unlimited.DigTiming.Measure("66.bakeAssign");
+                    e.handle.Complete();
+                    e.collider.sharedMesh=e.mesh;
+                    e.collider.enabled=true;
+                    entries.RemoveAt(i);
+                    Unlimited.DigTiming.Count("66.bakeFinished",1);
+                }
+            }
+            public void Dispose()
+            {
+                // BuildRoute disposes this iterator before destroying the staged
+                // patch on cancellation. Finish outstanding jobs, but never
+                // assign or activate abandoned colliders.
+                using var timing=Unlimited.DigTiming.Measure("66.bakeCancelDrain");
+                foreach(var e in entries)e.handle.Complete();
+                entries.Clear();
+            }
+        }
+
         // Both synchronous edits and streamed entrances call this exact method.
-        bool AttachDensitySection(Mesh mesh,double3 origin,int baseY,int worldY,GameObject root,List<Mesh> output)
+        bool AttachDensitySection(Mesh mesh,double3 origin,int baseY,int worldY,GameObject root,List<Mesh> output,PendingColliderBakes66 bakes)
         {
             if(!mesh)return false;
             int y=worldY-baseY;
@@ -2929,10 +3038,21 @@ namespace Unlimited.HybridWorld
 
                     var child=new GameObject("Density section "+y);
                         child.transform.SetParent(root.transform,false);
+                        MeshCollider stagedCollider=null;
+                        if(bakes!=null) {
+                            // Add before the MeshFilter to avoid auto-cooking its
+                            // shared mesh. The parent remains inactive until commit.
+                            stagedCollider=child.AddComponent<MeshCollider>();
+                            stagedCollider.enabled=false;
+                            stagedCollider.convex=false;stagedCollider.isTrigger=false;
+                        }
                         child.AddComponent<MeshFilter>().sharedMesh=mesh;
                         var sectionRenderer=child.AddComponent<MeshRenderer>();sectionRenderer.sharedMaterial=sectionMaterial;
-                        AssignPaint(mesh,sectionRenderer,root.transform.position,worldY,true);
-                        using (Unlimited.DigTiming.Measure("colliderAssign")) {
+                        using(Unlimited.DigTiming.Measure("66.paint"))AssignPaint(mesh,sectionRenderer,root.transform.position,worldY,true);
+                        if(bakes!=null) {
+                            if(stagedCollider.sharedMesh)stagedCollider.sharedMesh=null;
+                            bakes.Schedule(stagedCollider,mesh);
+                        } else using (Unlimited.DigTiming.Measure("colliderAssign")) {
                             var col=child.AddComponent<MeshCollider>();col.convex=false;col.isTrigger=false;col.sharedMesh=mesh;col.enabled=true;
                         }
                         if(seam) {
@@ -2962,8 +3082,16 @@ namespace Unlimited.HybridWorld
         {
             var origin=WorldCoordinates.DensityOrigin(key);
             int sections=0;
+            using(var bakes=budgeted?new PendingColliderBakes66():null) {
             using(var pipeline=new DensityMeshPipeline(field,localSections:true))
             foreach(int worldY in SortedBands(meshBands)) {
+                if(bakes!=null) {
+                    bakes.PumpCompleted();
+                    while(bakes.Count>=2) {
+                        Unlimited.DigTiming.Count("66.bakeYield",1);yield return null;
+                        bakes.PumpCompleted();
+                    }
+                }
                 int y=worldY-baseY;
                 if(y<16||y>=topY-baseY||rebuild!=null&&!rebuild(worldY))continue;
                 if(!SectionCouldContainSurface(field,y)){Unlimited.DigTiming.Count("uniformSectionsSkipped",1);continue;}
@@ -2974,15 +3102,26 @@ namespace Unlimited.HybridWorld
                 using(request) {
                     if(budgeted) {
                         Unlimited.DigTiming.Count("61.scheduled",1);
-                        while(!request.IsCompleted){Unlimited.DigTiming.Count("61.jobYield",1);yield return null;}
+                        while(!request.IsCompleted){
+                            Unlimited.DigTiming.Count("61.jobYield",1);yield return null;
+                            bakes.PumpCompleted();
+                        }
                     }
                     using(Unlimited.DigTiming.Measure(budgeted?"60.meshSlice":"mesh")) {
-                        if(AttachDensitySection(request.Finish(),origin,baseY,worldY,root,output))sections++;
+                        if(AttachDensitySection(request.Finish(),origin,baseY,worldY,root,output,bakes))sections++;
                     }
                     if(budgeted)Unlimited.DigTiming.Count("61.finished",1);
                 }
                 if(budgeted)yield return null;
             }
+            if(bakes!=null) {
+                bakes.PumpCompleted();
+                while(bakes.Count>0) {
+                    Unlimited.DigTiming.Count("66.bakeYield",1);yield return null;
+                    bakes.PumpCompleted();
+                }
+            }
+            } // all staged colliders are ready before terrain holes can change
             if(!partial&&sections==0)throw new Exception("No surface geometry generated");
         }
     }

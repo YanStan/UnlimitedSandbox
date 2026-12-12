@@ -81,6 +81,7 @@ public class PlayerController : MonoBehaviour
     // Require the actual matching, enabled physics data, not a height query alone.
     private bool ReadyTerrain(Vector3 point,out Terrain tile,out float height,out bool solid)
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerTerrainReady");
         tile=null;height=0;solid=false;
         var terrains=Terrain.activeTerrains;
         if(terrains.Length>0)worldUsesTerrain=true;
@@ -109,6 +110,7 @@ public class PlayerController : MonoBehaviour
     }
     private bool StableWorldAt(Vector3 point,float radius,bool startup,out string reason)
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerAreaReady");
         if(!ReadyTerrain(point,out _,out _,out _)){reason="terrain-not-ready";return false;}
         if(startup){
             bool ready=HybridDensityPatchProbe.StartupAreaReady(point,radius);
@@ -119,6 +121,7 @@ public class PlayerController : MonoBehaviour
     }
     private void RememberGround(Vector3 feet,Collider floor)
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerRememberGround");
         hasGroundAnchor=true;lastGroundAnchor=feet;lastGroundCollider=floor;
         lastGroundTerrain=floor is TerrainCollider tc?tc.terrainData:null;
         lastGroundMesh=floor is MeshCollider mc?mc.sharedMesh:null;
@@ -215,6 +218,7 @@ public class PlayerController : MonoBehaviour
 
     private bool StartupCapsuleClear(Vector3 feet)
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerCapsule");
         Vector3 scale = transform.lossyScale;
         float radius = controller.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
         float half = Mathf.Max(0f, controller.height * Mathf.Abs(scale.y) * .5f - radius);
@@ -232,6 +236,7 @@ public class PlayerController : MonoBehaviour
 
     private bool TryStartupGround(Vector3 desired, out Vector3 safeFeet, out Collider floor,bool startup=true)
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerFloorProbe");
         safeFeet = desired; floor = null;
         if (!StableWorldAt(desired,1.0f,startup,out _)) return false;
         float minNormal = Mathf.Cos(Mathf.Clamp(controller.slopeLimit, 10f, 70f) * Mathf.Deg2Rad);
@@ -262,6 +267,7 @@ public class PlayerController : MonoBehaviour
 
     private bool TrySurfaceRecovery(Vector3 origin, out Vector3 safeFeet, out Collider floor,bool startup=true)
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerSurfaceRecovery");
         // Rescue an old position saved below the world without changing the
         // terrain or deleting any saved edits. Search the same XZ first.
         foreach (Vector2 offset in SurfaceRecoveryOffsets)
@@ -292,6 +298,7 @@ public class PlayerController : MonoBehaviour
 
     private bool WaitForRestoredWorld()
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerRestoredWorld");
         if (!restoringPosition) return false;
         if (Time.unscaledTime < nextFloorCheck) return true;
         nextFloorCheck = Time.unscaledTime + .12f;
@@ -339,6 +346,7 @@ public class PlayerController : MonoBehaviour
     Vector3 groundReadyPosition65;
     private bool RecoverIfStartupFloorCrossed()
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerRecover");
         worldStreamingBlocked=false;
         if(flying || !controller.enabled)return false;
         Vector3 p=transform.position;
@@ -497,6 +505,10 @@ public class PlayerController : MonoBehaviour
     {
         using var timing = Unlimited.DigTiming.Measure("playerUpdate");
         Unlimited.DigTiming.StartupState("playerWaiting", restoringPosition ? 1 : 0);
+        if(Unlimited.DigTiming.Recording) {
+            Unlimited.DigTiming.StartupState("66.playerFlying",flying?1:0);
+            Unlimited.DigTiming.StartupState("66.playerDtMs",Mathf.RoundToInt(Time.deltaTime*1000f));
+        }
         if (Keyboard.current != null && Keyboard.current.f6Key.wasPressedThisFrame)
         {
             TeleportHome();return;
@@ -526,6 +538,7 @@ public class PlayerController : MonoBehaviour
         bool running, jump;
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
+        using(Unlimited.DigTiming.Measure("66.playerInput")) {
         if (mobile)
         {
             Vector2 delta = touchControls != null ? touchControls.ConsumeLookDelta() : Vector2.zero;
@@ -576,9 +589,11 @@ public class PlayerController : MonoBehaviour
                 else lastSpaceTime = Time.unscaledTime;
             }
         if (mobile && touchControls != null) touchControls.SetFlying(flying);
+        }
 
         cameraRotationX = Mathf.Clamp(cameraRotationX - lookY, -85f, 85f);
         Vector3 movement;
+        using(Unlimited.DigTiming.Measure("66.playerLook")) {
         if(lionVisual) {
             lionVisual.ApplyLook(lookX,cameraRotationX);
             movement=lionVisual.MovementDirection(move);
@@ -588,6 +603,7 @@ public class PlayerController : MonoBehaviour
             transform.Rotate(Vector3.up*lookX);
             playerCamera.transform.localRotation=Quaternion.Euler(cameraRotationX,0f,0f);
             movement=Vector3.ClampMagnitude(transform.right*move.x+transform.forward*move.y,1f);
+        }
         }
         if (flying)
         {
@@ -605,7 +621,7 @@ public class PlayerController : MonoBehaviour
             else
             {
                 if (!controller.enabled) controller.enabled = true;
-                controller.Move(flyDirection * speed * Time.deltaTime);
+                MoveController66(flyDirection * speed * Time.deltaTime);
             }
             return;
         }
@@ -621,6 +637,7 @@ public class PlayerController : MonoBehaviour
 
     void MoveOnGround(Vector3 movement,Vector2 input,bool running,bool jump)
     {
+        using var timing66=Unlimited.DigTiming.Measure("66.playerGroundMove");
         float dt=Time.deltaTime;
         Vector3 next=transform.position+movement*(running?runSpeed:walkSpeed)*dt;
         // Reuse the current-pose check from RecoverIfStartupFloorCrossed
@@ -658,7 +675,7 @@ public class PlayerController : MonoBehaviour
                 if(progress<1f)
                 {
                     verticalVelocity=-2f;
-                    controller.Move(Vector3.down*(2f*dt));
+                    MoveController66(Vector3.down*(2f*dt));
                     if(lionVisual) {
                         lionVisual.SetJumpProgress(progress*.27f);
                         lionVisual.SetMotion(Vector2.zero,false,false);
@@ -710,18 +727,25 @@ public class PlayerController : MonoBehaviour
         blockingPoint65=hit.point;
     }
 
+    CollisionFlags MoveController66(Vector3 delta)
+    {
+        using var timing66=Unlimited.DigTiming.Measure("66.characterMove");
+        return controller.Move(delta);
+    }
+
     CollisionFlags MoveWithWallProbe65(Vector3 delta)
     {
-        if(!Unlimited.DigTiming.Recording){blockedSeconds65=0;return controller.Move(delta);}
+        using var timing66=Unlimited.DigTiming.Measure("66.playerWallProbe");
+        if(!Unlimited.DigTiming.Recording){blockedSeconds65=0;return MoveController66(delta);}
         Vector3 horizontal=new Vector3(delta.x,0,delta.z);
         float expected=horizontal.magnitude;
-        if(expected<.0001f){blockedSeconds65=0;return controller.Move(delta);}
+        if(expected<.0001f){blockedSeconds65=0;return MoveController66(delta);}
         Vector3 before=transform.position;
         attemptedDirection65=horizontal/expected;
         blockingCollider65=null;blockingScore65=.05f;
         captureMove65=true;
         CollisionFlags flags;
-        try{flags=controller.Move(delta);}
+        try{flags=MoveController66(delta);}
         finally{captureMove65=false;}
         float advance=Vector3.Dot(transform.position-before,attemptedDirection65);
         if(advance>=expected*.35f){blockedSeconds65=0;return flags;}

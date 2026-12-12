@@ -1,18 +1,19 @@
 LionGuardian V5 / explicit combat routing
 Selected item: CrabPickaxe
 Recent actual action clips (newest last):
-Requested action=NONE clip=none last played clip=
+2791 WORK item=CrabPickaxe source=resource hit clip=Work01_Downward target=none
+Requested action=NONE clip=none last played clip=Work01_Downward
 Active clip: Idle1 weight=1
-Player: (-114.72, 59.08, 1001.73) scale=(1.00, 1.00, 1.00)
-Avatar: (-114.72, 59.08, 1001.73) scale=(0.85, 0.85, 0.85)
-Camera: PlayerCamera pos=(-114.59, 59.26, 1001.70) mask=-1
-Body2 active=True enabled=True visible=True bounds=Center: (-114.72, 59.93, 1001.71), Extents: (0.41, 0.86, 0.35) viewport=(0.49, 0.43, 0.68)
+Player: (463.97, 62.01, 1262.20) scale=(1.00, 1.00, 1.00)
+Avatar: (463.97, 62.01, 1262.20) scale=(0.85, 0.85, 0.85)
+Camera: PlayerCamera pos=(463.56, 65.21, 1262.44) mask=-1
+Body2 active=True enabled=True visible=True bounds=Center: (464.01, 62.85, 1262.21), Extents: (0.44, 0.86, 0.27) viewport=(0.50, 0.44, 2.40)
   material=M_LionGuard_Body shader=Universal Render Pipeline/Lit
-Eyes active=True enabled=True visible=True bounds=Center: (-114.83, 60.68, 1001.75), Extents: (0.02, 0.01, 0.04) viewport=(0.50, 0.44, 1.44)
+Eyes active=True enabled=True visible=True bounds=Center: (464.10, 63.61, 1262.16), Extents: (0.03, 0.01, 0.04) viewport=(0.49, 0.53, 1.72)
   material=M_LionGuard_Eye shader=Universal Render Pipeline/Lit
-mouth1 active=True enabled=True visible=True bounds=Center: (-114.82, 60.61, 1001.75), Extents: (0.04, 0.02, 0.03) viewport=(0.50, 0.44, 1.37)
+mouth1 active=True enabled=True visible=True bounds=Center: (464.09, 63.54, 1262.17), Extents: (0.04, 0.02, 0.04) viewport=(0.49, 0.52, 1.78)
   material=M_LionGuard_Body shader=Universal Render Pipeline/Lit
-mouth2 active=True enabled=True visible=True bounds=Center: (-114.83, 60.63, 1001.75), Extents: (0.03, 0.01, 0.03) viewport=(0.50, 0.44, 1.39)
+mouth2 active=True enabled=True visible=True bounds=Center: (464.10, 63.56, 1262.16), Extents: (0.04, 0.01, 0.04) viewport=(0.49, 0.53, 1.77)
   material=M_LionGuard_Body shader=Universal Render Pipeline/Lit
-tongue active=True enabled=True visible=True bounds=Center: (-114.82, 60.61, 1001.75), Extents: (0.03, 0.01, 0.02) viewport=(0.50, 0.44, 1.37)
+tongue active=True enabled=True visible=True bounds=Center: (464.09, 63.54, 1262.17), Extents: (0.03, 0.01, 0.03) viewport=(0.49, 0.52, 1.78)
   material=M_LionGuard_Body shader=Universal Render Pipeline/Lit
