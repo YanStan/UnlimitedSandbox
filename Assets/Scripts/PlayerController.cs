@@ -65,7 +65,7 @@ public class PlayerController : MonoBehaviour
     [Min(1f)] public float positionSaveInterval = 5f;
     private string positionKey;
     private float nextPositionSave, restoreStarted, nextFloorCheck;
-    private bool restoringPosition, positionInitialized, restoredFromSave;
+    private bool restoringPosition, positionInitialized, restoredFromSave, runtimeRecovery65;
     private Collider startupFloor;
     private Vector3 stableStartupPosition, startupProtectedPosition;
     private float startupProtectionUntil;
@@ -107,10 +107,15 @@ public class PlayerController : MonoBehaviour
     {
         return ReadyTerrain(point,out var tile,out _,out _) && tile;
     }
-    private bool StableWorldAt(Vector3 point)
+    private bool StableWorldAt(Vector3 point,float radius,bool startup,out string reason)
     {
-        return ReadyTerrain(point,out _,out _,out _) &&
-            HybridDensityPatchProbe.StartupAreaReady(point,.65f);
+        if(!ReadyTerrain(point,out _,out _,out _)){reason="terrain-not-ready";return false;}
+        if(startup){
+            bool ready=HybridDensityPatchProbe.StartupAreaReady(point,radius);
+            reason=ready?null:"startup-density";
+            return ready;
+        }
+        return HybridDensityPatchProbe.RuntimeAreaReady(point,radius,out reason);
     }
     private void RememberGround(Vector3 feet,Collider floor)
     {
@@ -128,7 +133,6 @@ public class PlayerController : MonoBehaviour
         return false;
     }
     private int stableFloorChecks;
-    private bool reportedUndergroundWait;
     private static readonly Vector2[] SurfaceRecoveryOffsets = {
         Vector2.zero, new Vector2(2,0), new Vector2(-2,0), new Vector2(0,2), new Vector2(0,-2),
         new Vector2(6,0), new Vector2(-6,0), new Vector2(0,6), new Vector2(0,-6),
@@ -170,18 +174,18 @@ public class PlayerController : MonoBehaviour
 
     private static bool Finite(float x) => !float.IsNaN(x) && !float.IsInfinity(x);
 
-    private void BeginStartupWait()
+    private void BeginStartupWait(bool runtimeRecovery=false)
     {
         // Also guard a brand-new save / first Play Mode spawn.
         CancelJump();
         controller.enabled = false;
         verticalVelocity = 0f;
         restoringPosition = true;
+        runtimeRecovery65=runtimeRecovery;
         restoreStarted = Time.unscaledTime;
         nextFloorCheck = restoreStarted + .5f;
         startupFloor = null;
         stableFloorChecks = 0;
-        reportedUndergroundWait = false;
         startupProtectionUntil = 0;
         hasGroundAnchor=false;
     }
@@ -226,10 +230,10 @@ public class PlayerController : MonoBehaviour
         return true;
     }
 
-    private bool TryStartupGround(Vector3 desired, out Vector3 safeFeet, out Collider floor)
+    private bool TryStartupGround(Vector3 desired, out Vector3 safeFeet, out Collider floor,bool startup=true)
     {
         safeFeet = desired; floor = null;
-        if (!StableWorldAt(desired) || !HybridDensityPatchProbe.StartupAreaReady(desired, 1.0f)) return false;
+        if (!StableWorldAt(desired,1.0f,startup,out _)) return false;
         float minNormal = Mathf.Cos(Mathf.Clamp(controller.slopeLimit, 10f, 70f) * Mathf.Deg2Rad);
         float nearest = float.PositiveInfinity;
         // Start above the feet to also repair a small initial penetration.
@@ -256,7 +260,7 @@ public class PlayerController : MonoBehaviour
         return floor != null;
     }
 
-    private bool TrySurfaceRecovery(Vector3 origin, out Vector3 safeFeet, out Collider floor)
+    private bool TrySurfaceRecovery(Vector3 origin, out Vector3 safeFeet, out Collider floor,bool startup=true)
     {
         // Rescue an old position saved below the world without changing the
         // terrain or deleting any saved edits. Search the same XZ first.
@@ -267,7 +271,7 @@ public class PlayerController : MonoBehaviour
             var surface = new Vector3(x,height,z);
             // The recovery target must actually be on (or above) the
             // terrain surface, not a cave floor visible through a hole.
-            if (TryStartupGround(surface,out safeFeet,out floor) && safeFeet.y >= height - .5f) return true;
+            if (TryStartupGround(surface,out safeFeet,out floor,startup) && safeFeet.y >= height - .5f) return true;
         }
         safeFeet=origin; floor=null;
         return false;
@@ -303,27 +307,20 @@ public class PlayerController : MonoBehaviour
 
         float elapsed = Time.unscaledTime - restoreStarted;
         Vector3 original = transform.position;
-        bool ready = TryStartupGround(original, out Vector3 safeFeet, out Collider floor);
+        bool ready = TryStartupGround(original, out Vector3 safeFeet, out Collider floor,!runtimeRecovery65);
         if (!ready)
         {
             bool aboveSurface = TerrainHeightSource.TrySample(new double3(original.x,0,original.z),
-                double3.zero,out float height) && original.y >= height - .15f;
+                double3.zero,out float height) && original.y >= height - 1.25f;
             // Give a genuinely underground spawn time to restore its cave
             // colliders. A new scene/above-ground spawn can recover much sooner.
-            // A saved underground pose must never time out to the surface.
-            // Unknown terrain height is not proof that the pose is above ground.
-            if ((!restoredFromSave && elapsed >= 1f) ||
-                (restoredFromSave && aboveSurface && elapsed >= 1f))
-                ready = TrySurfaceRecovery(original,out safeFeet,out floor);
-            else if (restoredFromSave && elapsed >= 20f && !reportedUndergroundWait)
-            {
-                reportedUndergroundWait = true;
-                Debug.LogWarning($"[PlayerRestore45] Preserving saved pose {original}; waiting for local floor/capsule clearance. F6 explicitly returns home.");
-            }
+            if (elapsed >= 20f || (elapsed >= 1f && (!restoredFromSave || aboveSurface)))
+                ready = TrySurfaceRecovery(original,out safeFeet,out floor,!runtimeRecovery65);
         }
         Unlimited.DigTiming.StartupState("playerFloorReady",ready?1:0);
         if (!ready)
         {
+            if(runtimeRecovery65)ReportMovementGate65("floor-recovery-wait",original);
             startupFloor=null; stableFloorChecks=0;
             return true; // never release gravity on a missing collider
         }
@@ -338,6 +335,8 @@ public class PlayerController : MonoBehaviour
         return false;
     }
 
+    int groundReadyFrame65=-1;
+    Vector3 groundReadyPosition65;
     private bool RecoverIfStartupFloorCrossed()
     {
         worldStreamingBlocked=false;
@@ -345,11 +344,13 @@ public class PlayerController : MonoBehaviour
         Vector3 p=transform.position;
         // Freeze rather than integrate gravity into an unloaded terrain tile or
         // a saved density column that has not yet restored its geometry.
-        if(!StableWorldAt(p))
+        if(!StableWorldAt(p,.65f,false,out string reason))
         {
             verticalVelocity=0f;worldStreamingBlocked=true;
+            ReportMovementGate65(reason,p);
             return true;
         }
+        groundReadyFrame65=Time.frameCount;groundReadyPosition65=p;
         if(hasGroundAnchor && !controller.isGrounded)
         {
             float height=0f;
@@ -367,15 +368,16 @@ public class PlayerController : MonoBehaviour
                 Vector3 check=p;
                 check.y=surfaceCrossed?height:lastGroundAnchor.y;
                 Physics.SyncTransforms();
-                bool recovered=TryStartupGround(check,out Vector3 safeFeet,out Collider floor) &&
+                bool recovered=TryStartupGround(check,out Vector3 safeFeet,out Collider floor,false) &&
                     safeFeet.y>=check.y-.25f;
                 if(!recovered && surfaceCrossed)
-                    recovered=TrySurfaceRecovery(check,out safeFeet,out floor);
+                    recovered=TrySurfaceRecovery(check,out safeFeet,out floor,false);
                 if(recovered)
                 {
                     controller.enabled=false;
                     transform.position=safeFeet;
-                    BeginStartupWait();
+                    BeginStartupWait(runtimeRecovery:true);
+                    ReportMovementGate65("floor-recovery-reanchor",p);
                     return true;
                 }
                 if(surfaceCrossed)
@@ -383,6 +385,7 @@ public class PlayerController : MonoBehaviour
                     // No physics fall while a still-solid heightfield is
                     // present but its replacement collider has not settled.
                     verticalVelocity=0f;worldStreamingBlocked=true;
+                    ReportMovementGate65("surface-floor-recovery",p);
                     return true;
                 }
             }
@@ -390,7 +393,7 @@ public class PlayerController : MonoBehaviour
         if(controller.isGrounded && Time.unscaledTime>=nextGroundAnchorSample)
         {
             nextGroundAnchorSample=Time.unscaledTime+.15f;
-            if(TryStartupGround(p,out _,out Collider currentFloor))RememberGround(p,currentFloor);
+            if(TryStartupGround(p,out _,out Collider currentFloor,false))RememberGround(p,currentFloor);
         }
         return false;
     }
@@ -620,13 +623,20 @@ public class PlayerController : MonoBehaviour
     {
         float dt=Time.deltaTime;
         Vector3 next=transform.position+movement*(running?runSpeed:walkSpeed)*dt;
-        if(!StableWorldAt(transform.position))
-        {
-            verticalVelocity=0f;
+        // Reuse the current-pose check from RecoverIfStartupFloorCrossed
+        // if it ran this frame at the same position. Exiting flight did not
+        // run that check, so it must still validate the floor here.
+        if((groundReadyFrame65!=Time.frameCount || !groundReadyPosition65.Equals(transform.position)) &&
+            !StableWorldAt(transform.position,.65f,false,out var currentReason)){
+            verticalVelocity=0f;worldStreamingBlocked=true;
+            ReportMovementGate65(currentReason,transform.position);
             if(lionVisual)lionVisual.SetMotion(Vector2.zero,false,false);
             return;
         }
-        if(!StableWorldAt(next)){movement=Vector3.zero;input=Vector2.zero;}
+        if(movement.sqrMagnitude>0f && !StableWorldAt(next,.65f,false,out var reason)){
+            ReportMovementGate65(reason,next);
+            movement=Vector3.zero;input=Vector2.zero;
+        }
         float g=Mathf.Max(.01f,-gravity);
         if(controller.isGrounded && verticalVelocity<0f)verticalVelocity=-2f;
         if(jump && controller.isGrounded && !jumpWindup && !jumpFlight)
@@ -664,7 +674,7 @@ public class PlayerController : MonoBehaviour
         verticalVelocity-=g*dt;
         Vector3 velocity=movement*(running?runSpeed:walkSpeed);
         velocity.y=verticalVelocity;
-        CollisionFlags flags=controller.Move(velocity*dt);
+        CollisionFlags flags=MoveWithWallProbe65(velocity*dt);
         if((flags&CollisionFlags.Above)!=0 && verticalVelocity>0f)verticalVelocity=0f;
         if(jumpFlight)
         {
@@ -679,5 +689,93 @@ public class PlayerController : MonoBehaviour
             }
         }
         if(lionVisual)lionVisual.SetMotion(input,running,!controller.isGrounded && verticalVelocity>0f);
+    }
+
+    // Step65 diagnostics: distinguish an explicit software movement gate
+    // from real CharacterController side contacts. F8 enables the probe.
+    bool captureMove65;
+    Collider blockingCollider65;
+    Vector3 attemptedDirection65,blockingNormal65,blockingPoint65;
+    float blockingScore65,blockedSeconds65,nextGateNote65,nextContactNote65;
+    string previousGate65;
+
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if(!captureMove65 || hit==null || !hit.collider)return;
+        float score=-Vector3.Dot(attemptedDirection65,hit.normal);
+        if(score<=blockingScore65)return;
+        blockingScore65=score;
+        blockingCollider65=hit.collider;
+        blockingNormal65=hit.normal;
+        blockingPoint65=hit.point;
+    }
+
+    CollisionFlags MoveWithWallProbe65(Vector3 delta)
+    {
+        if(!Unlimited.DigTiming.Recording){blockedSeconds65=0;return controller.Move(delta);}
+        Vector3 horizontal=new Vector3(delta.x,0,delta.z);
+        float expected=horizontal.magnitude;
+        if(expected<.0001f){blockedSeconds65=0;return controller.Move(delta);}
+        Vector3 before=transform.position;
+        attemptedDirection65=horizontal/expected;
+        blockingCollider65=null;blockingScore65=.05f;
+        captureMove65=true;
+        CollisionFlags flags;
+        try{flags=controller.Move(delta);}
+        finally{captureMove65=false;}
+        float advance=Vector3.Dot(transform.position-before,attemptedDirection65);
+        if(advance>=expected*.35f){blockedSeconds65=0;return flags;}
+        blockedSeconds65+=Mathf.Min(Time.unscaledDeltaTime,.25f);
+        Unlimited.DigTiming.Count("65.lowAdvanceFrames",1);
+        if((flags&CollisionFlags.Sides)!=0)Unlimited.DigTiming.Count("65.sideContactFrames",1);
+        if(blockedSeconds65>=.20f && Time.unscaledTime>=nextContactNote65){
+            nextContactNote65=Time.unscaledTime+.75f;
+            var hit=blockingCollider65;
+            var at=hit?blockingPoint65:before+horizontal;
+            var detail=hit?DescribeCollider65(hit,at):"no opposing collider callback";
+            Unlimited.DigTiming.Note($"[CaveWall65] PHYSICS flags={flags} feet={before:F3} target={(before+horizontal):F3}"+
+                $" advance={advance:F4}/{expected:F4} blockedSec={blockedSeconds65:F2}"+
+                $" contact={at:F3} normal={(hit?blockingNormal65:Vector3.zero):F3} {detail} "+
+                HybridDensityPatchProbe.DescribeMovementArea65(at,hit));
+        }
+        return flags;
+    }
+    void ReportMovementGate65(string reason,Vector3 point)
+    {
+        blockedSeconds65=0f;
+        if(!Unlimited.DigTiming.Recording)return;
+        Unlimited.DigTiming.Count("65.moveGate."+reason,1);
+        if(previousGate65==reason&&Time.unscaledTime<nextGateNote65)return;
+        previousGate65=reason;nextGateNote65=Time.unscaledTime+.75f;
+        Unlimited.DigTiming.Note($"[CaveWall65] GATE reason={reason} feet={transform.position:F3} target={point:F3} "+
+            HybridDensityPatchProbe.DescribeMovementArea65(point,null));
+    }
+    static string DescribeCollider65(Collider col,Vector3 at)
+    {
+        string detail=$"collider={col.name} type={col.GetType().Name} id={col.GetEntityId()} "+
+            $"object={col.gameObject.name} parent={(col.transform.parent?col.transform.parent.name:"none")} "+
+            $"enabled={col.enabled} active={col.gameObject.activeInHierarchy} layer={col.gameObject.layer} bounds={col.bounds}";
+        if(col is MeshCollider mc){
+            var mf=col.GetComponent<MeshFilter>();var mr=col.GetComponent<MeshRenderer>();
+            var mesh=mc.sharedMesh;
+            detail+=$" mesh={(mesh?mesh.name:"none")} meshId={(mesh?mesh.GetEntityId().ToString():"none")}"+
+                $" vertices={(mesh?mesh.vertexCount:0)} renderMatches={(mf&&mf.sharedMesh==mesh)} renderEnabled={(mr&&mr.enabled)}";
+            var clip=col.GetComponent<CaveReplacementClip>();
+            if(clip)detail+=" "+clip.DescribeMovementClip65();
+        }
+        if(col is TerrainCollider tc){
+            var t=col.GetComponent<Terrain>();
+            detail+=$" terrainData={(tc.terrainData?tc.terrainData.name:"none")} terrainMatches={(t&&t.terrainData==tc.terrainData)} drawHeightmap={(t&&t.drawHeightmap)}";
+            if(t&&tc.terrainData&&t.terrainData==tc.terrainData){
+                var d=tc.terrainData;var o=t.GetPosition();
+                float u=(at.x-o.x)/d.size.x,v=(at.z-o.z)/d.size.z;
+                int res=d.holesResolution;
+                if(res>0&&u>=0f&&u<=1f&&v>=0f&&v<=1f){
+                    bool hole=d.IsHole(Mathf.Min(res-1,Mathf.FloorToInt(u*res)),Mathf.Min(res-1,Mathf.FloorToInt(v*res)));
+                    detail+=$" terrainHoleAtContact={hole} terrainY={o.y+d.GetInterpolatedHeight(u,v):F3}";
+                }
+            }
+        }
+        return detail;
     }
 }

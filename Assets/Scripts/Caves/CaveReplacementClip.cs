@@ -111,6 +111,9 @@ public sealed class CaveReplacementClip : MonoBehaviour {
  }
  return Commit(Compute(seed,vertices,normals,uv,triangles,hasNormals,matrix,inverse,cuts),relevant,currentSet,matrix,hasNormals);
  }
+ // Read-only movement diagnostics: never alter or disable a live collider.
+ internal string DescribeMovementClip65() =>
+  $"caveClipPending={pending!=null} caveClipReady={(pending!=null&&pending.IsCompleted)} appliedCuts={previousSet.Count} requestedCuts={(pending!=null?pendingSet.Count:previousSet.Count)}";
  bool pendingNormals;
  static ClipResult Compute(List<List<V>> pieces,Vector3[] vertices,Vector3[] normals,Vector2[] uv,int[][] triangles,bool hasNormals,Matrix4x4 matrix,Matrix4x4 inverse,List<Bounds> cuts){
  int skipped=0,tested=0,indexedOut=0,inside=0;

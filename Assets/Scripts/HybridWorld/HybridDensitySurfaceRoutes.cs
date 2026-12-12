@@ -1,0 +1,440 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Unity.Mathematics;
+using UnityEngine;
+using Unlimited.Caves;
+using Unlimited.DensityTest;
+
+namespace Unlimited.HybridWorld
+{
+    public sealed partial class HybridDensityPatchProbe
+    {
+        // A route describes where virgin solid should become air. There is no
+        // per-route mesh, collider, material, saved field or chunk registry.
+        readonly Dictionary<Vector3Int,UndergroundCaveWorld.SurfaceRoute> unifiedRoutes=new();
+        readonly Dictionary<Vector3Int,UndergroundCaveWorld.SurfaceRoute> routeQueue=new();
+        UndergroundCaveWorld.SurfaceRoute processingRoute;
+        IEnumerator routeWork;
+        UndergroundCaveWorld.SurfaceRoute preparingRoute;
+        HashSet<Vector2Int> stagedNeighbours;
+        readonly HashSet<Vector3Int> appliedRouteSeeds=new();
+        float nextRouteUnload;
+        int routeWorkFrame=-1;
+
+        static bool RouteComplete(HybridDensityPatchProbe coordinator,UndergroundCaveWorld.SurfaceRoute route)
+        {
+            foreach(var address in route.bands.Keys) {
+                var w=coordinator.FindPatch(new double3(address.x,0,address.y));
+                if(!w||!w.ValidTileLease()||!w.appliedRouteSeeds.Contains(route.root))return false;
+                foreach(int y in route.bands[address])if(!w.meshBands.Contains(y)||!w.importedBands.Contains(y))return false;
+            }
+            return true;
+        }
+
+        internal static bool TryReuseSurfaceRoute(UndergroundCaveWorld world,GameObject module,Vector3Int root)
+        {
+            var c=startupCoordinator;
+            if(!c||!c.startupIndexReady)return false;
+            if(c.processingRoute!=null&&c.processingRoute.root==root&&c.processingRoute.world==world&&c.processingRoute.Current) {
+                c.processingRoute.module=module;return true;
+            }
+            if(c.routeQueue.TryGetValue(root,out var queued)&&queued.world==world&&queued.Current) {
+                queued.module=module;return true;
+            }
+            if(c.unifiedRoutes.TryGetValue(root,out var ready)&&ready.world==world&&RouteComplete(c,ready)) {
+                ready.module=module;return true;
+            }
+            return false;
+        }
+
+        internal static bool QueueSurfaceRoute(UndergroundCaveWorld.SurfaceRoute route)
+        {
+            var c=startupCoordinator;
+            if(!c||!c.startupIndexReady||c.shuttingDown)return false;
+            if(TryReuseSurfaceRoute(route.world,route.module,route.root))return true;
+            c.routeQueue[route.root]=route;
+            return true;
+        }
+
+        List<UndergroundCaveWorld.SurfaceRoute> GetDensityRoutes(Vector2Int address)
+        {
+            var c=worker?owner:this;
+            var result=new List<UndergroundCaveWorld.SurfaceRoute>();
+            if(!c)return result;
+            foreach(var route in c.unifiedRoutes.Values) {
+                if(route==null||!route.world||!route.affected.ContainsKey(address))continue;
+                if(preparingRoute!=null&&route.root==preparingRoute.root)continue;
+                result.Add(route);
+            }
+            if(preparingRoute!=null&&preparingRoute.affected.ContainsKey(address))result.Add(preparingRoute);
+            return result;
+        }
+
+        static HashSet<int> RouteBands(List<UndergroundCaveWorld.SurfaceRoute> routes,Vector2Int address)
+        {
+            var bands=new HashSet<int>();
+            foreach(var route in routes)
+                if(route.bands.TryGetValue(address,out var ys))bands.UnionWith(ys);
+            return bands;
+        }
+
+        // Same virgin-air subtraction used by the normal cave-to-dig conversion.
+        // For existing saved data, preserve the entire region influenced by a
+        // player operation, including its sampling halo. Never replay a brush
+        // on top of a saved field a second time.
+        void ImportUnifiedRoutes(List<UndergroundCaveWorld.SurfaceRoute> routes,int fromY,int toY,bool preserveEdits,bool detach=false)
+        {
+            using var timing=Unlimited.DigTiming.Measure("64.routeVirginImport");
+            var o=WorldCoordinates.DensityOrigin(activeKey);
+            int length=checked(toY-fromY+1);
+            if(length<2)return;
+            var merged=new float[checked(24*24*length)];
+            for(int i=0;i<merged.Length;i++)merged[i]=128f;
+            foreach(var route in routes) {
+                var samples=route.SampleColumns((int)o.x-4,(int)o.z-4,fromY,length);
+                if(samples==null)continue;
+                for(int i=0;i<merged.Length;i++)merged[i]=Mathf.Min(merged[i],samples[i]);
+            }
+            List<int> history=null;
+            if(preserveEdits&&owner) {
+                owner.IndexStrikes();
+                owner.strikeIndex.TryGetValue(new Vector2Int((int)o.x/16,(int)o.z/16),out history);
+            }
+            for(int x=0;x<24;x++)for(int z=0;z<24;z++) {
+                int index=activeField.IDX(x,z),offset=(x*24+z)*length;
+                var column=activeField.surfaceCache[index];
+                if(column==null||column.Count==0)continue;
+                float lx=activeField.GridToWorldX(x),lz=activeField.GridToWorldZ(z);
+                float wx=(float)o.x+8+lx,wz=(float)o.z+8+lz;
+                List<Vector2> protectedY=null;
+                if(history!=null)foreach(int n in history) {
+                    var p=owner.strikes[n];float r=owner.sizeStrikes[n].x+4f;
+                    if(Mathf.Abs(p.x-wx)>r||Mathf.Abs(p.z-wz)>r)continue;
+                    if(owner.shapeStrikes[n]==DensityBrushShape.Hemisphere)
+                        p.y+=owner.buildStrikes[n]?-owner.sizeStrikes[n].x*.5f:owner.sizeStrikes[n].x*.5f;
+                    if(protectedY==null)protectedY=new List<Vector2>();
+                    protectedY.Add(new Vector2(p.y-r-activeBaseY,p.y+r-activeBaseY));
+                }
+                if(protectedY!=null)protectedY.Sort((a,b)=>a.x.CompareTo(b.x));
+                bool copied=false;
+                void Cut(float lo,float hi) {
+                    if(hi<=lo)return;
+                    if(detach&&!copied){column=activeField.CopyWritableColumn(index);copied=true;}
+                    SubtractVirginVoid(column,lo,hi,lx,lz);
+                }
+                void Virgin(float lo,float hi) {
+                    lo=Mathf.Max(0,lo);hi=Mathf.Min(activeTopY-activeBaseY,hi);
+                    if(protectedY!=null)foreach(var block in protectedY) {
+                        if(block.y<=lo)continue;
+                        if(block.x>=hi)break;
+                        Cut(lo,Mathf.Min(hi,block.x));
+                        lo=Mathf.Max(lo,block.y);
+                        if(lo>=hi)return;
+                    }
+                    Cut(lo,hi);
+                }
+                bool open=merged[offset]<0;float start=fromY-activeBaseY;
+                for(int j=1;j<length;j++) {
+                    float a=merged[offset+j-1],b=merged[offset+j];
+                    if(a>=0&&b<0){start=fromY+j-1-activeBaseY+Mathf.Clamp01(a/(a-b));open=true;}
+                    else if(a<0&&b>=0&&open){Virgin(start,fromY+j-1-activeBaseY+Mathf.Clamp01(a/(a-b)));open=false;}
+                }
+                if(open)Virgin(start,toY-activeBaseY);
+            }
+        }
+
+        IEnumerator BuildGeometryBudgeted() =>
+            BuildGeometryCore(activeField,activeKey,activeBaseY,activeTopY,patch,meshes,null,false,true);
+
+        sealed class RouteMember
+        {
+            public Vector2Int address;
+            public HybridDensityPatchProbe previous, prepared;
+            public GameObject previousRoot;
+        }
+
+        IEnumerator BuildRoute(UndergroundCaveWorld.SurfaceRoute route)
+        {
+            var members=new List<RouteMember>();
+            var addresses=new HashSet<Vector2Int>(route.bands.Keys);
+            foreach(var a in route.affected.Keys)
+                if(FindPatch(new double3(a.x,0,a.y)))addresses.Add(a);
+            var ordered=new List<Vector2Int>(addresses);
+            var focus=WorldFocus(FindPlayerCamera());
+            ordered.Sort((a,b)=>(new Vector2(a.x+8-focus.x,a.y+8-focus.z)).sqrMagnitude.CompareTo((new Vector2(b.x+8-focus.x,b.y+8-focus.z)).sqrMagnitude));
+            int originalStrikeCount=strikes.Count;
+            bool committed=false,clipPrepared=false,clipStarted=false;
+            bool Valid() {
+                if(shuttingDown||!route.Current||!route.RootAlive||strikes.Count!=originalStrikeCount)return false;
+                foreach(var a in addresses)if(pending.ContainsKey(a))return false;
+                foreach(var m in members) {
+                    if(FindPatch(new double3(m.address.x,0,m.address.y))!=m.previous)return false;
+                    if(m.previous&&(!m.previous.ValidTileLease()||m.previous.patch!=m.previousRoot))return false;
+                    if(m.prepared&&!m.prepared.PreparedTerrainValid())return false;
+                }
+                return true;
+            }
+            try {
+                if(!Valid())yield break;
+                route.BeginSampling();
+                foreach(var a in ordered) {
+                    var old=FindPatch(new double3(a.x,0,a.y));
+                    members.Add(new RouteMember{address=a,previous=old,previousRoot=old?old.patch:null});
+                }
+                foreach(var m in members) {
+                    if(!Valid())yield break;
+                    var go=new GameObject("Hybrid Patch State");go.transform.SetParent(transform,false);
+                    var w=go.AddComponent<HybridDensityPatchProbe>();w.worker=true;w.owner=this;
+                    m.prepared=w;w.virginEntrance=!m.previous||m.previous.virginEntrance;
+                    w.preparingRoute=route;w.stagedNeighbours=addresses;
+                    // Existing edits are captured exactly as the autosave would.
+                    // They are not erased, and virgin members remain unsaved.
+                    var snapshot=m.previous?Capture(m.previous):null;
+                    using(Unlimited.DigTiming.Measure("64.prepareColumn"))
+                        w.PreparePatch(false,new Vector3(m.address.x+8,0,m.address.y+8),snapshot);
+                    yield return null;
+                    var e=w.BuildGeometryBudgeted();
+                    try {while(Valid()&&e.MoveNext())yield return e.Current;}
+                    finally {(e as IDisposable)?.Dispose();}
+                    if(!Valid())yield break;
+                    w.SealCubicField();
+                }
+                if(!Valid())yield break;
+                yield return null;
+                if(!Valid())yield break;
+                foreach(var a in route.affected.Keys)
+                    if(!addresses.Contains(a)&&FindPatch(new double3(a.x,0,a.y)))yield break;
+                // Precompute the root-module cuts with Step63's ordinary clipper.
+                // Old module geometry stays live while its background job runs.
+                // RefreshDeferred applies the ready mesh on this same frame.
+                var replace=new HashSet<HybridDensityPatchProbe>();
+                foreach(var m in members)if(m.previous)replace.Add(m.previous);
+                var bounds=new List<Bounds>();var guards=new Dictionary<Bounds,int>();
+                var futureCuts=new List<Bounds>();
+                int topology=-1;
+                while(Valid()) {
+                    if(topology!=columnTopologyRevision){
+                        foreach(var a in route.affected.Keys)
+                            if(!addresses.Contains(a)&&FindPatch(new double3(a.x,0,a.y)))yield break;
+                        topology=columnTopologyRevision;
+                        bounds.Clear();guards.Clear();
+                        foreach(var w in patches)if(w&&!replace.Contains(w))w.CollectCaveReplacementBounds(bounds,guards);
+                        foreach(var m in members)m.prepared.CollectPreparedBounds(bounds,guards);
+                        CaveReplacementClip.BuildOverlapCuts(bounds,new HashSet<Bounds>(bounds),guards,Mathf.Clamp(route.world.caveDensityOverlap,0f,1f),futureCuts);
+                    }
+                    clipStarted=true;
+                    using(Unlimited.DigTiming.Measure("54.rootClipRefresh"))
+                        clipPrepared=route.world.PrepareUnifiedOwnership(route.root,futureCuts);
+                    if(clipPrepared)break;
+                    Unlimited.DigTiming.Count("64.rootClipYield",1);
+                    yield return null;
+                }
+                if(!clipPrepared||!Valid())yield break;
+                // Keep old meshes/ordinary terrain live until every new column
+                // is ready. The common activation method owns the Terrain lease.
+                using(Unlimited.DigTiming.Measure("64.commitRoute")) {
+                    var prepared=new List<HybridDensityPatchProbe>(members.Count);
+                    foreach(var m in members)prepared.Add(m.prepared);
+                    ActivatePreparedPatches(prepared,false);
+                    // Commit: transfer the original terrain mask from a replaced
+                    // owner, then install the new owner in the one ordinary index.
+                    foreach(var m in members) {
+                        var w=m.prepared;
+                        if(m.previous) {
+                            using var retireTiming=Unlimited.DigTiming.Measure("65.retireOldWorker");
+                            w.original=m.previous.original;
+                            m.previous.original=null;
+                            dirtyPatches.Remove(m.previous);
+                            patches.Remove(m.previous);
+                            m.previous.Restore();Destroy(m.previous.gameObject);
+                        }
+                        w.stagedNeighbours=null;w.preparingRoute=null;
+                        using(Unlimited.DigTiming.Measure("65.registerColumn"))RegisterPatch(w);
+                        if(!w.virginEntrance){dirtyPatches.Add(w);saveDirty=true;}
+                    }
+                    unifiedRoutes[route.root]=route;
+                    committed=true;
+                    Physics.SyncTransforms();
+                    route.world.NotifyUnifiedDensityCommitted();
+                    Unlimited.DigTiming.Count("60.meshCommit",1);
+                    Debug.Log($"[CaveUnifiedDensity64] COMMIT root={route.root} columns={members.Count} registry={columnOwners.Count} sections={sectionOwners.Count}");
+                }
+            } finally {
+                route.EndSampling();
+                if(!committed) {
+                    // No old patch was discarded during preparation. A failed
+                    // activation restores exactly the terrain mask it observed.
+                    foreach(var m in members)if(m.prepared){m.prepared.Restore();Destroy(m.prepared.gameObject);}
+                }
+                if(clipStarted&&route.world)route.world.EndUnifiedOwnership(route.root,clipPrepared,committed);
+            }
+        }
+
+        void CancelUnifiedRoutes()
+        {
+            if(routeWork is IDisposable disposable)disposable.Dispose();
+            routeWork=null;processingRoute=null;routeQueue.Clear();unifiedRoutes.Clear();
+        }
+
+        bool CanUnloadRoute(UndergroundCaveWorld.SurfaceRoute route,Vector3 focus)
+        {
+            if(route.RootAlive)return false;
+            bool any=false;
+            foreach(var a in route.bands.Keys) {
+                var w=FindPatch(new double3(a.x,0,a.y));
+                if(!w)continue;
+                any=true;
+                if(!w.virginEntrance)return false;
+                // Keep a complete walkable entrance while the player is nearby.
+                float dx=Mathf.Max(0,Mathf.Max(a.x-focus.x,focus.x-a.x-16));
+                float dz=Mathf.Max(0,Mathf.Max(a.y-focus.z,focus.z-a.y-16));
+                if(dx*dx+dz*dz<=50f*50f)return false;
+                foreach(var other in unifiedRoutes.Values)
+                    if(other!=route&&other.bands.ContainsKey(a))return false;
+                for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++) {
+                    var neighbour=a+new Vector2Int(x*16,z*16);
+                    if(route.bands.ContainsKey(neighbour))continue;
+                    if(FindPatch(new double3(neighbour.x,0,neighbour.y)))return false;
+                    if(pending.ContainsKey(neighbour))return false;
+                }
+            }
+            return !any||!route.RootAlive;
+        }
+
+        void TickUnifiedSurfaceRoutes()
+        {
+            if(worker||shuttingDown||loadFailed||!startupIndexReady||routeWorkFrame==Time.frameCount)return;
+            routeWorkFrame=Time.frameCount;
+            if(routeWork!=null) {
+                bool more=false;
+                try {more=routeWork.MoveNext();}
+                catch(Exception e){Debug.LogWarning("[CaveUnifiedDensity64] preparation failed: "+e);}
+                if(more)return;
+                if(routeWork is IDisposable disposable)disposable.Dispose();
+                var finished=processingRoute;processingRoute=null;routeWork=null;
+                if(finished!=null&&finished.RootAlive&&(!unifiedRoutes.TryGetValue(finished.root,out var done)||done!=finished))
+                    finished.world.RetryUnifiedSurfaceRoute(finished.module,finished.root);
+                return;
+            }
+            if(routeQueue.Count>0) {
+                var focus=WorldFocus(FindPlayerCamera());
+                UndergroundCaveWorld.SurfaceRoute next=null;
+                var dead=new List<Vector3Int>();float best=float.PositiveInfinity;
+                foreach(var entry in routeQueue) {
+                    var r=entry.Value;
+                    if(!r.RootAlive||!r.Current){dead.Add(entry.Key);if(r.RootAlive&&r.world)r.world.RetryUnifiedSurfaceRoute(r.module,r.root);continue;}
+                    float d=((Vector3)r.root*50+Vector3.one*25-focus).sqrMagnitude;
+                    if(d>=best)continue;next=r;best=d;
+                }
+                foreach(var key in dead)routeQueue.Remove(key);
+                if(next!=null) {
+                    routeQueue.Remove(next.root);processingRoute=next;routeWork=BuildRoute(next);
+                    return;
+                }
+            }
+            if(Time.unscaledTime<nextRouteUnload)return;
+            nextRouteUnload=Time.unscaledTime+.5f;
+            var pos=WorldFocus(FindPlayerCamera());
+            foreach(var r in unifiedRoutes.Values)
+                if(r.RootAlive&&!RouteComplete(this,r)&&!routeQueue.ContainsKey(r.root)){
+                    if(r.world)r.world.RetryUnifiedSurfaceRoute(r.module,r.root);
+                    // The retry coroutine will replan against current MapMagic tiles.
+                    nextRouteUnload=Time.unscaledTime+2f;return;
+                }
+            UndergroundCaveWorld.SurfaceRoute remove=null;
+            foreach(var r in unifiedRoutes.Values)if(CanUnloadRoute(r,pos)){remove=r;break;}
+            if(remove==null)return;
+            foreach(var a in remove.bands.Keys) {
+                var w=FindPatch(new double3(a.x,0,a.y));
+                if(!w||!w.virginEntrance)continue;
+                patches.Remove(w);w.Restore();Destroy(w.gameObject);
+            }
+            unifiedRoutes.Remove(remove.root);
+            Physics.SyncTransforms();
+            if(remove.world)remove.world.NotifyUnifiedDensityCommitted();
+            Unlimited.DigTiming.Count("64.routeUnloaded",1);
+        }
+
+        [ContextMenu("Audit unified Density mesh path (Step64)")]
+        void AuditUnifiedDensityMesh64()
+        {
+            // Run manually while in Play Mode, so this is not a startup stall.
+            if(!Application.isPlaying)return;
+            var go=new GameObject("Unified Density audit");
+            Mesh immediate=null,deferred=null;
+            try {
+                var cfg=go.AddComponent<DensityWorldConfig>();
+                cfg.width=24;cfg.depth=24;cfg.height=65;cfg.noDigBorderVoxels=0;
+                var f=new DensitySurfaceField(cfg);
+                for(int x=0;x<24;x++)for(int z=0;z<24;z++){
+                    float wx=f.GridToWorldX(x),wz=f.GridToWorldZ(z);
+                    var col=new List<SurfacePoint>{
+                        new SurfacePoint{y=0,kind=SurfaceKind.Ceiling,realX=wx,realZ=wz},
+                        new SurfacePoint{y=31.25f+Mathf.Sin(wx*.2f),kind=SurfaceKind.Top,realX=wx,realZ=wz}};
+                    f.surfaceCache[f.IDX(x,z)]=col;
+                    if(wx*wx+wz*wz<36f)SubtractVirginVoid(col,18.2f+Mathf.Sin(wz*.3f),25.8f,wx,wz);
+                }
+                f.MarkGridSample(12,22,12,true);
+                using(var pipeline=new DensityMeshPipeline(f,localSections:true)){
+                    immediate=pipeline.BuildChunkMesh(2,16,2,22,32,22);
+                    using(var job=pipeline.ScheduleChunkMesh(2,16,2,22,32,22,true))deferred=job.Finish();
+                }
+                if(!immediate||!deferred)throw new Exception("Missing audit geometry");
+                var a=immediate.vertices;var b=deferred.vertices;
+                var ta=immediate.triangles;var tb=deferred.triangles;
+                if(a.Length!=b.Length||ta.Length!=tb.Length)throw new Exception("Different mesh dimensions");
+                for(int j=0;j<a.Length;j++)if(!a[j].Equals(b[j]))throw new Exception("Vertex mismatch "+j);
+                for(int j=0;j<ta.Length;j++)if(ta[j]!=tb[j])throw new Exception("Index mismatch "+j);
+                Debug.Log($"[CaveUnifiedDensity64] AUDIT PASS: identical {a.Length} vertices and {ta.Length/3} triangles, including sharp grid sample");
+            }catch(Exception e){Debug.LogError("[CaveUnifiedDensity64] AUDIT FAIL: "+e);}
+            finally{if(immediate)Destroy(immediate);if(deferred)Destroy(deferred);Destroy(go);}
+        }
+
+        bool RoutePendingAt(Vector3 feet,float radius)
+        {
+            var address=new Vector2Int(Mathf.FloorToInt(feet.x/16f)*16,Mathf.FloorToInt(feet.z/16f)*16);
+            bool Near(UndergroundCaveWorld.SurfaceRoute route){
+                if(route==null||!route.RootAlive)return false;
+                for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++) {
+                    var a=address+new Vector2Int(x*16,z*16);
+                    if(!route.bands.TryGetValue(a,out var bands))continue;
+                    float dx=Mathf.Max(0,Mathf.Max(a.x-feet.x,feet.x-a.x-16));
+                    float dz=Mathf.Max(0,Mathf.Max(a.y-feet.z,feet.z-a.y-16));
+                    if(dx*dx+dz*dz>radius*radius)continue;
+                    foreach(int y in bands)if(feet.y>=y-radius&&feet.y<=y+16+radius)return true;
+                }
+                return false;
+            }
+            if(Near(processingRoute))return true;
+            foreach(var route in routeQueue.Values)if(Near(route))return true;
+            return false;
+        }
+        bool TryUnifiedRouteSample(int x,int y,int z,out float value)
+        {
+            value=0;bool found=false;
+            foreach(var route in unifiedRoutes.Values)
+                if(route.TrySample(x,y,z,out var d)){value=found?Mathf.Max(value,-d):-d;found=true;}
+            return found;
+        }
+        int CountUnifiedSections(int x,int z)
+        {
+            var w=FindPatch(new double3(x*16,0,z*16));
+            return w?w.ownedSectionKeys.Count:0;
+        }
+        void DescribeUnifiedSection(Vector3Int key,System.Text.StringBuilder log)
+        {
+            var wk=new WorldChunkKey(key.x,key.y,key.z);
+            var w=FindPatch(new double3(key.x*16,0,key.z*16));
+            var address=new Vector2Int(key.x*16,key.z*16);
+            bool scheduled=false;
+            if(processingRoute!=null)scheduled=processingRoute.bands.ContainsKey(address);
+            foreach(var r in routeQueue.Values)if(r.bands.ContainsKey(address))scheduled=true;
+            log.AppendLine($"  unified owner={(bool)w} queued={scheduled} imported={(w&&w.importedBands.Contains(key.y*16))} renderBand={(w&&w.meshBands.Contains(key.y*16))}");
+            if(TryGetDensitySection(wk,out var collider)){
+                var f=collider.GetComponent<MeshFilter>();var r=collider.GetComponent<MeshRenderer>();
+                log.AppendLine($"  mesh={collider.name} verts={collider.sharedMesh.vertexCount} sameMesh={(f&&f.sharedMesh==collider.sharedMesh)} renderer={(r&&r.enabled)} collider={collider.enabled}");
+            }else log.AppendLine("  no indexed mesh (uniform or unbuilt section)");
+        }
+    }
+}

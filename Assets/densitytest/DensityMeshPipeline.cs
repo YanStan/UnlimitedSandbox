@@ -87,105 +87,50 @@ namespace Unlimited.DensityTest
             else nativeData = new DensityNativeData(field, Allocator.Persistent);
         }
 
-        public Mesh BuildChunkMesh(
-            int startX,
-            int startY,
-            int startZ,
-            int endX,
-            int endY,
-            int endZ)
+        public Mesh BuildChunkMesh(int startX,int startY,int startZ,int endX,int endY,int endZ)
         {
-            int3 faceOrigin = new int3(
-                startX,
-                startY,
-                startZ
-            );
+            using var request = ScheduleChunkMesh(startX,startY,startZ,endX,endY,endZ,false);
+            return request?.Finish();
+        }
 
-            int3 faceSize = new int3(
-                endX - startX,
-                endY - startY,
-                endZ - startZ
-            );
+        // The one production mesh path. Callers can wait now (digging) or yield
+        // until ready (streaming); the field, sampling, masks and face ownership are identical.
+        public ChunkMeshRequest ScheduleChunkMesh(int startX,int startY,int startZ,int endX,int endY,int endZ,bool deferred=true)
+        {
+            var origin=new int3(startX,startY,startZ);
+            var size=new int3(endX-startX,endY-startY,endZ-startZ);
+            return math.any(size<=0)?null:new ChunkMeshRequest(this,origin,size,deferred?Allocator.Persistent:Allocator.TempJob);
+        }
 
-            if (math.any(faceSize <= 0))
-                return null;
-
-            // Include one additional layer of cells
-            // for shared chunk boundaries.
-
-            int3 cellOrigin = faceOrigin - 1;
-            int3 cellSize = faceSize + 1;
-
-            // Each cell requires its eight corners.
-
-            int3 densityOrigin = cellOrigin - 1;
-            int3 densitySize = cellSize + 3;
-
-            int densityCount = checked(
-                densitySize.x *
-                densitySize.y *
-                densitySize.z
-            );
-
-            int cellCount = checked(
-                cellSize.x *
-                cellSize.y *
-                cellSize.z
-            );
-
-            int faceCount = checked(
-                faceSize.x *
-                faceSize.y *
-                faceSize.z
-            );
-
-            NativeArray<float> densities = default;
-            NativeArray<byte> sharpMask = default;
-
-            NativeArray<DensityCellVertex>
-                cellVertices = default;
-
-            NativeArray<DensityCellFaces>
-                faces = default;
-
-            NativeArray<int> vertexRemap = default;
-
-            JobHandle lastHandle = default;
-
-            try
+        public sealed class ChunkMeshRequest : IDisposable
+        {
+            readonly DensityMeshPipeline pipeline;
+            NativeArray<float> densities;
+            NativeArray<byte> sharpMask;
+            NativeArray<DensityCellVertex> cellVertices;
+            NativeArray<DensityCellFaces> faces;
+            NativeArray<int> vertexRemap;
+            JobHandle lastHandle;
+            bool disposed,consumed;
+            readonly System.Diagnostics.Stopwatch timer=System.Diagnostics.Stopwatch.StartNew();
+            public bool IsCompleted => lastHandle.IsCompleted;
+            internal ChunkMeshRequest(DensityMeshPipeline pipeline,int3 faceOrigin,int3 faceSize,Allocator allocator)
             {
-                densities = new NativeArray<float>(
-                    densityCount,
-                    Allocator.TempJob,
-                    NativeArrayOptions.UninitializedMemory
-                );
-
-                cellVertices =
-                    new NativeArray<DensityCellVertex>(
-                        cellCount,
-                        Allocator.TempJob,
-                        NativeArrayOptions.UninitializedMemory
-                    );
-
-                faces =
-                    new NativeArray<DensityCellFaces>(
-                        faceCount,
-                        Allocator.TempJob,
-                        NativeArrayOptions.UninitializedMemory
-                    );
-
-                vertexRemap = new NativeArray<int>(
-                    cellCount,
-                    Allocator.TempJob,
-                    NativeArrayOptions.UninitializedMemory
-                );
-
-                var timer =
-                    System.Diagnostics.Stopwatch.StartNew();
-
+                this.pipeline=pipeline;
+                var field=pipeline.field;
+                int3 cellOrigin=faceOrigin-1,cellSize=faceSize+1;
+                int3 densityOrigin=cellOrigin-1,densitySize=cellSize+3;
+                int densityCount=checked(densitySize.x*densitySize.y*densitySize.z);
+                int cellCount=checked(cellSize.x*cellSize.y*cellSize.z);
+                int faceCount=checked(faceSize.x*faceSize.y*faceSize.z);
+                try {
+                    densities=new NativeArray<float>(densityCount,allocator,NativeArrayOptions.UninitializedMemory);
+                    cellVertices=new NativeArray<DensityCellVertex>(cellCount,allocator,NativeArrayOptions.UninitializedMemory);
+                    faces=new NativeArray<DensityCellFaces>(faceCount,allocator,NativeArrayOptions.UninitializedMemory);
+                    vertexRemap=new NativeArray<int>(cellCount,allocator,NativeArrayOptions.UninitializedMemory);
                 // JOB 1: Calculate density.
 
-                if (localSections)
+                if (pipeline.localSections)
                 {
                     // GetCube evaluates complete aligned 16^3 cubes, so include their
                     // full Y extent, not merely the face window. Cached values remain
@@ -193,12 +138,12 @@ namespace Unlimited.DensityTest
                     int minY = FloorCube(densityOrigin.y) * CubeSize;
                     int maxY = FloorCube(densityOrigin.y + densitySize.y - 1) * CubeSize + CubeSize - 1;
                     using (Unlimited.DigTiming.Measure("sectionNative"))
-                        nativeData = windowIndex.Build(minY, maxY);
-                    Unlimited.DigTiming.Count("sectionNativePoints",nativeData.Points.Length);
-                    try { FillFromCubes(densityOrigin, densitySize, densities); }
-                    finally { nativeData.Dispose(); nativeData = null; }
+                        pipeline.nativeData = pipeline.windowIndex.Build(minY, maxY);
+                    Unlimited.DigTiming.Count("sectionNativePoints",pipeline.nativeData.Points.Length);
+                    try { pipeline.FillFromCubes(densityOrigin, densitySize, densities); }
+                    finally { pipeline.nativeData.Dispose(); pipeline.nativeData = null; }
                 }
-                else FillFromCubes(densityOrigin, densitySize, densities);
+                else pipeline.FillFromCubes(densityOrigin, densitySize, densities);
 
                 // Explicit block edits override cave wall-cut blended signs only at
                 // the edited lattice sample. The density columns still carry the edit.
@@ -210,12 +155,11 @@ namespace Unlimited.DensityTest
                     densities[(d.x * densitySize.y + d.y) * densitySize.z + d.z] = entry.Value ? -0.5f : 0.5f;
                 }
 
-                // JOB 2: Surface Nets for all cells; replace only marked sharp cells.
                 bool hasSharp = false;
                 var maskTimer = System.Diagnostics.Stopwatch.StartNew();
                 if (field.HasSharpCells)
                 {
-                    sharpMask = new NativeArray<byte>(cellCount, Allocator.TempJob);
+                    sharpMask = new NativeArray<byte>(cellCount, allocator);
                     for (int i = 0; i < cellCount; i++)
                     {
                         int3 c = cellOrigin + new int3(i / (cellSize.y * cellSize.z), i / cellSize.z % cellSize.y, i % cellSize.z);
@@ -241,7 +185,7 @@ namespace Unlimited.DensityTest
                         }
                     }
                 }
-                SharpMaskMilliseconds += maskTimer.Elapsed.TotalMilliseconds;
+                pipeline.SharpMaskMilliseconds += maskTimer.Elapsed.TotalMilliseconds;
                 var smoothJob = new DensitySurfaceNetsJob
                 {
                     Densities = densities, CellVertices = cellVertices,
@@ -252,7 +196,7 @@ namespace Unlimited.DensityTest
                 lastHandle = smoothJob.Schedule(cellCount, 64, lastHandle);
                 if (hasSharp)
                 {
-                    DualSections++;
+                    pipeline.DualSections++;
                     var dualJob = new DualContouringPipelineJob
                     {
                         SharpMask = sharpMask,
@@ -294,176 +238,35 @@ namespace Unlimited.DensityTest
                     lastHandle
                 );
 
-                // Wait for the entire dependency chain.
 
-                lastHandle.Complete();
+                    JobHandle.ScheduleBatchedJobs();
+                } catch {Dispose();throw;}
+            }
 
+            public Mesh Finish()
+            {
+                if(disposed||consumed)throw new InvalidOperationException("Density mesh request already consumed");
+                consumed=true;
+                using(Unlimited.DigTiming.Measure("64.meshComplete"))lastHandle.Complete();
                 timer.Stop();
-
-                TotalJobsMilliseconds +=
-                    timer.Elapsed.TotalMilliseconds;
-
-                TotalSections++;
-                TotalDensitySamples += densityCount;
-                TotalCells += cellCount;
-
-                // Assemble the final Unity mesh.
-
+                pipeline.TotalJobsMilliseconds+=timer.Elapsed.TotalMilliseconds;
+                pipeline.TotalSections++;
+                pipeline.TotalDensitySamples+=densities.Length;
+                pipeline.TotalCells+=cellVertices.Length;
                 timer.Restart();
-
-                Mesh mesh = AssembleMeshCore(
-                    cellVertices,
-                    faces,
-                    vertexRemap
-                );
-
-                if (mesh) { TotalVertices += mesh.vertexCount; TotalTriangles += (long)mesh.GetIndexCount(0) / 3; }
-                timer.Stop();
-
-                TotalAssemblyMilliseconds +=
-                    timer.Elapsed.TotalMilliseconds;
-
+                var mesh=AssembleMeshCore(cellVertices,faces,vertexRemap);
+                if(mesh){pipeline.TotalVertices+=mesh.vertexCount;pipeline.TotalTriangles+=(long)mesh.GetIndexCount(0)/3;}
+                pipeline.TotalAssemblyMilliseconds+=timer.Elapsed.TotalMilliseconds;
                 return mesh;
             }
-            finally
-            {
-                // Ensure no job is using native memory
-                // before releasing it.
-
+            public void Dispose(){
+                if(disposed)return;disposed=true;
                 lastHandle.Complete();
-
-                if (sharpMask.IsCreated) sharpMask.Dispose();
-
-                if (vertexRemap.IsCreated)
-                    vertexRemap.Dispose();
-
-                if (faces.IsCreated)
-                    faces.Dispose();
-
-                if (cellVertices.IsCreated)
-                    cellVertices.Dispose();
-
-                if (densities.IsCreated)
-                    densities.Dispose();
-            }
-        }
-
-        // Pre-sampled cave field: use the very same smooth-cell, face and mesh
-        // assembly implementation as digging. Face ownership is by lattice edge,
-        // not by the first vertex of a triangle (which depends on winding).
-        public static Mesh BuildSampledChunkMesh(float[] field, Vector3Int key,
-            Dictionary<Vector3Int, float[]> neighbors, out int seamQuads)
-        {
-            if (field == null || field.Length != 8000) throw new ArgumentException("Expected 20 cubed samples");
-            seamQuads = 0;
-            var densityOrigin = new int3(-2);
-            var densitySize = new int3(20);
-            var cellOrigin = new int3(-1);
-            var cellSize = new int3(18);
-            var faceSize = new int3(17);
-            using (var densities = new NativeArray<float>(field, Allocator.TempJob))
-            using (var cells = new NativeArray<DensityCellVertex>(5832, Allocator.TempJob))
-            using (var faces = new NativeArray<DensityCellFaces>(4913, Allocator.TempJob))
-            using (var remap = new NativeArray<int>(5832, Allocator.TempJob))
-            {
-                var handle = new DensitySurfaceNetsJob {
-                    Densities = densities, CellVertices = cells,
-                    DensityGridOrigin = densityOrigin, DensityGridSize = densitySize,
-                    CellGridOrigin = cellOrigin, CellGridSize = cellSize,
-                    WorldWidth = 0, WorldDepth = 0
-                }.Schedule(cells.Length, 64);
-                try {
-                    handle = new DensityFacesJob {
-                        Densities = densities, CellVertices = cells, Faces = faces,
-                        DensityGridOrigin = densityOrigin, DensityGridSize = densitySize,
-                        CellGridOrigin = cellOrigin, CellGridSize = cellSize,
-                        FaceGridOrigin = int3.zero, FaceGridSize = faceSize
-                    }.Schedule(faces.Length, 64, handle);
-                } finally { using (Unlimited.DigTiming.Measure("54.meshJobsWait")) handle.Complete(); }
-                // The extra positive layer is needed only on exposed boundaries.
-                // Internal edges belong to the section containing their anchor.
-                using (Unlimited.DigTiming.Measure("54.faceOwnership")) {
-                var faceArray = faces;
-                for (int i = 0; i < faces.Length; i++) {
-                    int x = i / 289, y = i / 17 % 17, z = i % 17;
-                    if (x == 16 || y == 16 || z == 16) {
-                        var next = key + new Vector3Int(x == 16 ? 1 : 0, y == 16 ? 1 : 0, z == 16 ? 1 : 0);
-                        if (neighbors.ContainsKey(next)) { faceArray[i] = default; continue; }
-                    }
-                    if (x == 0 || y == 0 || z == 0 || x == 16 || y == 16 || z == 16) {
-                        var f = faces[i]; seamQuads += f.xFace.active + f.yFace.active + f.zFace.active;
-                    }
-                }
-                }
-                return AssembleMeshCore(cells, faces, remap);
-            }
-        }
-
-        // Persistent buffers may survive more than four frames.
-        public sealed class SampledMeshRequest : IDisposable
-        {
-            NativeArray<float> densities;
-            NativeArray<DensityCellVertex> cells;
-            NativeArray<DensityCellFaces> faces;
-            NativeArray<int> remap;
-            JobHandle handle;
-            bool disposed, consumed;
-            public bool IsCompleted => handle.IsCompleted;
-            public SampledMeshRequest(float[] field)
-            {
-                if (field == null || field.Length != 8000) throw new ArgumentException("Expected 20 cubed samples");
-                try {
-                    densities = new NativeArray<float>(field, Allocator.Persistent);
-                    cells = new NativeArray<DensityCellVertex>(5832, Allocator.Persistent);
-                    faces = new NativeArray<DensityCellFaces>(4913, Allocator.Persistent);
-                    remap = new NativeArray<int>(5832, Allocator.Persistent);
-                    handle = new DensitySurfaceNetsJob {
-                        Densities = densities, CellVertices = cells,
-                        DensityGridOrigin = new int3(-2), DensityGridSize = new int3(20),
-                        CellGridOrigin = new int3(-1), CellGridSize = new int3(18),
-                        WorldWidth = 0, WorldDepth = 0
-                    }.Schedule(cells.Length, 64);
-                    handle = new DensityFacesJob {
-                        Densities = densities, CellVertices = cells, Faces = faces,
-                        DensityGridOrigin = new int3(-2), DensityGridSize = new int3(20),
-                        CellGridOrigin = new int3(-1), CellGridSize = new int3(18),
-                        FaceGridOrigin = int3.zero, FaceGridSize = new int3(17)
-                    }.Schedule(faces.Length, 64, handle);
-                    JobHandle.ScheduleBatchedJobs();
-                } catch { Dispose(); throw; }
-            }
-            public Mesh Finish(Vector3Int key, Dictionary<Vector3Int,float[]> neighbors, out int seamQuads)
-            {
-                if (disposed || consumed || !IsCompleted) throw new InvalidOperationException("Mesh request not ready");
-                consumed = true;
-                seamQuads = 0;
-                using (Unlimited.DigTiming.Measure("61.completeReady")) handle.Complete();
-                // The extra positive layer is needed only on exposed boundaries.
-                // Internal edges belong to the section containing their anchor.
-                using (Unlimited.DigTiming.Measure("54.faceOwnership")) {
-                var faceArray = faces;
-                for (int i = 0; i < faces.Length; i++) {
-                    int x = i / 289, y = i / 17 % 17, z = i % 17;
-                    if (x == 16 || y == 16 || z == 16) {
-                        var next = key + new Vector3Int(x == 16 ? 1 : 0, y == 16 ? 1 : 0, z == 16 ? 1 : 0);
-                        if (neighbors.ContainsKey(next)) { faceArray[i] = default; continue; }
-                    }
-                    if (x == 0 || y == 0 || z == 0 || x == 16 || y == 16 || z == 16) {
-                        var f = faces[i]; seamQuads += f.xFace.active + f.yFace.active + f.zFace.active;
-                    }
-                }
-                }
-                return AssembleMeshCore(cells, faces, remap);
-            }
-            public void Dispose()
-            {
-                if (disposed) return;
-                disposed = true;
-                handle.Complete();
-                if (remap.IsCreated) remap.Dispose();
-                if (faces.IsCreated) faces.Dispose();
-                if (cells.IsCreated) cells.Dispose();
-                if (densities.IsCreated) densities.Dispose();
+                if(sharpMask.IsCreated)sharpMask.Dispose();
+                if(vertexRemap.IsCreated)vertexRemap.Dispose();
+                if(faces.IsCreated)faces.Dispose();
+                if(cellVertices.IsCreated)cellVertices.Dispose();
+                if(densities.IsCreated)densities.Dispose();
             }
         }
 

@@ -26,6 +26,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  readonly List<Variant>[] expandedVariants=new List<Variant>[64];
  readonly List<Variant> dedicatedEntranceVariants=new List<Variant>();
  void Awake(){
+  experimentalImportCaveDensity=true;
   loadRadius=50f; unloadRadius=50f; caveDensityOverlap=.5f; digPrewarmRadius=50f;
   ResolveCaveRockMaterial();LoadBakedDensity();
   for(int i=0;i<64;i++){variants[i]=new List<Variant>();expandedVariants[i]=new List<Variant>();}
@@ -492,6 +493,27 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   }
   return false;
  }
+ // A future ownership cut is prepared using the SAME Step63 background
+ // clipper. While it is pending, don't let the regular old-ownership
+ // refresh cancel it. Its mesh is applied only on the frame we commit.
+ Vector3Int? preparedOwnershipRoot;
+ internal bool PrepareUnifiedOwnership(Vector3Int root,List<Bounds> futureCuts){
+  if(!active.TryGetValue(root,out var go)||!go||!go.activeInHierarchy)return false;
+  if(!go.TryGetComponent<CaveReplacementClip>(out var clip))throw new System.InvalidOperationException("Root clip unavailable");
+  preparedOwnershipRoot=root;
+  return clip.RefreshDeferred(futureCuts);
+ }
+ internal void EndUnifiedOwnership(Vector3Int root,bool applied,bool committed){
+  if(preparedOwnershipRoot!=root)return;
+  preparedOwnershipRoot=null;
+  if(applied&&!committed&&active.TryGetValue(root,out var go)&&go&&go.TryGetComponent<CaveReplacementClip>(out var clip)){
+   // Only an exceptional failed activation needs to restore the old cut
+   // synchronously; the old Density/terrain geometry is again authoritative.
+   clip.Refresh(cutsByModule.TryGetValue(root,out var cuts)?cuts:emptyCuts);
+  }
+  clipTopologyDirty=true;dirtyModules.Add(root);nextClip=0f;
+ }
+ internal void NotifyUnifiedDensityCommitted(){clipTopologyDirty=true;nextClip=0f;}
  void LateUpdate(){
   if(Time.unscaledTime<nextClip)return; nextClip=Time.unscaledTime+0.2f;
   using var timing = Unlimited.DigTiming.Measure("caveLate");
@@ -499,8 +521,6 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   float overlap=Mathf.Clamp(caveDensityOverlap,0f,1f);
   using(Unlimited.DigTiming.Measure("caveOwnershipCollect"))
    if(experimentalImportCaveDensity) foreach(var p in FindObjectsByType<HybridDensityPatchProbe>(FindObjectsSortMode.None)) p.CollectCaveReplacementBounds(replacementBounds,overlap>0f?guardedFaces:null);
-  // Preserve entrance cuts when the ordinary digging clipper refreshes a module.
-  CaveSurfaceDigSource.CollectReplacementBounds(replacementBounds);
   bool boundsChanged=!lastReplacementBounds.SetEquals(replacementBounds);
   bool cutsChanged=boundsChanged||lastOverlap!=overlap||!SameGuards();
   bool seamSettingsChanged=lastRepair!=repairModuleSeams||lastClipMaterial!=material;
@@ -529,6 +549,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   int refreshed=0;
   using(Unlimited.DigTiming.Measure("caveClipRefresh"))foreach(var key in dirtyModules){
    if(!active.TryGetValue(key,out var go)||!go||!go.TryGetComponent<CaveReplacementClip>(out var clip))continue;
+   if(preparedOwnershipRoot.HasValue&&preparedOwnershipRoot.Value==key){pendingClips63.Add(key);continue;}
    if(!clip.RefreshDeferred(cutsByModule.TryGetValue(key,out var cuts)?cuts:emptyCuts))pendingClips63.Add(key);refreshed++;
   }
   Unlimited.DigTiming.Count("caveDirtyModules",refreshed);
@@ -537,7 +558,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  }
  void Clear(){
   using var timing=Unlimited.DigTiming.Measure("caveClear");
-  clipTopologyDirty=true;dirtyModules.Clear();pendingClips63.Clear();seams.Clear();
+  clipTopologyDirty=true;preparedOwnershipRoot=null;dirtyModules.Clear();pendingClips63.Clear();seams.Clear();
   foreach(var go in active.Values)if(go){go.SetActive(false);Destroy(go);}
   active.Clear();wanted.Clear();rejected.Clear();retry.Clear();next=0;surfaceWarmNext=0;surfaceWarmFound=false;
  }
