@@ -20,14 +20,24 @@ namespace Unlimited.Mobs
         private global::LionGuardianPlayerVisual visual;
         private Camera cam;
         private TestMonster target;
-        // Hold-to-attack locks a live in-range enemy, even if the ray slips
-        // briefly to the ground between two attacks.
-        private TestMonster heldAttackTarget;
-        private readonly Collider[] closeAimHits=new Collider[64];
+        // A queued swing must be issued by this frame's actual screen ray.
+        // Never revive a previous target or accept the virtual mining ray.
+        private TestMonster resolvedAttackTarget;
+        private int resolvedAttackFrame=-1;
+        private static bool DesktopInput => global::DesktopPointerAim.IsDesktop;
+        // Cached per input frame so attack, projectile and selection agree.
+        private TestMonster clickedMob, desktopAimTarget;
+        private Ray desktopAimRay;
+        private float desktopAimDistance;
+        private int desktopAimFrame=-1;
         private float protectedUntil;
-        private float nextStaffShot;
+        private float nextStaffShot, nextStaffBlockedNotice;
+        private int lastStaffAttemptFrame=-1;
         public const int StaffDamage=1000;
-        public const float StaffCooldown=.65f;
+        public const float StaffCooldown=.325f;
+        public const float StaffRange=30f;
+        public static bool StaffShotReady(int frame,int lastAttempt,float now,float nextShot)=>
+            frame!=lastAttempt && now>=nextShot;
         public bool CanConsumeHealing=>player && !player.IsWaitingForWorld && Health<MaxHealth;
         internal void Heal(int amount)
         {
@@ -35,35 +45,103 @@ namespace Unlimited.Mobs
             Health=Mathf.Min(MaxHealth,Health+amount);
             if(Health==MaxHealth)regenerationRemainder=0f;
         }
+        // Independent of the terrain/brush update. Later terrain patches may
+        // omit the old magic dispatch, and a world ray need not hit a diggable
+        // collider at all. Touch input still uses the existing TryFireStaff
+        // dispatch from HybridDensityPatchProbe, with its supplied tap ray.
+        void HandleDesktopStaffInput()
+        {
+            if(Application.isMobilePlatform || global::MobileTouchControls.Active!=null ||
+                InventoryRuntime.SelectedItem!=ItemId.OphanimStaff)return;
+            var mouse=Mouse.current;
+            if(mouse==null || (!mouse.leftButton.isPressed && !mouse.leftButton.wasPressedThisFrame) ||
+                mouse.rightButton.isPressed || Unlimited.HybridWorld.GridBrush.BlocksDesktopClick())return;
+            if(InventoryRuntime.BlocksWorldInput || Unlimited.RuntimePerformance.IsOpen)return;
+            if(!player)player=GetComponent<global::PlayerController>();
+            if(!cam && player)cam=player.GetComponentInChildren<Camera>();
+            if(!cam)
+            {
+                StaffBlocked("No active player camera");
+                return;
+            }
+            TryFireStaff(cam.ViewportPointToRay(new Vector3(.5f,.5f,0f)));
+        }
+        void StaffBlocked(string reason)
+        {
+            if(Time.unscaledTime<nextStaffBlockedNotice)return;
+            nextStaffBlockedNotice=Time.unscaledTime+1f;
+            Debug.LogWarning("[OphanimStaff] Cast blocked: "+reason,this);
+            InventoryRuntime.CombatWarning("Staff: "+reason);
+        }
         public bool TryFireStaff(Ray ray)
         {
-            if(!player || player.IsWaitingForWorld || player.IsFlying || InventoryRuntime.BlocksWorldInput ||
-                Unlimited.RuntimePerformance.IsOpen || !ItemCatalog.IsStaff(InventoryRuntime.SelectedItem) ||
-                Time.time<nextStaffShot)return false;
-            // Aim with the selected screen ray, but travel from the actual
-            // player, not a third-person camera positioned behind a wall.
-            Vector3 aim=ray.GetPoint(30f);
-            float nearest=30f;
-            foreach(var hit in Physics.RaycastAll(ray,30f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){
-                if(!hit.collider || hit.collider.transform.IsChildOf(transform) || hit.distance>=nearest)continue;
-                nearest=hit.distance;aim=hit.point;
+            if(!ItemCatalog.IsStaff(InventoryRuntime.SelectedItem) || InventoryRuntime.BlocksWorldInput ||
+                Unlimited.RuntimePerformance.IsOpen)return false;
+            if(!player)player=GetComponent<global::PlayerController>();
+            if(!player){StaffBlocked("Player controller missing");return false;}
+            if(player.IsWaitingForWorld)return false;
+            // Preserve the existing combat prohibition in creative flight;
+            // make the rejection visible instead of silently doing nothing.
+            if(player.IsFlying){StaffBlocked("Land before casting");return false;}
+            if(!cam)cam=player.GetComponentInChildren<Camera>();
+            TestMonster lockedMob;
+            float aimDistance;
+            if(DesktopInput)
+            {
+                if(!cam || !global::DesktopPointerAim.TryGetPosition(out _))return false;
+                // Capture the exact same object AND hit distance as the HUD.
+                // A second ray cannot substitute another creature for it.
+                lockedMob=ResolveDesktopAim(out ray);
+                aimDistance=desktopAimDistance;
             }
+            else lockedMob=Aim(ray,150f,out aimDistance);
+            if(!StaffShotReady(Time.frameCount,lastStaffAttemptFrame,Time.time,nextStaffShot))return false;
+            lastStaffAttemptFrame=Time.frameCount;
+            if(ray.direction.sqrMagnitude<.00001f){StaffBlocked("Invalid aim ray");return false;}
+
             Vector3 muzzle=transform.position+Vector3.up*1.25f+transform.right*.25f;
+            float aimRange=StaffRange+Vector3.Distance(ray.origin,muzzle);
+            // Unselected shots remain straight. Selected shots store the
+            // target identity and the clicked surface point in its own
+            // coordinates, then follow the living model during flight.
+            Vector3 aim=ray.GetPoint(lockedMob?aimDistance:Mathf.Min(aimDistance,aimRange));
             Vector3 dir=aim-muzzle;
             if(dir.sqrMagnitude<.001f)dir=ray.direction;
-            MagicProjectile.FireStaff(this,muzzle,dir.normalized,StaffDamage);
+
+            // Spend a charge only after a projectile exists. The per-frame
+            // guard still prevents the terrain and direct input paths from
+            // each launching a shot for the same click.
+            var bolt=MagicProjectile.FireStaff(this,muzzle,dir.normalized,StaffDamage,lockedMob,aim);
+            if(!bolt)
+            {
+                nextStaffShot=Time.time+StaffCooldown;
+                StaffBlocked("Fireball creation failed; see Console");
+                return false;
+            }
+            if(!InventoryRuntime.TryWearSelectedTool(ItemId.OphanimStaff,out int remaining))
+            {
+                bolt.CancelStaffLaunch();
+                nextStaffShot=Time.time+StaffCooldown;
+                StaffBlocked("No selected staff charge");
+                return false;
+            }
             nextStaffShot=Time.time+StaffCooldown;
-            InventoryRuntime.WearSelectedTool();
+            if(!visual)visual=GetComponent<global::LionGuardianPlayerVisual>();
+            if(visual)visual.RequestStaffCast();
+            else Debug.LogWarning("[OphanimStaff] Cast animation component missing",this);
+            Debug.Log($"[OphanimStaff] Fired; target={(lockedMob?lockedMob.DisplayName:"free shot")}; durability={remaining}; range={StaffRange}m; damage={StaffDamage}",this);
             return true;
         }
         internal void StaffImpact(TestMonster mob,Vector3 origin,int damage)
         {
             if(!mob || mob.Health<=0)return;
+            int before=mob.Health;
+            string enemyName=mob.DisplayName;
             mob.HitMagic(damage);
-            if(mob && mob.Health>0){mob.ReceiveKnockback(origin);lastHit=mob;showHitUntil=Time.time+1f;Select(mob);}
+            int after=mob?mob.Health:0;
+            Debug.Log($"[OphanimStaff] Hit {enemyName}: HP {before} -> {after}",this);
+            if(mob && mob.Health>0)mob.ReceiveKnockback(origin);
         }
-        private float showHitUntil;
-        private TestMonster lastHit;
         private static PlayerCombat active;
         private Material outlineMaterial;
         private readonly List<Renderer> outlined=new List<Renderer>();
@@ -77,10 +155,11 @@ namespace Unlimited.Mobs
             outlineMaterial=Resources.Load<Material>("Unlimited/BloodstoneOutline");
         }
         // Sole calculation for all incoming damage (melee and projectiles).
-        public static int CalculateReceivedDamage(int rawDamage,int armorPercent)
+        public static int CalculateReceivedDamage(int rawDamage,int armorPercent)=>CalculateReceivedDamage(rawDamage,(float)armorPercent);
+        public static int CalculateReceivedDamage(int rawDamage,float armorPercent)
         {
             if(rawDamage<=0)return 0;
-            int remainingPercent=100-Mathf.Clamp(armorPercent,0,100);
+            float remainingPercent=100f-Mathf.Clamp(armorPercent,0f,100f);
             if(remainingPercent==0)return 0;
             return System.Math.Max(1,(int)System.Math.Round(rawDamage*(double)remainingPercent/100.0));
         }
@@ -91,7 +170,7 @@ namespace Unlimited.Mobs
             if(!CanBeHit || damage<=0)return;
 
             // 1. Snapshot protection BEFORE the strike wears or breaks armor.
-            int protection=InventoryRuntime.ArmorProtection;
+            float protection=InventoryRuntime.ArmorProtectionExact;
             // 2. Reduce the raw attack by that percentage; only then reduce HP.
             int received=CalculateReceivedDamage(damage,protection);
             int remainingHealth=Mathf.Max(0,Health-received);
@@ -120,6 +199,9 @@ namespace Unlimited.Mobs
         }
         void Update()
         {
+            // Do not put input after the knockback/health guard: those
+            // conditions are unrelated to an accepted staff cast.
+            HandleDesktopStaffInput();
             // PlayerController moves first; apply the impulse before the
             // avatar/camera LateUpdate so they follow the same position.
             if(!CanBeHit || !knockbackController || !knockbackController.enabled)
@@ -149,80 +231,142 @@ namespace Unlimited.Mobs
             if(!player || player.IsWaitingForWorld || player.IsFlying || !mob || mob.Health<=0 ||
                 Unlimited.Items.InventoryRuntime.IsOpen || Unlimited.RuntimePerformance.IsOpen)return false;
             if(ItemCatalog.IsStaff(InventoryRuntime.SelectedItem)||!RequireWeapon())return false;
-            Vector3 d=mob.transform.position-transform.position;
-            if(d.sqrMagnitude>3.5f*3.5f || Mathf.Abs(d.y)>2f)return false;
-            if(!TestMonster.ClearLine(transform.position+Vector3.up*.9f,mob.transform.position+Vector3.up*.9f,transform,mob.transform))return false;
+            if(!ReachableCombatTarget(mob))return false;
+            // The target was captured at click / start of this swing.
+            // Later cursor motion must not cancel or redirect an accepted
+            // attack. ReachableCombatTarget still checks distance and walls
+            // at the authored impact phase.
             var item=InventoryRuntime.SelectedItem;
             float multiplier=WeaponMultiplier(item)*ItemCatalog.ToolCombatMultiplier(item);
             int before=mob.Health;mob.Hit(multiplier);
             if(mob.Health>=before && multiplier>=1f)return false;
             if(mob && mob.Health>0)mob.ReceiveKnockback(transform.position);
             Unlimited.Items.InventoryRuntime.WearSelectedTool();
-            lastHit=mob;showHitUntil=Time.time+1f;
-            if(mob && mob.Health>0)Select(mob);
             return true;
         }
-        TestMonster Aim(Ray ray)
+        TestMonster Aim(Ray ray)=>Aim(ray,150f,out _);
+        TestMonster Aim(Ray ray,float range,out float nearest)
         {
-            int n=Physics.RaycastNonAlloc(ray,aimHits,150f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            int n=Physics.RaycastNonAlloc(ray,aimHits,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             RaycastHit[] hits=aimHits;
-            if(n==aimHits.Length){hits=Physics.RaycastAll(ray,150f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);n=hits.Length;}
-            float nearest=float.PositiveInfinity;TestMonster result=null;
+            if(n==aimHits.Length){hits=Physics.RaycastAll(ray,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);n=hits.Length;}
+            nearest=range;
+            TestMonster result=null;
             for(int i=0;i<n;i++)
             {
-                var h=hits[i];if(!h.collider || h.collider.transform.IsChildOf(transform) || h.distance>=nearest)continue;
-                nearest=h.distance;result=h.collider.GetComponentInParent<TestMonster>();
+                var h=hits[i];
+                if(!h.collider || h.collider.transform.IsChildOf(transform) || h.distance>=nearest)continue;
+                var candidate=h.collider.GetComponentInParent<TestMonster>();
+                // The jellyfish's stable physical controller is independent
+                // of the visible animated mesh. Its actual triangles are
+                // compared separately against the nearest solid obstruction.
+                if(candidate && (candidate.Health<=0 ||
+                   InspectionGroundAnchor.UsesVisualJellyfishAim(candidate)))continue;
+                nearest=h.distance;result=candidate;
             }
-            return result && result.Health>0?result:null;
+            var jellyfish=InspectionGroundAnchor.AimJellyfish(ray,nearest,out float distance,0f,!result);
+            if(jellyfish){nearest=distance;result=jellyfish;}
+            return result && result.Health>0 && result.gameObject.activeInHierarchy?result:null;
         }
-        public static void ClearHeldAttackTarget(){if(active)active.heldAttackTarget=null;}
+        public static void ClearHeldAttackTarget()
+        {
+            if(active){active.resolvedAttackTarget=null;active.resolvedAttackFrame=-1;}
+        }
         bool ReachableCombatTarget(TestMonster mob)
         {
             if(!mob || mob.Health<=0 || !mob.gameObject.activeInHierarchy)return false;
+            Vector3 origin=transform.position+Vector3.up*.9f;
+            if(mob.IsJellyfish)
+            {
+                var capsule=mob.GetComponent<CharacterController>();
+                if(!capsule || !capsule.enabled)return false;
+                // Weapon reach follows the visible umbrella, not the fixed
+                // locomotion capsule. Do not mutate physics to match a pose.
+                var ground=mob.GetComponent<InspectionGroundAnchor>();
+                if(ground && ground.TryJellyfishAimBounds(out Bounds visualBounds))
+                {
+                    Vector3 visiblePoint=mob.transform.TransformPoint(
+                        visualBounds.ClosestPoint(mob.transform.InverseTransformPoint(origin)));
+                    Vector3 visibleGap=visiblePoint-origin;
+                    return visibleGap.sqrMagnitude<=12.25f && Mathf.Abs(visibleGap.y)<=2f &&
+                        TestMonster.ClearLine(origin,visiblePoint,transform,mob.transform);
+                }
+                Vector3 center=capsule.transform.TransformPoint(capsule.center);
+                float radius=capsule.radius;
+                float stem=Mathf.Max(0f,capsule.height*.5f-radius);
+                Vector3 axis=center+Vector3.up*Mathf.Clamp(origin.y-center.y,-stem,stem);
+                Vector3 offset=origin-axis;
+                Vector3 point=offset.sqrMagnitude<=radius*radius?origin:axis+offset.normalized*radius;
+                Vector3 gap=point-origin;
+                return gap.sqrMagnitude<=12.25f && Mathf.Abs(gap.y)<=2f &&
+                    TestMonster.ClearLine(origin,point,transform,mob.transform);
+            }
             Vector3 d=mob.transform.position-transform.position;
             return d.sqrMagnitude<=12.25f && Mathf.Abs(d.y)<=2f &&
-                TestMonster.ClearLine(transform.position+Vector3.up*.9f,mob.transform.position+Vector3.up*.9f,transform,mob.transform);
+                TestMonster.ClearLine(origin,mob.transform.position+Vector3.up*.9f,transform,mob.transform);
         }
-        TestMonster CloseAimAssist(Ray ray)
+        private TestMonster ResolveDesktopAim(out Ray ray)
         {
-            if(ray.direction.y<-.72f)return null; // a deliberate steep ground strike
-            int n=Physics.OverlapSphereNonAlloc(transform.position+Vector3.up*.8f,3.5f,closeAimHits,
-                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-            Collider[] colliders=closeAimHits;
-            if(n==closeAimHits.Length){colliders=Physics.OverlapSphere(transform.position+Vector3.up*.8f,3.5f,
-                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);n=colliders.Length;}
-            float best=.48f*.48f;TestMonster result=null;
-            for(int i=0;i<n;i++)
+            if(desktopAimFrame==Time.frameCount)
             {
-                var col=colliders[i];if(!col)continue;
-                var mob=col.GetComponentInParent<TestMonster>();
-                if(!mob || mob.Health<=0)continue;
-                Vector3 center=col.bounds.center;
-                float along=Vector3.Dot(center-ray.origin,ray.direction);
-                if(along<0f)continue;
-                float gap=col.bounds.SqrDistance(ray.GetPoint(along));
-                if(gap>best || !ReachableCombatTarget(mob))continue;
-                best=gap;result=mob;
+                ray=desktopAimRay;
+                return desktopAimTarget && desktopAimTarget.Health>0 ? desktopAimTarget:null;
             }
+            ray=cam.ViewportPointToRay(new Vector3(.5f,.5f,0f));
+            var mouse=Mouse.current;
+            bool valid=mouse!=null && !InventoryRuntime.BlocksWorldInput &&
+                !Unlimited.HybridWorld.GridBrush.BlocksDesktopClick() &&
+                !mouse.rightButton.isPressed;
+            bool pressed=valid && mouse.leftButton.wasPressedThisFrame;
+            bool freeLook=mouse!=null && !mouse.leftButton.isPressed &&
+                mouse.delta.ReadValue().sqrMagnitude>.0001f;
+            TestMonster result=null;
+            float aimDistance=150f;
+            if(!valid || (!pressed && freeLook))clickedMob=null;
+
+            if(pressed)
+            {
+                // Exact click first, even if a different creature is centered.
+                clickedMob=null;
+                if(global::DesktopPointerAim.TryGetRay(cam,out Ray clickRay))
+                {
+                    clickedMob=Aim(clickRay,150f,out aimDistance);
+                    if(clickedMob){result=clickedMob;ray=clickRay;}
+                }
+            }
+            else if(clickedMob)
+            {
+                // Do not keep a stale or occluded creature selected. Clicking
+                // another mob is the only way to create a new side override.
+                // A held click can repeat on that same visible creature.
+                if(global::DesktopPointerAim.TryGetRay(cam,out Ray clickRay) &&
+                    Aim(clickRay,150f,out aimDistance)==clickedMob)
+                {result=clickedMob;ray=clickRay;}
+                else clickedMob=null;
+            }
+
+            // An empty click does not prevent the normal central attack;
+            // mere hover over a side mob never steals central selection.
+            if(!result)result=Aim(ray,150f,out aimDistance);
+            desktopAimFrame=Time.frameCount;desktopAimTarget=result;desktopAimRay=ray;desktopAimDistance=aimDistance;
             return result;
         }
         public TestMonster ResolveAttackTarget(Ray worldRay,Ray screenRay,bool pressed,TestMonster direct)
         {
-            if(pressed)heldAttackTarget=null;
-            else if(ReachableCombatTarget(heldAttackTarget))return heldAttackTarget;
-            if(direct && direct.Health>0)
-            {
-                heldAttackTarget=direct;return direct;
-            }
-            // The actual screen ray can hit a smaller mob when the virtual
-            // third-person eye passes just above it.
-            var aimed=Aim(screenRay);
-            if(aimed && ReachableCombatTarget(aimed))
-            {heldAttackTarget=aimed;return aimed;}
-            var near=CloseAimAssist(worldRay);
-            if(!near)near=CloseAimAssist(screenRay);
-            heldAttackTarget=near;
-            return near;
+            // No virtual mining ray or old held target can override the
+            // actual desktop click/centre selection or mobile tap.
+            if(pressed && visual)visual.ClearQueuedMobClick();
+            resolvedAttackFrame=Time.frameCount;
+            resolvedAttackTarget=DesktopInput
+                ? (cam && !InventoryRuntime.BlocksWorldInput ? ResolveDesktopAim(out _):null)
+                : Aim(screenRay);
+            return resolvedAttackTarget;
+        }
+        public bool CanQueueAttackTarget(TestMonster mob)
+        {
+            // Also guards legacy brush-hit fallbacks in the terrain input
+            // route, without changing any brush/build code or reach values.
+            return mob && mob.Health>0 && resolvedAttackFrame==Time.frameCount && resolvedAttackTarget==mob;
         }
         public static bool SelectMobileTap(Vector2 position)
         {
@@ -234,7 +378,12 @@ namespace Unlimited.Mobs
             // Selection only here, otherwise the touch applies damage twice.
             return true;
         }
-        public void ClearTarget(){heldAttackTarget=null;lastHit=null;showHitUntil=0f;Select(null);}
+        public void ClearTarget()
+        {
+            resolvedAttackTarget=null;resolvedAttackFrame=-1;
+            clickedMob=null;desktopAimTarget=null;desktopAimFrame=-1;
+            Select(null);
+        }
         void Select(TestMonster mob)
         {
             if(target==mob && (mob || outlined.Count==0))return;
@@ -285,37 +434,73 @@ namespace Unlimited.Mobs
             if(!cam || !player)return;
             if(Unlimited.Items.InventoryRuntime.IsOpen || Unlimited.RuntimePerformance.IsOpen || player.IsWaitingForWorld)
             {ClearTarget();return;}
-            if(target && (target.Health<=0 || !target.gameObject.activeInHierarchy || Vector3.Distance(transform.position,target.transform.position)>WorldMobStreaming.LoadRadius))ClearTarget();
-            if(!Application.isMobilePlatform && global::MobileTouchControls.Active==null)
+            if(target && (target.Health<=0 || !target.gameObject.activeInHierarchy || Vector3.Distance(transform.position,target.transform.position)>WorldMobStreaming.LoadRadiusFor(target.gameObject.name)))ClearTarget();
+            if(DesktopInput)
             {
-                Vector2? position=Cursor.lockState==CursorLockMode.Locked || Mouse.current==null ? (Vector2?)null:Mouse.current.position.ReadValue();
-                Ray ray=visual?visual.WorldAimRay(cam,position):(position.HasValue?cam.ScreenPointToRay(position.Value):new Ray(cam.transform.position,cam.transform.forward));
-                var aimed=Aim(ray);
-                if(aimed)Select(aimed);
-                else if(lastHit && lastHit.Health>0 && lastHit.gameObject.activeInHierarchy &&
-                    Time.time<showHitUntil && Vector3.Distance(transform.position,lastHit.transform.position)<=3.5f)Select(lastHit);
-                else Select(null);
+                // One resolution per input frame: exactly the same selection
+                // authorizes the attack, HUD and outline. With no action,
+                // evaluate the final rendered camera in LateUpdate.
+                if(!Application.isFocused){ClearTarget();return;}
+                Select(ResolveDesktopAim(out _));
             }
         }
         void OnGUI()
         {
-            if(!cam || !player || Unlimited.Items.InventoryRuntime.IsOpen || Unlimited.RuntimePerformance.IsOpen)return;
+            if(Unlimited.WorldStartupGate.Loading || !cam || !player || Unlimited.Items.InventoryRuntime.IsOpen || Unlimited.RuntimePerformance.IsOpen)return;
             if(label==null)label=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontSize=16,fontStyle=FontStyle.Bold,normal={textColor=Color.white}};
             float scale=Mathf.Clamp(Screen.height/900f,.65f,1.5f);
             float w=230*scale,h=22*scale;
             float x=(Screen.width-w)*.5f;
             float armorHeight=18f*scale;
-            DrawArmorBar(new Rect(x,8,w,armorHeight),InventoryRuntime.ArmorProtection,scale);
+            DrawArmorBar(new Rect(x,8,w,armorHeight),InventoryRuntime.ArmorProtectionExact,scale);
             DrawBar(new Rect(x,8+armorHeight+3f*scale,w,h),Health,MaxHealth,"HP",scale);
+            // OphanimStaff is currently the only ranged player weapon.
+            // Draw independent of target health/selection; center is fixed.
+            if(DesktopInput && ItemCatalog.IsStaff(InventoryRuntime.SelectedItem))
+                DrawRangedCrosshair(scale);
             if(!target || target.Health<=0)return;
             var capsule=target.GetComponent<CharacterController>();
             float height=capsule?capsule.height:2f;
-            Vector3 position=cam.WorldToScreenPoint(target.transform.position+Vector3.up*(height+.35f));
+            Vector3 anchor=target.transform.position+Vector3.up*(height+.35f);
+            if(target.IsJellyfish && capsule && capsule.enabled)
+            {
+                var ground=target.GetComponent<InspectionGroundAnchor>();
+                if(ground && ground.TryJellyfishAimBounds(out Bounds visualBounds))
+                    anchor=target.transform.TransformPoint(new Vector3(visualBounds.center.x,visualBounds.max.y+.25f,visualBounds.center.z));
+                else
+                {
+                    var bounds=capsule.bounds;
+                    anchor=new Vector3(bounds.center.x,bounds.max.y+.25f,bounds.center.z);
+                }
+            }
+            Vector3 position=cam.WorldToScreenPoint(anchor);
+            float bw=190*scale,bh=20*scale;
+            if(target.IsJellyfish && position.z>0f)
+            {
+                // Keep the selected jellyfish's bar visible at close range,
+                // even if the top of the umbrella is above the viewport.
+                position.x=Mathf.Clamp(position.x,bw*.5f,Screen.width-bw*.5f);
+                position.y=Mathf.Clamp(position.y,bh,Screen.height-bh-24f*scale);
+            }
             if(position.z<=0 || position.x<0 || position.x>Screen.width || position.y<0 || position.y>Screen.height)return;
             int max=target.MaxHitPoints;
-            string name=target is HumanoidGolemTest?"Bloodstone golem":target.name;
-            float bw=190*scale,bh=20*scale;
+            string name=target is HumanoidGolemTest?"Bloodstone golem":target.DisplayName;
             DrawBar(new Rect(position.x-bw*.5f,Screen.height-position.y-bh,bw,bh),target.Health,max,name,scale);
+        }
+        void DrawRangedCrosshair(float scale)
+        {
+            Vector2 center=cam.pixelRect.center;
+            float x=Mathf.Round(center.x),y=Mathf.Round(Screen.height-center.y);
+            float arm=Mathf.Max(7f,Mathf.Round(10f*scale));
+            float t=Mathf.Max(2f,Mathf.Round(2f*scale));
+            Color old=GUI.color;
+            GUI.color=new Color(.02f,.07f,.16f,.9f);
+            GUI.DrawTexture(new Rect(x-arm-1f,y-t*.5f-1f,arm*2f+2f,t+2f),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x-t*.5f-1f,y-arm-1f,t+2f,arm*2f+2f),Texture2D.whiteTexture);
+            GUI.color=new Color(.16f,.57f,1f,1f);
+            GUI.DrawTexture(new Rect(x-arm,y-t*.5f,arm*2f,t),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x-t*.5f,y-arm,t,arm*2f),Texture2D.whiteTexture);
+            GUI.color=old;
         }
         // A small generated shield mask avoids relying on emoji glyphs
         // or adding a separate texture asset to the mobile build.
@@ -338,7 +523,7 @@ namespace Unlimited.Mobs
             }
             shieldIcon.SetPixels32(pixels);shieldIcon.Apply(false,true);return shieldIcon;
         }
-        void DrawArmorBar(Rect rect,int protection,float scale)
+        void DrawArmorBar(Rect rect,float protection,float scale)
         {
             var old=GUI.color;
             GUI.color=new Color(0f,0f,0f,.88f);GUI.DrawTexture(rect,Texture2D.whiteTexture);
@@ -348,7 +533,7 @@ namespace Unlimited.Mobs
             float size=rect.height-2f;
             GUI.DrawTexture(new Rect(rect.x+4f,rect.y+1f,size,size),ShieldIcon(),ScaleMode.ScaleToFit);
             label.fontSize=Mathf.Max(11,Mathf.RoundToInt(14f*scale));
-            GUI.Label(rect,protection+"%",label);
+            GUI.Label(rect,protection.ToString("0.#")+"%",label);
             GUI.color=old;
         }
         void DrawBar(Rect rect,int hp,int max,string name,float scale)

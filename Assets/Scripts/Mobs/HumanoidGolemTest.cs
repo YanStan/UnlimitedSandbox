@@ -386,7 +386,7 @@ namespace Unlimited.Mobs
 
         public override void Hit(float multiplier=1f)
         {
-            ApplyGolemDamage(Mathf.RoundToInt(PlayerStrikeDamage*Mathf.Clamp(multiplier,0f,Unlimited.Items.ItemCatalog.BloodstoneCombatMultiplier)));
+            ApplyGolemDamage(Mathf.RoundToInt(PlayerStrikeDamage*Mathf.Clamp(multiplier,0f,Unlimited.Items.ItemCatalog.MantisCombatMultiplier)));
         }
         public override void HitMagic(int damage)=>ApplyGolemDamage(damage);
         void ApplyGolemDamage(int damage)

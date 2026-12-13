@@ -137,6 +137,7 @@ Shader "Unlimited/TriplanarGrass"
             {
                 float3 N = normalize(input.worldNormal);
                 float3 P = input.worldPos;
+                float3 oreDx=ddx(P)*0.5,oreDy=ddy(P)*0.5;
                 if (_HybridHoleEnabled > 0.5) {
                     float2 uv = (P.xz - _HybridHoleRect.xy) / _HybridHoleRect.zw;
                     int2 pixel = (int2)clamp(floor(uv * _HybridHoleResolution), 0, _HybridHoleResolution - 1);
@@ -146,7 +147,7 @@ Shader "Unlimited/TriplanarGrass"
                 #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
                 UNITY_BRANCH
                 if (_DensityRockEnabled > 0.5 && input.densityDepth.y > 0.5 && input.densityDepth.x >= _DensityRockDepth) {
-                    float3 deepRock=UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness);
+                    float3 deepRock=UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness,0,oreDx,oreDy);
                     return half4(UnlimitedBrushHighlight(MixFog(deepRock,input.fogFactor),P),1);
                 }
                 #endif

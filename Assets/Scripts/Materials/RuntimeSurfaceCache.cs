@@ -9,12 +9,13 @@ namespace Unlimited.Materials
         const int Size = 512;
         const string Version = "surface-v1";
         static Texture2D grass, rock;
+        internal static bool Initialized { get; private set; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Shader.SetGlobalFloat("_UnlimitedSurfaceBakeReady", 0); grass = rock = null; }
+        static void Reset() { Shader.SetGlobalFloat("_UnlimitedSurfaceBakeReady", 0); grass = rock = null; Initialized=false; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Initialize()
         {
-            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) { Initialized=true; return; }
             Material baker = null;
             try
             {
@@ -28,7 +29,7 @@ namespace Unlimited.Materials
                 Debug.Log("[SurfaceCache] Ready: " + folder);
             }
             catch (Exception e) { Debug.LogWarning("[SurfaceCache] Procedural fallback: " + e); }
-            finally { if (baker != null) UnityEngine.Object.Destroy(baker); }
+            finally { if (baker != null) UnityEngine.Object.Destroy(baker); Initialized=true; }
         }
         static Texture2D LoadOrBake(string folder, string name, int kind, Shader shader, ref Material baker)
         {

@@ -27,6 +27,7 @@ public class PlayerController : MonoBehaviour
     private float jumpPhaseStart,jumpFlightDuration;
     private MobileTouchControls touchControls;
     private bool mobile;
+    private bool desktopCursorReleased;
     private Vector3 homePosition;
     private Quaternion homeRotation;
     private Unlimited.Mobs.PlayerCombat combat;
@@ -66,6 +67,7 @@ public class PlayerController : MonoBehaviour
     private string positionKey;
     private float nextPositionSave, restoreStarted, nextFloorCheck;
     private bool restoringPosition, positionInitialized, restoredFromSave, runtimeRecovery65;
+    private Unlimited.WorldStartupGate initialWorldGate;
     private Collider startupFloor;
     private Vector3 stableStartupPosition, startupProtectedPosition;
     private float startupProtectionUntil;
@@ -289,6 +291,7 @@ public class PlayerController : MonoBehaviour
         Physics.SyncTransforms();
         controller.enabled = !(flying && noclipWhileFlying);
         restoringPosition = false;
+        if(initialWorldGate){initialWorldGate.Complete();initialWorldGate=null;}
         verticalVelocity = 0f;
         startupProtectedPosition = feet;
         startupProtectionUntil = flying ? 0 : Time.unscaledTime + 4f;
@@ -308,10 +311,12 @@ public class PlayerController : MonoBehaviour
         // Explicitly saved creative flight remains flight, not a walking spawn.
         if (flying)
         {
+            if(initialWorldGate && !initialWorldGate.Ready(transform.position))return true;
             FinishStartup(transform.position);
             return false;
         }
 
+        bool visualsReady=!initialWorldGate || initialWorldGate.Ready(transform.position);
         float elapsed = Time.unscaledTime - restoreStarted;
         Vector3 original = transform.position;
         bool ready = TryStartupGround(original, out Vector3 safeFeet, out Collider floor,!runtimeRecovery65);
@@ -321,13 +326,14 @@ public class PlayerController : MonoBehaviour
                 double3.zero,out float height) && original.y >= height - 1.25f;
             // Give a genuinely underground spawn time to restore its cave
             // colliders. A new scene/above-ground spawn can recover much sooner.
-            if (elapsed >= 20f || (elapsed >= 1f && (!restoredFromSave || aboveSurface)))
+            if (visualsReady && (elapsed >= 20f || (elapsed >= 1f && (!restoredFromSave || aboveSurface))))
                 ready = TrySurfaceRecovery(original,out safeFeet,out floor,!runtimeRecovery65);
         }
         Unlimited.DigTiming.StartupState("playerFloorReady",ready?1:0);
         if (!ready)
         {
             if(runtimeRecovery65)ReportMovementGate65("floor-recovery-wait",original);
+            if(initialWorldGate && visualsReady)initialWorldGate.WaitingForFloor();
             startupFloor=null; stableFloorChecks=0;
             return true; // never release gravity on a missing collider
         }
@@ -338,6 +344,15 @@ public class PlayerController : MonoBehaviour
             startupFloor=floor; stableStartupPosition=safeFeet; stableFloorChecks=1;
         }
         if (stableFloorChecks < 5) return true;
+        if(initialWorldGate && !visualsReady)return true;
+        // Recenter the initial streaming window if an invalid save required
+        // recovery to a different floor. Do not expose the new view early.
+        if(initialWorldGate && (safeFeet-transform.position).sqrMagnitude>4f)
+        {
+            transform.position=safeFeet;Physics.SyncTransforms();
+            stableFloorChecks=0;initialWorldGate.Recenter();
+            return true;
+        }
         FinishStartup(safeFeet);
         return false;
     }
@@ -468,8 +483,9 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            // A visible cursor can click a creature independently of the centre ray.
+            Cursor.lockState = CursorLockMode.Confined;
+            Cursor.visible = true;
         }
         lionVisual = GetComponent<LionGuardianPlayerVisual>();
         if (!lionVisual) lionVisual = gameObject.AddComponent<LionGuardianPlayerVisual>();
@@ -480,6 +496,8 @@ public class PlayerController : MonoBehaviour
         combat.Setup(this, playerCamera, lionVisual);
         RestorePosition();
         BeginStartupWait();
+        initialWorldGate=gameObject.AddComponent<Unlimited.WorldStartupGate>();
+        initialWorldGate.Begin();
         InventoryRuntime.Attach(this);
         if (!GetComponent<Unlimited.Mobs.TestMonsterSpawner>()) gameObject.AddComponent<Unlimited.Mobs.TestMonsterSpawner>();
         Debug.Log("PlayerController initialized. Mobile controls: " + mobile);
@@ -509,13 +527,14 @@ public class PlayerController : MonoBehaviour
             Unlimited.DigTiming.StartupState("66.playerFlying",flying?1:0);
             Unlimited.DigTiming.StartupState("66.playerDtMs",Mathf.RoundToInt(Time.deltaTime*1000f));
         }
-        if (Keyboard.current != null && Keyboard.current.f6Key.wasPressedThisFrame)
+        if (!Unlimited.WorldStartupGate.Loading && Keyboard.current != null && Keyboard.current.f6Key.wasPressedThisFrame)
         {
             TeleportHome();return;
         }
-        if(lionVisual && Keyboard.current!=null && Keyboard.current.f5Key.wasPressedThisFrame &&
-            !InventoryRuntime.BlocksWorldInput && !Unlimited.RuntimePerformance.IsOpen)
+        if(!Unlimited.WorldStartupGate.Loading && lionVisual && Keyboard.current!=null && Keyboard.current.f5Key.wasPressedThisFrame &&
+            !InventoryRuntime.BlocksPlayerMovement && !Unlimited.RuntimePerformance.IsOpen)
         {
+            if(combat)combat.ClearTarget();
             lionVisual.CycleCamera();
             lionVisual.ApplyLook(0f,cameraRotationX);
         }
@@ -524,7 +543,7 @@ public class PlayerController : MonoBehaviour
             if (lionVisual) lionVisual.SetMotion(Vector2.zero, false, true);
             return;
         }
-        if (InventoryRuntime.BlocksWorldInput || Unlimited.RuntimePerformance.IsOpen)
+        if (InventoryRuntime.BlocksPlayerMovement || Unlimited.RuntimePerformance.IsOpen)
         {
             if (touchControls != null) { touchControls.ConsumeLookDelta(); touchControls.ConsumeJump(); }
             if(jumpWindup)CancelJump();
@@ -550,7 +569,20 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            Vector2 mouseDelta = mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
+            // The visible mouse moves freely within the game window and
+            // its ordinary delta still turns the player/camera. On the
+            // actual click frame, leave the displayed view unchanged so
+            // the cursor ray addresses the object the user clicked.
+            if(keyboard!=null && keyboard.escapeKey.wasPressedThisFrame)desktopCursorReleased=true;
+            if(mouse!=null && mouse.leftButton.wasPressedThisFrame &&
+                DesktopPointerAim.TryGetPosition(out _) && !InventoryRuntime.BlocksWorldInput &&
+                !Unlimited.HybridWorld.GridBrush.BlocksDesktopClick())desktopCursorReleased=false;
+            var cursorMode=desktopCursorReleased?CursorLockMode.None:CursorLockMode.Confined;
+            if(Cursor.lockState!=cursorMode)Cursor.lockState=cursorMode;
+            if(!Cursor.visible)Cursor.visible=true;
+            Vector2 mouseDelta = mouse!=null && DesktopPointerAim.TryGetPosition(out _) &&
+                !mouse.leftButton.wasPressedThisFrame && !mouse.rightButton.wasPressedThisFrame
+                ? mouse.delta.ReadValue():Vector2.zero;
             lookX = mouseDelta.x * mouseSensitivity * 0.1f;
             lookY = mouseDelta.y * mouseSensitivity * 0.1f;
             move = keyboard != null ? new Vector2(
@@ -560,16 +592,7 @@ public class PlayerController : MonoBehaviour
                 (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f)) : Vector2.zero;
             running = keyboard != null && keyboard.leftShiftKey.isPressed;
             jump = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !Unlimited.HybridWorld.GridBrush.BlocksDesktopClick())
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
+
         }
 
             if (enableCreativeFlight && jump)

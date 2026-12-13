@@ -69,17 +69,14 @@
                 return color;
             }
 
-float3 UnlimitedDensityRockLit(float3 P,float3 N,float worldScale,float brightness)
+// The ordinary terrain variant only needs RockColor; no ore code there.
+#if defined(UNLIMITED_DENSITY_DEEP_ROCK)
+#include "WorldOre.hlsl"
+float3 UnlimitedDensityRockLit(float3 P,float3 N,float worldScale,float brightness,float oreMode,float3 oreDx,float3 oreDy)
 {
-    float3 color;
-    UNITY_BRANCH
-    if (_UnlimitedSurfaceBakeReady > 0.5) {
-        float3 w=abs(N); w*=w; w/=max(dot(w,float3(1,1,1)),0.0001);
-        float3 q=P*(worldScale*0.5);
-        color=SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.yz).rgb*w.x
-             +SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xz).rgb*w.y
-             +SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xy).rgb*w.z;
-    } else color=RockColor(P,worldScale);
+    // The same original 3D stone on excavated terrain and cave walls.
+    float3 color=RockColor(P,worldScale);
+    color=UnlimitedOreOverlay(color,P,N,oreMode,oreDx,oreDy);
     color*=brightness;
     Light mainLight=GetMainLight();
     float3 L=normalize(mainLight.direction);
@@ -90,4 +87,5 @@ float3 UnlimitedDensityRockLit(float3 P,float3 N,float worldScale,float brightne
     float specular=pow(max(dot(N,H),0.0),75.0)*0.009;
     return color*(0.32+0.68*diffuse)*ambientLight+specular.xxx;
 }
+#endif // UNLIMITED_DENSITY_DEEP_ROCK
 #endif

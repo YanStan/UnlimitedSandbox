@@ -14,6 +14,18 @@ namespace Unlimited.Mobs
         readonly List<Vector3> vertices = new List<Vector3>();
         bool reported, sourceSurface;
         bool rhinoGround;
+        bool jellyfishCombat, jellyfishHullReady, jellyfishHullReported;
+        Bounds jellyfishHull; // in gameplay-root coordinates relative to the visual pivot
+        float nextJellyfishHull;
+        // Exact visual ray tests are only baked on demand, after the broad
+        // phase. Reuse buffers and share the result between rays this frame.
+        readonly List<Vector3> jellyAimVertices=new List<Vector3>();
+        readonly List<int> jellyAimIndices=new List<int>();
+        readonly List<int> jellyAimSubmesh=new List<int>();
+        int jellyAimFrame=-1;
+        bool jellyAimGeometryReady,jellyAimFailureReported;
+        float jellyAimRetryAfter;
+        static readonly HashSet<InspectionGroundAnchor> liveJellyfish=new HashSet<InspectionGroundAnchor>();
         bool fixedFireAnchor;
         Vector3 fixedFireLocalPosition;
         JellyfishGroundProbe sourceProbe;
@@ -36,6 +48,8 @@ namespace Unlimited.Mobs
             pivot=visual; capsule=body; player=target; floorY=floor; hover=clearance;
             mob=GetComponent<TestMonster>(); baked=new Mesh();
             rhinoGround=mob && mob.gameObject.name=="Creature Rhinoceros";
+            jellyfishCombat=mob && mob.IsJellyfish;
+            if(jellyfishCombat)liveJellyfish.Add(this);
             skins=pivot.GetComponentsInChildren<SkinnedMeshRenderer>();
             meshes=pivot.GetComponentsInChildren<MeshFilter>();
             if(mob && (mob.gameObject.name=="Fire Vortex" || mob.gameObject.name=="Magnetar"))
@@ -89,7 +103,7 @@ namespace Unlimited.Mobs
             }
             // Same terrain/posed-sole algorithm as the other lineup mobs, also
             // align the first pose immediately rather than waiting a frame.
-            if(rhinoGround)AlignGeneralGround();
+            if(rhinoGround || jellyfishCombat)AlignGeneralGround();
         }
         bool IsHeldWeapon(Transform t)
         {
@@ -116,8 +130,12 @@ namespace Unlimited.Mobs
         }
         void AlignGeneralGround()
         {
+            // The controller root owns jellyfish locomotion. An animated
+            // visual must never pull the root/collider toward an old floor or
+            // heightmap (especially over a modified terrain or cave mouth).
+            if(jellyfishCombat)floorY=capsule.transform.TransformPoint(capsule.center).y-capsule.height*.5f;
             bool sampleFloor=!rhinoGround || !reported || Time.unscaledTime>=nextCheck;
-            if(sampleFloor)
+            if(!jellyfishCombat && sampleFloor)
             {
                 nextCheck=Time.unscaledTime+.1f;
                 var probe=new Vector3(transform.position.x,floorY,transform.position.z);
@@ -126,13 +144,13 @@ namespace Unlimited.Mobs
                 {
                     if(TestMonster.TryFloor(probe,2f,8f,player,transform,out var hit))floorY=hit.point.y;
                     // Retain the authoritative spawn floor if a probe temporarily misses.
-                    else if(!rhinoGround)return;
+                    else if(!rhinoGround && !jellyfishCombat)return;
                 }
             }
             float lowest=float.PositiveInfinity;
             void Include(Vector3 w) { if(!float.IsNaN(w.y) && !float.IsInfinity(w.y))lowest=Mathf.Min(lowest,w.y); }
             if(sourceProbe!=null)lowest=sourceProbe.LowestWorldY();
-            else
+            if(float.IsNaN(lowest) || float.IsInfinity(lowest))
             {
             foreach(var skin in skins)
             {
@@ -142,7 +160,7 @@ namespace Unlimited.Mobs
                     baked.Clear(); skin.BakeMesh(baked,false); baked.GetVertices(vertices);
                     foreach(var v in vertices)Include(skin.transform.TransformPoint(v));
                 }
-                catch(System.Exception) when(rhinoGround)
+                catch(System.Exception) when(rhinoGround || jellyfishCombat)
                 {
                     Include(skin.bounds.min);
                 }
@@ -155,17 +173,345 @@ namespace Unlimited.Mobs
                 else lowest=Mathf.Min(lowest,r.bounds.min.y);
             }
             }
-            if(float.IsInfinity(lowest)||float.IsNaN(lowest))return;
+            if(float.IsInfinity(lowest)||float.IsNaN(lowest))
+            {
+                if(jellyfishCombat)UpdateJellyfishAimHull();
+                return;
+            }
             float desired=floorY+hover;
             float shift=desired-lowest;
             pivot.position+=Vector3.up*shift;
-            capsule.center=Vector3.up*(capsule.height*.5f+desired-transform.position.y);
+            if(jellyfishCombat)UpdateJellyfishAimHull();
+            if(!jellyfishCombat)
+                capsule.center=Vector3.up*(capsule.height*.5f+desired-transform.position.y);
             if(!reported)
             {
                 reported=true;
                 float measured=sourceProbe!=null?sourceProbe.LowestWorldY():lowest+shift;
                 Debug.Log($"[MobGround] {name}: floor={floorY:F3}, sole={measured:F3}, clearance={measured-floorY:F3}, correction={shift:F3}, sourceSkin={sourceProbe!=null}");
             }
+        }
+        // Jellyfish mesh scale, animated root and visible sole can differ greatly
+        // from the old constant-height controller. Measure its posed geometry
+        // AFTER grounding, locally to the actual gameplay root. Sample only
+        // four times per second; keep the cached hull attached to the visual
+        // pivot every frame. No extra collider or mesh physics cooking.
+        void UpdateJellyfishAimHull()
+        {
+            // Grounding/animation can run between Update (attack) and
+            // LateUpdate (reticle). Invalidate the old visual snapshot.
+            jellyAimFrame=-1;
+            Vector3 pivotInRoot=transform.InverseTransformPoint(pivot.position);
+            if(Time.unscaledTime>=nextJellyfishHull)
+            {
+                nextJellyfishHull=Time.unscaledTime+.25f;
+                Bounds measured=default;
+                bool any=false;
+                Matrix4x4 rootInverse=transform.worldToLocalMatrix;
+                void IncludeLocal(Vector3 point)
+                {
+                    if(float.IsNaN(point.x)||float.IsNaN(point.y)||float.IsNaN(point.z)||
+                       float.IsInfinity(point.x)||float.IsInfinity(point.y)||float.IsInfinity(point.z))return;
+                    point-=pivotInRoot;
+                    if(any)measured.Encapsulate(point);
+                    else{measured=new Bounds(point,Vector3.zero);any=true;}
+                }
+                void IncludeWorldBounds(Bounds bounds)
+                {
+                    Vector3 min=bounds.min,max=bounds.max;
+                    for(int i=0;i<8;i++)
+                        IncludeLocal(rootInverse.MultiplyPoint3x4(new Vector3(
+                            (i&1)==0?min.x:max.x,(i&2)==0?min.y:max.y,(i&4)==0?min.z:max.z)));
+                }
+                foreach(var skin in skins)
+                {
+                    if(!skin || !skin.enabled || !skin.sharedMesh || !skin.gameObject.activeInHierarchy)continue;
+                    try
+                    {
+                        baked.Clear();skin.BakeMesh(baked,false);baked.GetVertices(vertices);
+                        var matrix=rootInverse*skin.transform.localToWorldMatrix;
+                        foreach(var vertex in vertices)IncludeLocal(matrix.MultiplyPoint3x4(vertex));
+                    }
+                    catch(System.Exception){IncludeWorldBounds(skin.bounds);}
+                }
+                foreach(var mf in meshes)
+                {
+                    if(!mf || !mf.sharedMesh || !mf.gameObject.activeInHierarchy)continue;
+                    var renderer=mf.GetComponent<MeshRenderer>();
+                    if(!renderer || !renderer.enabled)continue;
+                    // Local mesh bounds transformed into the root frame; works
+                    // for non-readable meshes, too.
+                    var b=mf.sharedMesh.bounds;
+                    var matrix=rootInverse*mf.transform.localToWorldMatrix;
+                    for(int i=0;i<8;i++)
+                        IncludeLocal(matrix.MultiplyPoint3x4(new Vector3(
+                            (i&1)==0?b.min.x:b.max.x,(i&2)==0?b.min.y:b.max.y,(i&4)==0?b.min.z:b.max.z)));
+                }
+                if(any && measured.size.y>.05f && Mathf.Max(measured.size.x,measured.size.z)>.05f)
+                {jellyfishHull=measured;jellyfishHullReady=true;}
+            }
+            if(!jellyfishHullReady)return;
+            // Only use the posed bounds for ray/weapon selection and the HP
+            // bar. The CharacterController dimensions and center established
+            // at spawn never change. Resizing a live controller into a
+            // nearby wall or floor causes physics overlap recovery jumps.
+            if(!jellyfishHullReported)
+            {
+                jellyfishHullReported=true;
+                Debug.Log($"[JellyfishCombat] HP={mob.Health}/{mob.MaxHitPoints}; stable body h={capsule.height:F2} r={capsule.radius:F2}; visual bounds={jellyfishHull.size}",mob);
+            }
+        }
+        internal bool TryJellyfishAimBounds(out Bounds bounds)
+        {
+            bounds=default;
+            if(!jellyfishCombat || !jellyfishHullReady || !pivot)return false;
+            bounds=jellyfishHull;
+            bounds.center+=transform.InverseTransformPoint(pivot.position);
+            return true;
+        }
+        // The locomotive capsule is intentionally independent from the
+        // animated umbrella. Do not let it intercept an aim ray if the
+        // measured visual surface is available for that creature.
+        internal static bool UsesVisualJellyfishAim(TestMonster candidate)
+        {
+            if(!candidate || !candidate.IsJellyfish || candidate.Health<=0)return false;
+            var anchor=candidate.GetComponent<InspectionGroundAnchor>();
+            return anchor && anchor.isActiveAndEnabled && anchor.jellyfishHullReady && anchor.pivot;
+        }
+
+        bool AppendJellyfishAimMesh(Mesh vertexMesh,Mesh topology,Matrix4x4 toWorld)
+        {
+            if(!vertexMesh || !topology || vertexMesh.vertexCount==0 ||
+               vertexMesh.vertexCount!=topology.vertexCount || !topology.isReadable)return false;
+            vertices.Clear();
+            vertexMesh.GetVertices(vertices);
+            int offset=jellyAimVertices.Count;
+            foreach(var vertex in vertices)
+            {
+                Vector3 w=toWorld.MultiplyPoint3x4(vertex);
+                if(float.IsNaN(w.x)||float.IsNaN(w.y)||float.IsNaN(w.z)||
+                   float.IsInfinity(w.x)||float.IsInfinity(w.y)||float.IsInfinity(w.z))return false;
+                jellyAimVertices.Add(w);
+            }
+            int first=jellyAimIndices.Count;
+            for(int sub=0;sub<topology.subMeshCount;sub++)
+            {
+                if(topology.GetTopology(sub)!=MeshTopology.Triangles)continue;
+                jellyAimSubmesh.Clear();
+                topology.GetTriangles(jellyAimSubmesh,sub,true);
+                foreach(int index in jellyAimSubmesh)
+                {
+                    if(index<0 || index>=vertices.Count)return false;
+                    jellyAimIndices.Add(offset+index);
+                }
+            }
+            return jellyAimIndices.Count>first;
+        }
+
+        bool JellyfishAimFallback(string reason)
+        {
+            jellyAimGeometryReady=false;
+            jellyAimRetryAfter=Time.unscaledTime+1f;
+            if(!jellyAimFailureReported)
+            {
+                jellyAimFailureReported=true;
+                Debug.LogWarning("[CombatAim] Jellyfish visual mesh unavailable; using capsule/visual intersection: "+reason,this);
+            }
+            return false;
+        }
+
+        bool CaptureJellyfishAimMesh()
+        {
+            if(Time.unscaledTime<jellyAimRetryAfter)return false;
+            if(jellyAimFrame==Time.frameCount)return jellyAimGeometryReady;
+            jellyAimFrame=Time.frameCount;jellyAimGeometryReady=false;
+            jellyAimVertices.Clear();jellyAimIndices.Clear();
+            try
+            {
+                foreach(var skin in skins)
+                {
+                    if(!skin || !skin.enabled || skin.forceRenderingOff || !skin.sharedMesh ||
+                       !skin.gameObject.activeInHierarchy)continue;
+                    baked.Clear();skin.BakeMesh(baked,false);
+                    // Baked runtime meshes expose readable triangle topology
+                    // even if the imported asset was marked non-readable.
+                    Mesh topology=skin.sharedMesh.isReadable?skin.sharedMesh:baked;
+                    if(!AppendJellyfishAimMesh(baked,topology,skin.transform.localToWorldMatrix))
+                        return JellyfishAimFallback("invalid skinned topology");
+                }
+                foreach(var mf in meshes)
+                {
+                    if(!mf || !mf.sharedMesh || !mf.gameObject.activeInHierarchy)continue;
+                    var renderer=mf.GetComponent<MeshRenderer>();
+                    if(!renderer || !renderer.enabled || renderer.forceRenderingOff)continue;
+                    if(!AppendJellyfishAimMesh(mf.sharedMesh,mf.sharedMesh,mf.transform.localToWorldMatrix))
+                        return JellyfishAimFallback("unreadable static mesh");
+                }
+                jellyAimGeometryReady=jellyAimIndices.Count>=3;
+                if(!jellyAimGeometryReady)return JellyfishAimFallback("no triangles");
+            }
+            catch(System.Exception ex)
+            {
+                // For a non-readable/broken import, fall back conservatively
+                // to the physical capsule AND visual bounds, never an AABB hit.
+                return JellyfishAimFallback(ex.Message);
+            }
+            return true;
+        }
+
+        // Double-sided triangle intersection; the jellyfish uses translucent
+        // thin surfaces. A box corner with no triangle cannot claim the ray.
+        static bool RayTriangle(Ray ray,Vector3 a,Vector3 b,Vector3 c,float maxDistance,out float distance)
+        {
+            distance=0f;
+            Vector3 e1=b-a,e2=c-a;
+            Vector3 p=Vector3.Cross(ray.direction,e2);
+            float det=Vector3.Dot(e1,p);
+            if(Mathf.Abs(det)<1e-8f)return false;
+            float inv=1f/det;
+            Vector3 t=ray.origin-a;
+            float u=Vector3.Dot(t,p)*inv;
+            if(u<0f || u>1f)return false;
+            Vector3 q=Vector3.Cross(t,e1);
+            float v=Vector3.Dot(ray.direction,q)*inv;
+            if(v<0f || u+v>1f)return false;
+            distance=Vector3.Dot(e2,q)*inv;
+            return distance>=0f && distance<maxDistance;
+        }
+
+        bool RayJellyfishTriangles(Ray ray,float maxDistance,out float distance)
+        {
+            distance=maxDistance;
+            bool found=false;
+            for(int i=0;i+2<jellyAimIndices.Count;i+=3)
+            {
+                if(!RayTriangle(ray,jellyAimVertices[jellyAimIndices[i]],
+                   jellyAimVertices[jellyAimIndices[i+1]],jellyAimVertices[jellyAimIndices[i+2]],
+                   distance,out float hit))continue;
+                distance=hit;found=true;
+            }
+            return found;
+        }
+
+        // A guided bolt follows a point on the living pose, not the
+        // displaced locomotion capsule or the empty center of a visual box.
+        // The mesh snapshot is shared with the aim tests in this frame.
+        internal bool TryStaffSurfacePoint(Vector3 preferred,out Vector3 point)
+        {
+            point=preferred;
+            if(!jellyfishCombat || !mob || mob.Health<=0 || !pivot ||
+               !CaptureJellyfishAimMesh())return false;
+            float best=float.PositiveInfinity;
+            foreach(var vertex in jellyAimVertices)
+            {
+                float sq=(vertex-preferred).sqrMagnitude;
+                if(sq>=best)continue;
+                best=sq;point=vertex;
+            }
+            return best<float.PositiveInfinity;
+        }
+
+        bool JellyfishBroadPhase(Ray ray,float maxDistance,float padding)
+        {
+            // Cached posed bounds move with the grounded pivot. Imported
+            // renderer bounds provide an additional conservative broad phase
+            // if the animated silhouette has moved since the last sample.
+            if(TryJellyfishAimBounds(out Bounds localBounds))
+            {
+                localBounds.Expand(.12f+2f*padding);
+                var localRay=new Ray(transform.InverseTransformPoint(ray.origin),
+                    transform.InverseTransformDirection(ray.direction));
+                if(localBounds.Contains(localRay.origin) ||
+                   (localBounds.IntersectRay(localRay,out float localHit) && localHit<maxDistance))return true;
+            }
+            foreach(var skin in skins)
+            {
+                if(!skin || !skin.enabled || skin.forceRenderingOff || !skin.gameObject.activeInHierarchy)continue;
+                Bounds b=skin.bounds;b.Expand(2f*padding);
+                if(b.Contains(ray.origin) || (b.IntersectRay(ray,out float hit) && hit<maxDistance))return true;
+            }
+            foreach(var mf in meshes)
+            {
+                if(!mf || !mf.gameObject.activeInHierarchy)continue;
+                var renderer=mf.GetComponent<MeshRenderer>();
+                if(!renderer || !renderer.enabled || renderer.forceRenderingOff)continue;
+                Bounds b=renderer.bounds;b.Expand(2f*padding);
+                if(b.Contains(ray.origin) || (b.IntersectRay(ray,out float hit) && hit<maxDistance))return true;
+            }
+            return false;
+        }
+
+        bool InsideAimCapsule(Vector3 point)
+        {
+            Vector3 center=capsule.transform.TransformPoint(capsule.center);
+            Vector3 scale=capsule.transform.lossyScale;
+            float radius=capsule.radius*Mathf.Max(Mathf.Abs(scale.x),Mathf.Abs(scale.z));
+            float half=Mathf.Max(0f,capsule.height*Mathf.Abs(scale.y)*.5f-radius);
+            Vector3 delta=point-center,up=capsule.transform.up;
+            Vector3 axis=up*Mathf.Clamp(Vector3.Dot(delta,up),-half,half);
+            return (delta-axis).sqrMagnitude<=radius*radius;
+        }
+
+        bool RayJellyfishVisual(Ray ray,float maxDistance,float padding,bool allowApproximate,out float distance)
+        {
+            distance=maxDistance;
+            if(!JellyfishBroadPhase(ray,maxDistance,padding))return false;
+            if(!CaptureJellyfishAimMesh())
+            {
+                // No phantom oversized hull if triangle data are unavailable.
+                // Require the physical capsule AND measured visual envelope.
+                // An exact physical hit on a different live enemy takes
+                // precedence over this compatibility fallback.
+                if(!allowApproximate)return false;
+                if(!TryJellyfishAimBounds(out Bounds b))return false;
+                Ray localRay=new Ray(transform.InverseTransformPoint(ray.origin),
+                    transform.InverseTransformDirection(ray.direction));
+                float visualEntry=0f;
+                if(!b.Contains(localRay.origin) && !b.IntersectRay(localRay,out visualEntry))return false;
+                float physicalEntry=0f;
+                if(!InsideAimCapsule(ray.origin))
+                {
+                    if(!capsule.Raycast(ray,out var physical,maxDistance))return false;
+                    physicalEntry=physical.distance;
+                }
+                float entry=Mathf.Max(visualEntry,physicalEntry);
+                Vector3 inside=ray.GetPoint(entry+.002f);
+                if(entry>=maxDistance || !InsideAimCapsule(inside) ||
+                   !b.Contains(transform.InverseTransformPoint(inside)))return false;
+                distance=entry;
+                return true;
+            }
+
+            bool found=RayJellyfishTriangles(ray,maxDistance,out distance);
+            if(padding<=0f)return found; // reticle always uses an exact zero-width ray
+            // The moving fireball has a small radius. Sample the centre and
+            // four parallel surface rays; do not turn the visual box into
+            // a projectile hitbox. World geometry still blocks the shot.
+            Vector3 tangent=Vector3.Cross(ray.direction,Vector3.up);
+            if(tangent.sqrMagnitude<.001f)tangent=Vector3.Cross(ray.direction,Vector3.right);
+            tangent=tangent.normalized*padding;
+            Vector3 bitangent=Vector3.Cross(ray.direction,tangent.normalized)*padding;
+            for(int i=0;i<4;i++)
+            {
+                Vector3 offset=i==0?tangent:i==1?-tangent:i==2?bitangent:-bitangent;
+                if(!RayJellyfishTriangles(new Ray(ray.origin+offset,ray.direction),distance,out float hit))continue;
+                distance=hit;found=true;
+            }
+            return found;
+        }
+
+        internal static TestMonster AimJellyfish(Ray ray,float maxDistance,out float hitDistance,float padding=0f,bool allowApproximate=true)
+        {
+            TestMonster result=null;hitDistance=maxDistance;
+            padding=Mathf.Max(0f,padding);
+            foreach(var anchor in liveJellyfish)
+            {
+                if(!anchor || !anchor.isActiveAndEnabled || !anchor.jellyfishHullReady ||
+                   !anchor.mob || anchor.mob.Health<=0 || !anchor.capsule || !anchor.capsule.enabled || !anchor.pivot)continue;
+                if(!anchor.RayJellyfishVisual(ray,hitDistance,padding,allowApproximate,out float distance))continue;
+                hitDistance=distance;result=anchor.mob;
+            }
+            return result;
         }
         // Native ground placement uses precisely the same collision-floor query
         // as the ordinary mobs, at each rendered sole's actual X/Z.
@@ -591,6 +937,6 @@ namespace Unlimited.Mobs
             }
             return list.ToArray();
         }
-        void OnDestroy(){if(baked)Destroy(baked);}
+        void OnDestroy(){liveJellyfish.Remove(this);if(baked)Destroy(baked);}
     }
 }

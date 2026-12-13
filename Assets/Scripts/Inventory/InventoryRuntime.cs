@@ -13,8 +13,13 @@ namespace Unlimited.Items
     {
         static InventoryRuntime instance;
         public static bool IsOpen => instance && instance.open;
-        public static bool BlocksWorldInput => instance && (instance.open || Time.frameCount<=instance.blockUntilFrame ||
-            instance.view!=null && instance.view.PointerOverHud());
+        // Pointer hover blocks world clicks, not WASD.
+        // Preserve the original loading, inventory and close-frame gates.
+        public static bool BlocksPlayerMovement => Unlimited.WorldStartupGate.Loading ||
+            instance && (instance.open || Time.frameCount<=instance.blockUntilFrame);
+        public static bool BlocksWorldInput => BlocksPlayerMovement ||
+            (global::DesktopPointerAim.IsDesktop && !global::DesktopPointerAim.TryGetPosition(out _)) ||
+            instance && instance.view!=null && instance.view.PointerOverHud();
         public static bool BrushModifier => Keyboard.current!=null &&
             (Keyboard.current.leftAltKey.isPressed||Keyboard.current.rightAltKey.isPressed);
         internal readonly InventoryModel Model=new InventoryModel();
@@ -23,7 +28,13 @@ namespace Unlimited.Items
         bool open, dirty, saveBlocked;
         bool mistStoneNext;
         bool flintNext;
+        int foxDeathsSincePelt;
         internal FurnaceState ActiveFurnace {get;private set;}
+        internal ChestRowInventory ActiveChest {get;private set;}
+        readonly List<Vector3Int> activeChestCells=new List<Vector3Int>(ChestState.MaxSections);
+        Vector3Int activeChestAnchor;
+        ChestGeometry chestGeometry;
+        ChestGeometry Chests => chestGeometry??(chestGeometry=new ChestGeometry());
         float nextFurnaceUi;
         readonly List<BlockRecord> furnaces=new List<BlockRecord>();
         int blockUntilFrame=-1;
@@ -42,7 +53,7 @@ namespace Unlimited.Items
         readonly Dictionary<ItemId,Material> heldMats=new Dictionary<ItemId,Material>();
         readonly Dictionary<ItemId,Material> mats=new Dictionary<ItemId,Material>();
         readonly HashSet<Material> ownedMats=new HashSet<Material>();
-        [Serializable] sealed class BlockRecord { public Vector3Int cell; public ItemId item; public FurnaceState furnace; }
+        [Serializable] sealed class BlockRecord { public Vector3Int cell; public ItemId item; public FurnaceState furnace; public ChestState chest; }
         [Serializable] sealed class DropRecord {
             public Vector3 position; public ItemId item; public int amount, durability;
             // 0 = ordinary permanent dropped item; death loot uses an
@@ -61,6 +72,7 @@ namespace Unlimited.Items
             public int selected;
             public bool mistStoneNext;
             public bool flintNext; // false in existing v1 saves
+            public int foxDeathsSincePelt; // defaults to 0 in existing v1 saves
             public List<BlockRecord> blocks=new List<BlockRecord>();
             public List<DropRecord> drops=new List<DropRecord>();
         }
@@ -94,15 +106,17 @@ namespace Unlimited.Items
             Load();
             view=new InventoryView(this);
             player=GetComponent<global::PlayerController>();
-            dropGeometry=new InventoryDropGeometry(view);
+            dropGeometry=new InventoryDropGeometry(view,()=>Chests);
             RefreshWorld();
         }
         void Update()
         {
             if(instance!=this)return;
             view.CheckOrientation();
+            if(open && ActiveChest!=null && (!blocks.ContainsKey(activeChestAnchor) ||
+                ((Vector3)activeChestAnchor-(transform.position+Vector3.up*.85f)).sqrMagnitude>36f))Close();
             var k=Keyboard.current;
-            if(k!=null) {
+            if(k!=null && !Unlimited.WorldStartupGate.Loading) {
                 if(k.eKey.wasPressedThisFrame) Toggle();
                 else if(open&&k.escapeKey.wasPressedThisFrame) Close();
                 if(k.qKey.wasPressedThisFrame && !Unlimited.RuntimePerformance.IsOpen) {
@@ -121,7 +135,8 @@ namespace Unlimited.Items
                     else if(k.digit7Key.wasPressedThisFrame)select=6;else if(k.digit8Key.wasPressedThisFrame)select=7;
                     else if(k.digit9Key.wasPressedThisFrame)select=8;
                     if(select>=0)Select(select);
-                    if(Mouse.current!=null && Cursor.lockState==CursorLockMode.Locked) {
+                    if(Mouse.current!=null && global::DesktopPointerAim.IsDesktop &&
+                        Application.isFocused) {
                         float scroll=Mouse.current.scroll.ReadValue().y;
                         if(Mathf.Abs(scroll)>.1f)Select((Model.selected+(scroll>0?8:1))%9);
                     }
@@ -138,7 +153,7 @@ namespace Unlimited.Items
             bool furnaceChanged=false;
             foreach(var rec in furnaces)
                 if(liveBlocks.TryGetValue(rec.cell,out var furnaceBlock) && furnaceBlock) {
-                    if(rec.furnace.Tick(open ? Time.unscaledDeltaTime : Time.deltaTime))furnaceChanged=true;
+                    if(!Unlimited.WorldStartupGate.Loading && rec.furnace.Tick(open ? Time.unscaledDeltaTime : Time.deltaTime))furnaceChanged=true;
                     UpdateFurnaceVisual(furnaceBlock,rec.furnace.Lit);
                 }
             if(furnaceChanged) {
@@ -159,7 +174,7 @@ namespace Unlimited.Items
             if(dirty&&Time.unscaledTime>=nextSave)Save();
             // UI input remains independent of world simulation; read after
             // EventSystem and other Update callbacks have finished.
-            if(view!=null)view.Tick();
+            if(view!=null && !Unlimited.WorldStartupGate.Loading)view.Tick();
         }
         void OnGUI()
         {
@@ -177,6 +192,10 @@ namespace Unlimited.Items
         }
         internal void DropSlot(int kind,int index,bool all) {
             ItemStack[] array=kind==0?Model.slots:kind==1?Model.craft:kind==4?Model.armor:null;
+            if(kind==5 && ActiveChest!=null && open){
+                if(!ActiveChest.TrySlot(index,out array,out int local))return;
+                index=local;
+            }
             if(array==null || index<0 || index>=array.Length)return;
             var stack=array[index];
             if(TryThrow(ref stack,all)){array[index]=stack;Changed();BlockTap();}
@@ -201,25 +220,80 @@ namespace Unlimited.Items
         }
         public const int MaxArmorProtection=100;
         public static int ArmorProtection => instance?instance.Model.EquippedArmorProtection:0;
+        public static float ArmorProtectionExact => instance?instance.Model.EquippedArmorProtectionExact:0f;
+        public static bool HasFullBeetleArmor => instance && instance.Model.HasFullBeetleArmor;
+        // Restore legacy invalid equipment bundles without silently losing
+        // extra pieces. If the backpack is full, keep the excess in the
+        // persistent pickup ledger rather than destroying it.
+        void RepairCarriedEquipment(bool deathDrop=false)
+        {
+            var overflow=Model.RepairEquipmentStacks();
+            foreach(var stack in overflow)
+            {
+                drops.Add(new DropRecord{item=stack.item,amount=stack.amount,durability=stack.Durability,
+                    position=transform.position+Vector3.up*.5f,pickupAfter=Time.unscaledTime+1f,
+                    expiresUtcTicks=deathDrop?DateTime.UtcNow.AddSeconds(DeathLootSeconds).Ticks:0});
+            }
+            // Repair can have moved items without any overflow. Refresh
+            // the HUD after death too; during Load the view is still null.
+            Changed();
+        }
         public static void WearEquippedArmor()
         {
             if(instance && instance.Model.WearArmor())instance.Changed();
         }
         public static void DropGolemLoot(Vector3 feet)=>DropMobLoot(ItemId.BloodstoneDustPile,feet);
         public static void DropCrabLoot(Vector3 feet)=>DropMobLoot(ItemId.CrabClaw,feet);
-        internal static void DropMobLoot(ItemId item,Vector3 feet)
+        // Deterministic one-per-four rule, not independent random rolls.
+        // Count/loot share the existing atomic inventory save transaction.
+        internal static void DropFoxLoot(Vector3 feet)
         {
             if(!instance)return;
             var inv=instance;
-            var drop=new DropRecord{item=item,amount=1,
+            inv.foxDeathsSincePelt++;
+            if(inv.foxDeathsSincePelt>=4)
+            {
+                inv.foxDeathsSincePelt=0;
+                DropMobLoot(ItemId.FoxPelt,feet);
+            }
+            inv.MarkDropDirty();
+        }
+        internal static void DropMobLoot(ItemId item,Vector3 feet,int remainingDurability=-1)
+        {
+            if(!instance)
+            {
+                Debug.LogError($"[MobLoot] InventoryRuntime missing: cannot commit {item} at {feet}.");
+                return;
+            }
+            var inv=instance;
+            int maxDurability=ItemCatalog.MaxDurability(item);
+            int durability=maxDurability<=0?0:remainingDurability<0?maxDurability:Mathf.Clamp(remainingDurability,1,maxDurability);
+            var drop=new DropRecord{item=item,amount=1,durability=durability,
                 position=feet+Vector3.up*.35f,velocity=Vector3.up*1.2f,
                 pickupAfter=Time.unscaledTime+1.1f};
-            if(inv.FindDropFloor(feet+Vector3.up*.5f,.5f,3f,out var floor))
+
+            // Commit the recoverable data first, once per calling death.
+            // Floor probing and the pickup renderer are presentation stages;
+            // failure must not cancel the drop. Death creates no HUD notice.
+            inv.drops.Add(drop);inv.MarkDropDirty();
+            try
             {
-                drop.position=floor.point+Vector3.up*(DropRadius+.025f);
-                drop.velocity=Vector3.zero;drop.resting=true;
+                if(inv.FindDropFloor(feet+Vector3.up*.5f,.5f,3f,out var floor))
+                {
+                    drop.position=floor.point+Vector3.up*(DropRadius+.025f);
+                    drop.velocity=Vector3.zero;drop.resting=true;
+                }
             }
-            inv.drops.Add(drop);inv.MarkDropDirty();inv.TrySpawnDropVisual(drop);
+            catch(Exception ex)
+            {
+                Debug.LogWarning($"[MobLoot] Floor probe failed for {item}; keeping drop record: {ex.Message}",inv);
+            }
+            if(item==ItemId.OphanimEssence || item==ItemId.JellySlice || item==ItemId.MantisBlade)
+                Debug.Log($"[MobLoot] Committed 1 {item} at {drop.position}; grounded={drop.resting}",inv);
+
+            // The existing visual-spawn wrapper logs rendering errors and the
+            // streaming loop retries. Pickup does not depend on its renderer.
+            inv.TrySpawnDropVisual(drop);
         }
         // Called at the death position BEFORE TeleportHome. All carried
         // slots, crafting inputs, worn armor and cursor stack are transferred
@@ -230,6 +304,7 @@ namespace Unlimited.Items
         public static void DropAllOnDeath(Vector3 deathFeet)
         {
             if(!instance)return;
+            instance.RepairCarriedEquipment(!KeepInventoryOnDeath);
             if(KeepInventoryOnDeath)
             {
                 if(instance.open)instance.Close();
@@ -313,7 +388,10 @@ namespace Unlimited.Items
         internal void Close()
         {
             if(!open)return;
-            Model.ReturnInputs();open=false;ActiveFurnace=null;BlockTap();
+            Model.ReturnInputs();
+            foreach(var cell in activeChestCells)SetChestLid(cell,false);
+            activeChestCells.Clear();ActiveChest=null;
+            open=false;ActiveFurnace=null;BlockTap();
             Cursor.lockState=previousLock;Cursor.visible=previousCursor;
             view.SetOpen(false);Changed();Save();
         }
@@ -321,6 +399,14 @@ namespace Unlimited.Items
         {
             BlockTap();
             if(!open) {if(!craft&&index<9)Select(index);return;}
+            if(ActiveChest!=null){
+                if(craft)return;
+                if(quick && Model.held.Empty){
+                    if(ActiveChest.TransferFromPlayer(Model,index))Changed();
+                    return;
+                }
+                quick=false;
+            }
             if(Model.Click(craft,index,split,quick,CraftWidth))Changed();
         }
         public static ItemId EquippedArmor(int i)=>instance && i>=0 && i<4 &&
@@ -338,15 +424,20 @@ namespace Unlimited.Items
             BlockTap();
             if(open && ActiveFurnace!=null && ActiveFurnace.Click(Model,index,split,quick))Changed();
         }
+        internal void ClickChestSlot(int index,bool split,bool quick)
+        {
+            BlockTap();
+            if(open && ActiveChest!=null && ActiveChest.Click(Model,index,split,quick))Changed();
+        }
         internal void IgniteFurnace()
         {
             if(!open || ActiveFurnace==null || ActiveFurnace.Lit)return;
             if(ActiveFurnace.TryIgnite()) { Changed(); foreach(var rec in furnaces) if(rec.furnace==ActiveFurnace && liveBlocks.TryGetValue(rec.cell,out var block) && block) UpdateFurnaceVisual(block,true); }
-            else view.Message("Need a log, one stick and dry leaves");
+            else view.Message("Need fuel (log, coal or fox pelt), stick + leaves or pelt");
         }
         internal void Craft(bool all)
         {
-            if(!open||ActiveFurnace!=null)return;
+            if(!open||ActiveFurnace!=null||ActiveChest!=null)return;
             BlockTap();bool changed=false;
             if(all) {for(int i=0;i<64;i++){if(!Model.CraftOne(CraftWidth,true))break;changed=true;}}
             else changed=Model.CraftOne(CraftWidth,false);
@@ -362,10 +453,14 @@ namespace Unlimited.Items
         public static ItemId ResourceFromHit(RaycastHit hit,Material surface)
         {
             if(hit.collider) {
-                var painted=hit.collider.GetComponent<DensityMaterialSurface>();
-                if(painted){var item=painted.ItemAt(hit.triangleIndex);if(item!=ItemId.None)return item;}
+                var rock=hit.collider.GetComponentInParent<SurfaceDensityRock>();if(rock)return rock.Resource;
+                var marker=hit.collider.GetComponent<DensityMaterialSurface>();
+                if(marker && marker.PaintedAt(hit.triangleIndex))return marker.ItemAt(hit.triangleIndex);
+                Material drawn=marker?marker.RenderMaterialAt(hit.triangleIndex):surface;
+                var ore=WorldOre.ResourceAtHit(hit,drawn);
+                if(ore!=ItemId.None)return ore;
+                if(marker){var item=marker.ItemAt(hit.triangleIndex);if(item!=ItemId.None)return item;}
             }
-            if(hit.collider) {var rock=hit.collider.GetComponentInParent<SurfaceDensityRock>();if(rock)return rock.Resource;}
             string shader=surface&&surface.shader?surface.shader.name:"";
             if(shader.IndexOf("Miststone",StringComparison.OrdinalIgnoreCase)>=0)return ItemId.MiststoneOre;
             if(shader.IndexOf("Gravel",StringComparison.OrdinalIgnoreCase)>=0)return ItemId.Gravel;
@@ -379,6 +474,8 @@ namespace Unlimited.Items
             if(!instance||!ItemCatalog.Valid(item)||count<=0)return;
             var inv=instance;
             int rest=inv.Model.Add(item,count);
+            int received=count-rest;
+            if(received>0)inv.view?.RecordPickup(item,received,ItemCatalog.MaxDurability(item));
             // Overflow becomes a real recoverable world pickup close to the
             // player; it is not destroyed, nor stored as an unbounded hidden stack.
             if(rest>0){
@@ -388,7 +485,7 @@ namespace Unlimited.Items
                     inv.drops.Add(new DropRecord{item=item,amount=amount,position=p,pickupAfter=Time.unscaledTime+1f});
                 }
                 inv.view.Message("Inventory full - items dropped nearby");
-            } else inv.view.Message("+"+count+" "+ItemCatalog.Name(item));
+            }
             inv.Changed();
         }
         // Exactly every second successful natural gravel excavation, independent
@@ -423,7 +520,7 @@ namespace Unlimited.Items
             if(!instance || instance.dropGeometry==null || !parent || !ItemCatalog.Valid(id))return false;
             try
             {
-                instance.dropGeometry.Create(id,parent,ItemCatalog.Placeable(id)?instance.HeldMaterialFor(id):null);
+                instance.dropGeometry.Create(id,parent,ItemCatalog.Placeable(id)&&id!=ItemId.WoodenChest?instance.HeldMaterialFor(id):null);
                 return parent.childCount>0;
             }
             catch(Exception e)
@@ -438,17 +535,24 @@ namespace Unlimited.Items
             if(!instance || BlocksWorldInput || SelectedItem!=ItemId.HealSlice || Unlimited.RuntimePerformance.IsOpen)return false;
             var combat=instance.GetComponent<Unlimited.Mobs.PlayerCombat>();
             if(!combat || !combat.CanConsumeHealing || !instance.Model.ConsumeSelected(ItemId.HealSlice))return false;
-            combat.Heal(200);
+            combat.Heal(ItemCatalog.HealingOintmentHp);
             instance.Changed();return true;
         }
         public static void WearSelectedTool()
         {
-            if(!instance)return;
-            var id=SelectedItem;
-            if(instance.Model.WearSelected(out bool broken)){
-                instance.Changed();
-                if(broken)instance.view.Message(ItemCatalog.Name(id)+" broke");
-            }
+            TryWearSelectedTool(SelectedItem,out _);
+        }
+        // One accepted cast spends exactly one point of the actual selected
+        // staff. Do not allow a stale caller to wear a different tool.
+        internal static bool TryWearSelectedTool(ItemId expected,out int remaining)
+        {
+            remaining=0;
+            if(!instance || SelectedItem!=expected || !ItemCatalog.IsTool(expected))return false;
+            if(!instance.Model.WearSelected(out bool broken))return false;
+            remaining=broken?0:instance.Model.slots[instance.Model.selected].Durability;
+            instance.Changed();
+            if(broken)instance.view?.Message(ItemCatalog.Name(expected)+" broke");
+            return true;
         }
         public static void BuildMessage(string message) { if(instance)instance.view?.Message(message); }
         internal static bool CanSpend(ItemId id,int count) => instance && instance.Model.CanSpendSelected(id,count);
@@ -542,7 +646,22 @@ namespace Unlimited.Items
                 if(underfoot && TerrainBelowBlock(hit,center))continue;
                 return false;
             }
-            var rec=new BlockRecord{cell=key,item=id,furnace=id==ItemId.Furnace?new FurnaceState():null};
+            var rec=new BlockRecord{cell=key,item=id,furnace=ItemCatalog.IsFurnace(id)?new FurnaceState{ironFurnace=id==ItemId.IronFurnace}:null};
+            if(rec.furnace!=null){
+                // Keep the opening on the grid face nearest the player.
+                Vector3 furnaceToward=inv.transform.position-center;
+                if(furnaceToward.x*furnaceToward.x+furnaceToward.z*furnaceToward.z<.01f && cam)
+                    furnaceToward=-cam.transform.forward;
+                rec.furnace.facing=ChestState.Facing(furnaceToward);
+            }
+            if(id==ItemId.WoodenChest){
+                Vector3 direction=inv.transform.position-center;
+                if(direction.x*direction.x+direction.z*direction.z<.01f && cam)direction=-cam.transform.forward;
+                if(!ChestState.TryPlacement(key,ChestState.Facing(direction),inv.ChestAt,out int facing)){
+                    inv.view.Message("A chest row can have at most 3 sections");return false;
+                }
+                rec.chest=new ChestState{facing=facing};
+            }
             inv.blocks.Add(key,rec);
             try {
                 inv.SpawnBlock(rec);
@@ -551,6 +670,7 @@ namespace Unlimited.Items
                 inv.blocks.Remove(key);inv.RemoveLiveBlock(key);Debug.LogWarning("[Inventory] Place: "+e.Message);return false;
             }
             if(rec.furnace!=null)inv.furnaces.Add(rec);
+            if(rec.chest!=null)inv.RefreshChestNeighbours(key);
             inv.Changed();
             return true;
         }
@@ -559,6 +679,7 @@ namespace Unlimited.Items
             if(!instance||!block)return false;
             var inv=instance;
             if(!inv.blocks.TryGetValue(block.Cell,out var rec))return false;
+            if(rec.chest!=null)return inv.BreakChest(block,rec);
             inv.blocks.Remove(block.Cell);
             if(rec.furnace!=null) {
                 if(inv.ActiveFurnace==rec.furnace)inv.Close();
@@ -570,6 +691,75 @@ namespace Unlimited.Items
             inv.RemoveLiveBlock(block.Cell);
             Collect(id,1,point);inv.Changed();return true;
         }
+        ChestState ChestAt(Vector3Int cell)
+        {
+            return blocks.TryGetValue(cell,out var rec) && rec.item==ItemId.WoodenChest?rec.chest:null;
+        }
+        void SetChestLid(Vector3Int cell,bool openLid)
+        {
+            if(liveBlocks.TryGetValue(cell,out var marker)&&marker){
+                var visual=marker.GetComponent<ChestVisual>();if(visual)visual.SetOpen(openLid);
+            }
+        }
+        void RefreshChestVisual(Vector3Int cell)
+        {
+            var c=ChestAt(cell);
+            if(c==null||!liveBlocks.TryGetValue(cell,out var marker)||!marker)return;
+            var visual=marker.GetComponent<ChestVisual>();
+            if(visual)visual.SetJoined(ChestState.Joined(cell,c.facing,-1,ChestAt),ChestState.Joined(cell,c.facing,1,ChestAt));
+        }
+        void RefreshChestNeighbours(Vector3Int cell)
+        {
+            RefreshChestVisual(cell);
+            RefreshChestVisual(cell+Vector3Int.right);RefreshChestVisual(cell+Vector3Int.left);
+            RefreshChestVisual(cell+new Vector3Int(0,0,1));RefreshChestVisual(cell+new Vector3Int(0,0,-1));
+        }
+        bool BreakChest(InventoryPlacedBlock block,BlockRecord rec)
+        {
+            // Close before invalidating any references into the section arrays.
+            // The existing atomic save contains the old chest until the new
+            // ledger (removed chest + exact dropped stacks) is committed.
+            if(activeChestCells.Contains(rec.cell))Close();
+            Vector3 point=block.transform.position+Vector3.up*.28f;
+            var spilled=new List<DropRecord>(ChestState.SlotsPerSection+1);
+            StageChestDrop(new ItemStack(ItemId.WoodenChest,1),point,spilled);
+            foreach(var stack in rec.chest.slots)StageChestDrop(stack,point,spilled);
+            blocks.Remove(rec.cell);RemoveLiveBlock(rec.cell);
+            drops.AddRange(spilled);
+            RefreshChestNeighbours(rec.cell);
+            Changed();Save();
+            foreach(var drop in spilled)TrySpawnDropVisual(drop);
+            view.Message("Chest broken - contents dropped");
+            return true;
+        }
+        void StageChestDrop(ItemStack stack,Vector3 point,List<DropRecord> output)
+        {
+            if(stack.Empty)return;
+            // Exact durability and stack amount; no Collect() reconstruction.
+            float angle=output.Count*2.39996323f;
+            Vector3 dir=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+            output.Add(new DropRecord{position=point+dir*.17f,item=stack.item,amount=stack.amount,
+                durability=stack.Durability,velocity=dir*(1.2f+.05f*output.Count)+Vector3.up*1.25f,
+                pickupAfter=Time.unscaledTime+1.25f});
+        }
+        public static bool OpenChest(InventoryPlacedBlock block)
+        {
+            if(!instance||!block||block.Item!=ItemId.WoodenChest)return false;
+            var inv=instance;
+            if((block.transform.position-(inv.transform.position+Vector3.up*.85f)).sqrMagnitude>25f)
+            {inv.view.Message("Move closer to the chest");return true;}
+            if(inv.open)return true;
+            var row=ChestState.Row(block.Cell,inv.ChestAt);
+            if(row.Count==0)return true;
+            var sections=new ChestState[row.Count];
+            for(int i=0;i<row.Count;i++)sections[i]=inv.ChestAt(row[i]);
+            inv.activeChestCells.Clear();inv.activeChestCells.AddRange(row);
+            inv.activeChestAnchor=block.Cell;inv.ActiveChest=new ChestRowInventory(sections);
+            // If a streaming queue has not created the far section yet,
+            // SpawnBlock checks activeChestCells and opens its lid on load.
+            foreach(var cell in row)inv.SetChestLid(cell,true);
+            inv.Open(false);return true;
+        }
         public static bool OpenWorkbench(InventoryPlacedBlock block)
         {
             if(!instance||!block||block.Item!=ItemId.Workbench)return false;
@@ -579,7 +769,7 @@ namespace Unlimited.Items
         }
         public static bool OpenFurnace(InventoryPlacedBlock block)
         {
-            if(!instance||!block||block.Item!=ItemId.Furnace)return false;
+            if(!instance||!block||!ItemCatalog.IsFurnace(block.Item))return false;
             var inv=instance;
             if((block.transform.position-(inv.transform.position+Vector3.up*.85f)).sqrMagnitude>25f)
             {inv.view.Message("Move closer to the furnace");return true;}
@@ -595,8 +785,8 @@ namespace Unlimited.Items
             var shader=Resources.Load<Shader>("UnlimitedInventoryBlocks");
             if(shader && shader.isSupported)
             {
-                // Only moving items use object-space mapping; never modify
-                // a shared terrain or placed block material.
+                // Moving items use object-space mapping. Clone rather than
+                // modifying a shared terrain or placed block material.
                 if(source.shader==shader)mat=new Material(source);
                 else
                 {
@@ -621,7 +811,14 @@ namespace Unlimited.Items
         {
             if(mats.TryGetValue(id,out var mat)&&mat)return mat;
             if(id==ItemId.Gravel) mat=Resources.Load<Material>("UnlimitedSurfaceGravel");
-            else if(id==ItemId.Stone)mat=Resources.Load<Material>("UnlimitedCaveRock");
+            else if(id==ItemId.Stone) {
+                var rock=Resources.Load<Material>("UnlimitedCaveRock");
+                // Player-placed stone is never a source of natural ore.
+                if(rock && rock.shader && rock.shader.isSupported) {
+                    mat=new Material(rock){name="Inventory stone (no natural veins)"};
+                    mat.SetFloat("_UnlimitedOreMode",-1f);ownedMats.Add(mat);
+                }
+            }
             if(mat && (!mat.shader || !mat.shader.isSupported))mat=null;
             if(!mat) {
                 var shader=Resources.Load<Shader>(id==ItemId.MiststoneOre?"UnlimitedSurfaceMiststone":"UnlimitedInventoryBlocks");
@@ -631,6 +828,10 @@ namespace Unlimited.Items
                 if(mat.HasProperty("_Tint"))mat.SetColor("_Tint",ItemCatalog.Tint(id));
                 if(mat.HasProperty("_BaseColor"))mat.SetColor("_BaseColor",ItemCatalog.Tint(id));
                 if(mat.HasProperty("_Kind"))mat.SetFloat("_Kind",(float)id);
+                // Both furnace materials use local +Z for the opening so
+                // their bricks and opening rotate with the placed block.
+                if(ItemCatalog.IsFurnace(id) && mat.HasProperty("_ObjectProjection"))
+                    mat.SetFloat("_ObjectProjection",1f);
                 BindBuildTexture(mat,id);
                 ownedMats.Add(mat);
             }
@@ -674,14 +875,39 @@ namespace Unlimited.Items
         void SpawnBlock(BlockRecord rec)
         {
             if(liveBlocks.ContainsKey(rec.cell))return;
+            if(rec.chest!=null){
+                SpawnChest(rec);return;
+            }
             var mat=MaterialFor(rec.item);
             var go=GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name=ItemCatalog.Name(rec.item)+" "+rec.cell;go.transform.SetParent(worldRoot.transform,false);
             go.transform.position=rec.cell;
+            if(rec.furnace!=null)
+                go.transform.rotation=Quaternion.Euler(0f,rec.furnace.facing*90f,0f);
             go.GetComponent<MeshRenderer>().sharedMaterial=mat;
             var marker=go.AddComponent<InventoryPlacedBlock>();marker.Cell=rec.cell;marker.Item=rec.item;
             liveBlocks.Add(rec.cell,marker);
             if(rec.furnace!=null)UpdateFurnaceVisual(marker,rec.furnace.Lit);
+        }
+        void SpawnChest(BlockRecord rec)
+        {
+            var go=new GameObject("Chest "+rec.cell);
+            go.transform.SetParent(worldRoot.transform,false);
+            go.transform.SetPositionAndRotation(rec.cell,Quaternion.Euler(0,rec.chest.facing*90f,0));
+            try{
+                var marker=go.AddComponent<InventoryPlacedBlock>();marker.Cell=rec.cell;marker.Item=rec.item;
+                // The collider stays in its own grid cell even with a raised
+                // lid; the row topology remains independent of rendering.
+                var collider=go.AddComponent<BoxCollider>();
+                collider.center=new Vector3(0,-.10f,0);
+                collider.size=new Vector3(.998f,.78f,.95f);
+                var visual=Chests.Add(go,ChestState.Joined(rec.cell,rec.chest.facing,-1,ChestAt),
+                    ChestState.Joined(rec.cell,rec.chest.facing,1,ChestAt));
+                visual.SetOpen(activeChestCells.Contains(rec.cell));
+                liveBlocks.Add(rec.cell,marker);
+            }catch{
+                go.SetActive(false);Destroy(go);throw;
+            }
         }
         readonly Dictionary<InventoryPlacedBlock,bool> furnaceVisualStates=new Dictionary<InventoryPlacedBlock,bool>();
         MaterialPropertyBlock furnaceVisualProperties;
@@ -762,7 +988,7 @@ namespace Unlimited.Items
             var go=new GameObject("Pickup "+ItemCatalog.Name(drop.item));
             go.layer=2;go.transform.SetParent(worldRoot.transform,false);go.transform.position=drop.position;
             try {
-                dropGeometry.Create(drop.item,go.transform,ItemCatalog.Placeable(drop.item)?MaterialFor(drop.item):null);
+                dropGeometry.Create(drop.item,go.transform,ItemCatalog.Placeable(drop.item)&&drop.item!=ItemId.WoodenChest?MaterialFor(drop.item):null);
                 if(go.transform.childCount==0)throw new InvalidOperationException("No pickup visual");
                 drop.visualOffset=go.transform.GetChild(0).localPosition;
                 liveDrops.Add(drop,go);
@@ -881,12 +1107,13 @@ namespace Unlimited.Items
                 if(near && Time.unscaledTime>=drop.pickupAfter && Model.Capacity(drop.item)>0 &&
                     (DropLineClear(center,pickup) || DropLineClear(feet+Vector3.up*.35f,pickup)))
                 {
-                    int left=Model.AddStack(drop.Stack);
-                    int picked=drop.amount-left;
+                    ItemStack offered=drop.Stack;
+                    int left=Model.AddStack(offered);
+                    int picked=offered.amount-left;
                     if(picked>0)
                     {
                         drop.amount=left;pickedAny=true;MarkDropDirty();
-                        view?.Message("+"+picked+" "+ItemCatalog.Name(drop.item));
+                        view?.RecordPickup(offered.item,picked,offered.Durability);
                     }
                     if(left==0){RemoveDropAt(i);continue;}
                 }
@@ -915,21 +1142,28 @@ namespace Unlimited.Items
                 var s=JsonUtility.FromJson<SaveData>(File.ReadAllText(savePath));
                 if(s==null||s.version!=1||s.slots==null||s.slots.Length!=36||s.craft==null||s.craft.Length!=9)
                     throw new IOException("Invalid inventory save");
-                if(s.armor!=null && s.armor.Length==4) { Model.armor=s.armor; for(int i=0;i<4;i++)Model.armor[i].Normalize(); }
-                Model.slots=s.slots;Model.craft=s.craft;Model.held=s.held;Model.held.Normalize();
+                if(s.armor!=null && s.armor.Length==4)Model.armor=s.armor;
+                Model.slots=s.slots;Model.craft=s.craft;Model.held=s.held;
+                RepairCarriedEquipment();
+                for(int i=0;i<4;i++)Model.armor[i].Normalize();
+                Model.held.Normalize();
                 Model.selected=Mathf.Clamp(s.selected,0,8);
-                flintNext=s.flintNext;mistStoneNext=s.mistStoneNext;
+                flintNext=s.flintNext;mistStoneNext=s.mistStoneNext;foxDeathsSincePelt=Mathf.Clamp(s.foxDeathsSincePelt,0,3);
                 for(int i=0;i<Model.slots.Length;i++)Model.slots[i].Normalize();
                 for(int i=0;i<Model.craft.Length;i++)Model.craft[i].Normalize();
                 if(s.blocks!=null)foreach(var b in s.blocks)if(b!=null&&ItemCatalog.Placeable(b.item)) {
-                    if(b.item==ItemId.Furnace) {
+                    if(ItemCatalog.IsFurnace(b.item)) {
                         if(b.furnace==null)b.furnace=new FurnaceState();
-                        b.furnace.Normalize();
+                        b.furnace.ironFurnace=b.item==ItemId.IronFurnace; b.furnace.Normalize();
                     } else b.furnace=null;
+                    if(b.item==ItemId.WoodenChest){
+                        if(b.chest==null)b.chest=new ChestState();
+                        b.chest.Normalize();
+                    }else b.chest=null;
                     blocks[b.cell]=b;
                 }
                 foreach(var b in blocks.Values)if(b.furnace!=null)furnaces.Add(b);
-                if(s.drops!=null)foreach(var d in s.drops)if(d!=null&&ItemCatalog.Valid(d.item)&&d.amount>0&&d.amount<=ItemCatalog.StackLimit(d.item))
+                if(s.drops!=null)foreach(var d in s.drops)if(d!=null&&ItemCatalog.Valid(d.item)&&d.amount>0&&(d.amount<=ItemCatalog.StackLimit(d.item)||ItemCatalog.MaxDurability(d.item)>0))
                 {
                     if(d.Expired(DateTime.UtcNow.Ticks)){MarkDropDirty();continue;}
                     d.pickupAfter=Time.unscaledTime+.35f;drops.Add(d);
@@ -943,7 +1177,7 @@ namespace Unlimited.Items
             try{
                 Directory.CreateDirectory(Path.GetDirectoryName(savePath));
                 var s=new SaveData{slots=Model.slots,craft=Model.craft,armor=Model.armor,held=Model.held,selected=Model.selected,
-                    blocks=new List<BlockRecord>(blocks.Values),drops=drops,flintNext=flintNext,mistStoneNext=mistStoneNext};
+                    blocks=new List<BlockRecord>(blocks.Values),drops=drops,flintNext=flintNext,mistStoneNext=mistStoneNext,foxDeathsSincePelt=foxDeathsSincePelt};
                 string temp=savePath+".tmp";
                 File.WriteAllText(temp,JsonUtility.ToJson(s));
                 if(File.Exists(savePath))File.Replace(temp,savePath,savePath+".bak");else File.Move(temp,savePath);
@@ -956,7 +1190,7 @@ namespace Unlimited.Items
             if(instance!=this)return;
             Save();
             if(open){Cursor.lockState=previousLock;Cursor.visible=previousCursor;}
-            dropGeometry?.Dispose();view?.Dispose();if(worldRoot)Destroy(worldRoot);
+            dropGeometry?.Dispose();chestGeometry?.Dispose();view?.Dispose();if(worldRoot)Destroy(worldRoot);
             foreach(var m in ownedMats)if(m)Destroy(m);
             instance=null;
         }

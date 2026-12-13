@@ -119,19 +119,21 @@ namespace Unlimited.HybridWorld
         int Id(int x,int y,int z) => x+nx*(y+ny*z);
         Vector3 Position(int id) { int x=id%nx, y=(id/nx)%ny, z=id/(nx*ny); return min+new Vector3(x,y,z)*step; }
 
-        internal void Dig(Vector3 point,DensityBrushShape shape,Vector2 size,bool debrisEnabled,
+        internal string LastDigFailure {get;private set;}
+        internal bool Dig(Vector3 point,DensityBrushShape shape,Vector2 size,bool debrisEnabled,
             int debrisCount,float debrisDelay,float debrisSpeed,Camera camera)
         {
-            if(field==null||!collision.enabled||!ItemCatalog.CanMine(Resource,InventoryRuntime.SelectedItem)) return;
+            LastDigFailure=null;
+            if(field==null||!collision||!collision.enabled||!ItemCatalog.CanMine(Resource,InventoryRuntime.SelectedItem)) {LastDigFailure=$"field={field!=null} collider={(collision&&collision.enabled)} tool={InventoryRuntime.SelectedItem}";return false;}
             bool grid=shape==DensityBrushShape.SharpCube && size.y<0f;
             var gridCell=Vector3Int.RoundToInt(point);
-            if(grid && minedGridCells.Contains(gridCell))return;
+            if(grid && minedGridCells.Contains(gridCell)){LastDigFailure="Grid cell already mined: "+gridCell;return false;}
             var edit=new Cut { center=point-transform.position, half=Mathf.Max(.05f,size.x),grid=grid,
                 box=shape==DensityBrushShape.SmoothCube||shape==DensityBrushShape.SharpCube,
                 rounding=shape==DensityBrushShape.SmoothCube?Mathf.Clamp(size.y,0,size.x):0 };
             if(shape==DensityBrushShape.Hemisphere) edit.center.y+=edit.half*.5f;
             var debris=debrisEnabled?new List<Vector3>():null;
-            if(!Apply(edit,debris,out int removedSamples)) return;
+            if(!Apply(edit,debris,out int removedSamples)){LastDigFailure=$"No density change; local={edit.center}, half={edit.half}, grid={grid}, step={step}";return false;}
             if(grid)minedGridCells.Add(gridCell);
             bool remains=Rebuild();
             owner.Record(Cell,edit,!remains,Resource);
@@ -147,6 +149,7 @@ namespace Unlimited.HybridWorld
             if(grid && debris!=null && debris.Count==0)debris.Add(point);
             if(debris!=null&&debris.Count>0)
                 TriangularDigDebris.Emit(debris,point,rendererComponent.sharedMaterial,debrisCount,debrisDelay,debrisSpeed,camera);
+            return true;
         }
         bool Apply(Cut cut,List<Vector3> debris,out int removedSamples)
         {

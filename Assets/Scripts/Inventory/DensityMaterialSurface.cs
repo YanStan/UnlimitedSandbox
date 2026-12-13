@@ -10,6 +10,18 @@ namespace Unlimited.Items
         internal ItemId[] items;
         internal int[] ends;
         internal Material[] materials;
+        internal Material[] renderMaterials;
+        internal bool[] painted;
+        internal bool PaintedAt(int triangle)
+        {
+            int index=SubmeshAt(triangle);
+            return index>=0 && painted!=null && painted[index];
+        }
+        internal Material RenderMaterialAt(int triangle)
+        {
+            int i=SubmeshAt(triangle);
+            return i>=0&&renderMaterials!=null?renderMaterials[i]:null;
+        }
         internal ItemId ItemAt(int triangle)
         {
             int index=SubmeshAt(triangle);

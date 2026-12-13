@@ -23,10 +23,13 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
         bool blood=ItemCatalog.IsBloodstoneArmor(item);
         bool crab=ItemCatalog.IsCrabArmor(item);
         bool beetle=ItemCatalog.IsBeetleArmor(item);
+        bool bronze=ItemCatalog.IsBronzeArmor(item),iron=ItemCatalog.IsIronArmor(item);
+        armorProperties.SetFloat("_Iron",iron?1f:0f);
+        armorProperties.SetFloat("_Bronze",bronze?1f:0f);
         armorProperties.SetFloat("_Bloodstone",blood?1f:0f);
         armorProperties.SetFloat("_CrabShell",crab?1f:0f);
         armorProperties.SetFloat("_BeetleShell",beetle?1f:0f);
-        armorProperties.SetColor("_BaseColor",beetle?ItemCatalog.Tint(item):crab?new Color(.25f,.68f,.58f):blood?new Color(.75f,.24f,.22f):new Color(.55f,.75f,.95f));
+        armorProperties.SetColor("_BaseColor",(bronze||iron)?ItemCatalog.Tint(item):beetle?ItemCatalog.Tint(item):crab?new Color(.25f,.68f,.58f):blood?new Color(.75f,.24f,.22f):new Color(.55f,.75f,.95f));
         renderer.SetPropertyBlock(armorProperties);
         armorAppearance[renderer]=item;
     }
@@ -123,7 +126,8 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
     private readonly System.Collections.Generic.List<AnimationClip> attackBag = new System.Collections.Generic.List<AnimationClip>();
     private AnimationClip lastAttack,lastWork;
     private readonly System.Collections.Generic.List<AnimationClip> workBag=new System.Collections.Generic.List<AnimationClip>();
-    private bool swingIsWork;
+    private bool swingIsWork,swingIsStaff;
+    private int staffCastInputFrame=-1;
     private Unlimited.Mobs.TestMonster swingMob, queuedPressMob, heldMob;
     private int heldMobFrame=-1;
     private bool strikeSent;
@@ -143,7 +147,7 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
     public void CancelActions() { EndJump(); ClearSwing(); attackInputFrame=workInputFrame=pendingMotionFrame=-1; currentState=0; }
     private void ClearSwing()
     {
-        attackPlaying=false;strikeSent=false;swingIsWork=false;activeAction=null;activeActionTime=0f;
+        attackPlaying=false;strikeSent=false;swingIsWork=false;swingIsStaff=false;staffCastInputFrame=-1;activeAction=null;activeActionTime=0f;
         swingMob=null;queuedPressMob=null;heldMob=null;heldMobFrame=-1;
         if(animator){animator.enabled=true;animator.speed=1f;}
     }
@@ -167,24 +171,33 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
         return dir;
     }
     public void QueueMobAttack(Unlimited.Mobs.TestMonster mob,bool pressed=true) {
-        if(jumping || !mob || mob.Health<=0)return;
+        if(ItemCatalog.IsStaff(InventoryRuntime.SelectedItem) || jumping || !mob || mob.Health<=0)return;
+        if(!combat)combat=GetComponent<Unlimited.Mobs.PlayerCombat>();
+        // A legacy virtual brush hit is not authority to queue a different
+        // mob. Accept only the target resolved by this frame's screen ray.
+        if(!combat || !combat.CanQueueAttackTarget(mob))return;
         RequestAttack("mob "+mob.name);
         if(!Unlimited.Mobs.PlayerCombat.RequireWeapon())return;
         heldMob=mob;heldMobFrame=Time.frameCount;
-        // Associate a pending combat swing with the raycast target, never
-        // a work swing. Only a new click queues another independent swing.
-        if(attackPlaying && !swingIsWork && !strikeSent && !swingMob)
-            swingMob=mob;
-        else if(pressed)
-            queuedPressMob=mob;
+        // An already-started swing owns its captured target, even when it
+        // was an air attack. Moving the cursor cannot redirect its impact.
+        // A fresh click queues the next swing; held LMB repeats using the
+        // resolved combat target when each new swing begins.
+        if(pressed)queuedPressMob=mob;
+    }
+    public void ClearQueuedMobClick()
+    {
+        // A fresh click on empty space must not revive a previous pending
+        // target. Do not interfere with a swing already in progress.
+        queuedPressMob=null;
     }
     private void DeliverSwingAtImpact()
     {
-        if(!attackPlaying || swingIsWork || strikeSent || !activeAction)return;
+        if(!attackPlaying || swingIsWork || swingIsStaff || strikeSent || !activeAction)return;
         if(activeActionTime < activeAction.length*SwingImpactPhase(activeAction))return;
         strikeSent=true;
         if(!combat)combat=GetComponent<Unlimited.Mobs.PlayerCombat>();
-        if(combat && swingMob && !InventoryRuntime.BlocksWorldInput &&
+        if(combat && swingMob && !InventoryRuntime.BlocksPlayerMovement &&
             !Unlimited.RuntimePerformance.IsOpen)combat.Strike(swingMob);
         swingMob=null;
     }
@@ -207,6 +220,26 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
         var result=bag[index];bag.RemoveAt(index);
         if(work)lastWork=result;else lastAttack=result;
         return result;
+    }
+    private AnimationClip NextStaffAttack()
+    {
+        var clip=NextAttack(false);
+        if(clip)return clip;
+        // Keep casting functional if one clip in the ten-clip bank is
+        // unavailable. Prefer another authored combat clip, never mining.
+        foreach(string name in CombatClips)
+        {
+            clip=Resources.Load<AnimationClip>(ActionPath+name);
+            if(clip && clip.name==name)return clip;
+        }
+        if(animator && animator.runtimeAnimatorController)
+            foreach(var fallback in animator.runtimeAnimatorController.animationClips)
+                if(fallback && fallback.name.IndexOf("attack",System.StringComparison.OrdinalIgnoreCase)>=0 &&
+                    fallback.name.IndexOf("work",System.StringComparison.OrdinalIgnoreCase)<0 &&
+                    fallback.name.IndexOf("mining",System.StringComparison.OrdinalIgnoreCase)<0 &&
+                    fallback.name.IndexOf("mine",System.StringComparison.OrdinalIgnoreCase)<0)return fallback;
+        Debug.LogWarning("[OphanimStaff] No combat animation clip available",this);
+        return null;
     }
     private string lastActionClip="",attackReason="",workReason="";
     private readonly System.Collections.Generic.Queue<string> actionHistory=new System.Collections.Generic.Queue<string>();
@@ -232,7 +265,19 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
     private int attackInputFrame=-1,workInputFrame=-1;
     public void RequestAttack(string reason="attack")
     {
+        // Legacy dig/attack callers must not start a melee swing with a
+        // staff. Only a confirmed projectile launch requests a cast pose.
+        if(ItemCatalog.IsStaff(InventoryRuntime.SelectedItem) && staffCastInputFrame!=Time.frameCount)return;
         attackInputFrame=Time.frameCount;attackReason=reason;
+    }
+    public void RequestStaffCast()
+    {
+        staffCastInputFrame=attackInputFrame=Time.frameCount;
+        attackReason="Ophanim staff cast";
+        // A melee target queued before the weapon switch must not survive
+        // this accepted cast, even if a combat animation asset is missing.
+        queuedPressMob=null;heldMob=null;heldMobFrame=-1;swingMob=null;
+        if(!animator || !avatar || !view)Debug.LogWarning("[OphanimStaff] Player visual/animator missing",this);
     }
     public void RequestWork(string reason="resource")
     {
@@ -665,8 +710,9 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
     }
     private void ApplyMotion(Vector2 move,bool airborne)
     {
-        if (!animator || !animator.runtimeAnimatorController) return;
-        if(jumping)
+        bool wantsStaff=staffCastInputFrame==Time.frameCount;
+        if(!animator || (!animator.runtimeAnimatorController && !wantsStaff && !(attackPlaying && swingIsStaff)))return;
+        if(jumping && animator.runtimeAnimatorController && !wantsStaff && !(attackPlaying && swingIsStaff))
         {
             int jumpHash=Animator.StringToHash("Base Layer.Jump");
             if(animator.HasState(0,jumpHash))
@@ -680,35 +726,37 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
                 return; // a non-looping clip holds its last pose until landing
             }
         }
-        bool blocked=InventoryRuntime.BlocksWorldInput || Unlimited.RuntimePerformance.IsOpen;
+        bool blocked=InventoryRuntime.BlocksPlayerMovement || Unlimited.RuntimePerformance.IsOpen;
         bool sword=PlayerActionRouting.IsSword(InventoryRuntime.SelectedItem)||ItemCatalog.IsStaff(InventoryRuntime.SelectedItem);
-        bool wantsAttack=attackInputFrame==Time.frameCount || (sword&&workInputFrame==Time.frameCount);
+        bool wantsAttack=wantsStaff || (!ItemCatalog.IsStaff(InventoryRuntime.SelectedItem) &&
+            (attackInputFrame==Time.frameCount || (sword&&workInputFrame==Time.frameCount)));
         bool wantsWork=!sword&&workInputFrame==Time.frameCount&&!wantsAttack;
         if(blocked)
         {
             if(attackPlaying)currentState=0;
             ClearSwing();attackInputFrame=workInputFrame=-1;
         }
-        if(!blocked && attackPlaying && swingIsWork && wantsAttack)
+        if(!blocked && attackPlaying && (wantsStaff || (swingIsWork && wantsAttack)))
         {
-            // A confirmed combat request interrupts work immediately.
-            // A resource ray can never interrupt a combat swing.
-            attackPlaying=false;activeAction=null;strikeSent=false;swingMob=null;currentState=0;
+            // A new accepted cast restarts the cast animation even when
+            // the previous clip lasts longer than the projectile cooldown.
+            // Work is still interrupted by combat, never the reverse.
+            attackPlaying=false;activeAction=null;strikeSent=false;swingMob=null;swingIsStaff=false;currentState=0;
         }
         if(attackPlaying)
         {
             SampleAction();
             if(activeAction && activeActionTime<activeAction.length)return;
-            attackPlaying=false;activeAction=null;strikeSent=false;swingMob=null;currentState=0;
+            attackPlaying=false;activeAction=null;strikeSent=false;swingMob=null;swingIsStaff=false;currentState=0;
         }
-        if(!blocked && (wantsAttack||wantsWork||(queuedPressMob&&queuedPressMob.Health>0)))
+        if(!blocked && (wantsAttack||wantsWork||(!ItemCatalog.IsStaff(InventoryRuntime.SelectedItem)&&queuedPressMob&&queuedPressMob.Health>0)))
         {
             bool work=wantsWork&&!wantsAttack&&!(queuedPressMob&&queuedPressMob.Health>0);
-            var clip=NextAttack(work);
+            var clip=wantsStaff?NextStaffAttack():NextAttack(work);
             if(clip)
             {
-                activeAction=clip;attackPlaying=true;swingIsWork=work;strikeSent=false;attackStarted=Time.time;
-                swingMob=work?null:(queuedPressMob&&queuedPressMob.Health>0?queuedPressMob:
+                activeAction=clip;attackPlaying=true;swingIsWork=work;swingIsStaff=wantsStaff;strikeSent=false;attackStarted=Time.time;
+                swingMob=(work||wantsStaff)?null:(queuedPressMob&&queuedPressMob.Health>0?queuedPressMob:
                     (heldMobFrame==Time.frameCount?heldMob:null));
                 queuedPressMob=null;lastActionClip=clip.name;currentState=0;
                 RecordAction(clip,work);
@@ -723,6 +771,7 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
             currentState=0;
         }
         animator.speed=1f;
+        if(!animator.runtimeAnimatorController)return;
         string name = "Idle1";
         // One running animation for all horizontal locomotion. The controller
         // passes airborne only for rising jumps or explicit non-walking modes.
@@ -749,7 +798,8 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
         // Hide first-person hands and held items during both walking and running.
         bool moving=pendingMotionFrame==Time.frameCount &&
             !pendingAirborne && !jumping && pendingMove.sqrMagnitude>.01f;
-        bool showArms = !visible && view && view.transform.forward.y >= -0.65f && !moving;
+        bool casting=attackPlaying && swingIsStaff;
+        bool showArms = !visible && view && (casting || (view.transform.forward.y >= -0.65f && !moving));
         if(worldHeld && worldHeld.activeSelf!=visible)worldHeld.SetActive(visible);
         if(firstPersonHeld && firstPersonHeld.activeSelf!=showArms)firstPersonHeld.SetActive(showArms);
         if(armsRoot && armsRoot.gameObject.activeSelf!=showArms)armsRoot.gameObject.SetActive(showArms);

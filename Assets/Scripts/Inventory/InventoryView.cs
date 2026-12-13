@@ -22,6 +22,9 @@ namespace Unlimited.Items
         readonly Dictionary<ItemId,Sprite> icons=new Dictionary<ItemId,Sprite>();
         readonly List<InventorySlotView> views=new List<InventorySlotView>();
         RectTransform content,hud,menuButton,modal,inventoryPanel,ghostLayer,ghost,craftingPanel,furnacePanel;
+        RectTransform normalPanel,chestPanel,chestPlayerPanel;
+        readonly RectTransform[] chestSections=new RectTransform[ChestState.MaxSections];
+        Text chestTitle,chestCapacity,chestHeld,chestSplit,chestDrop;
         Image ghostIcon;
         Text ghostCount,heldLabel,title,craftLabel,status,hudTitle,splitLabel,dropLabel,combatWarning;
         Text furnaceStatus,igniteLabel;
@@ -42,6 +45,18 @@ namespace Unlimited.Items
             mousePressedOutside=false;
         }
         float messageUntil,combatWarningUntil;
+        string statusMessage="";
+        bool statusDirty=true;
+        // Reuse the existing centered pickup status text. Aggregate items
+        // actually received by the inventory, not items created on death.
+        const float PickupNoticeSeconds=4f;
+        sealed class PickupNotice
+        {
+            internal ItemId item;
+            internal int durability, amount;
+            internal float expires;
+        }
+        readonly List<PickupNotice> pickupNotices=new List<PickupNotice>();
         const float Slot=64f, Gap=5f;
         static readonly Color PanelColor=new Color(.065f,.095f,.115f,.985f);
         static readonly Color Accent=new Color(.40f,.90f,.77f);
@@ -106,9 +121,10 @@ namespace Unlimited.Items
             b.onClick.AddListener(()=>{Owner.BlockTap();fn();});
             return Label(rect,label,17,Color.white,TextAnchor.MiddleCenter,true);
         }
-        InventorySlotView Tile(Transform parent,int kind,int index,float x,float y,bool hudOnly=false)
+        InventorySlotView Tile(Transform parent,int kind,int index,float x,float y,bool hudOnly=false,float visualSize=Slot)
         {
             var r=At(parent,"Slot "+kind+" "+index,x,y,Slot,Slot);
+            r.localScale=Vector3.one*(visualSize/Slot);
             var slot=r.gameObject.AddComponent<InventorySlotView>();slot.View=this;slot.Kind=kind;slot.Index=index;slot.Hud=hudOnly;
             slot.Border=Paint(r,new Color(.30f,.40f,.43f),true);
             var inset=At(r,"Interior",3,3,Slot-6,Slot-6);
@@ -116,7 +132,7 @@ namespace Unlimited.Items
             var icon=At(r,"Icon",12,5,40,39);slot.Icon=Paint(icon,Color.white);
             slot.Icon.preserveAspect=true;slot.Icon.enabled=false;
             slot.KeyLabel=Label(At(r,"Key",5,2,18,15),kind==0&&index<9?(index+1).ToString():"",11,Muted,TextAnchor.UpperLeft);
-            slot.Count=Label(At(r,"Amount",36,1,24,18),"",14,Color.white,TextAnchor.UpperRight,true);
+            slot.Count=Label(At(r,"Amount",18,1,42,18),"",14,Color.white,TextAnchor.UpperRight,true);
             slot.DurabilityBar=Paint(At(r,"Durability",5,40,54,3),Accent);
             slot.NameLabel=Label(At(r,"Item",3,43,58,18),"",11,Color.white,TextAnchor.MiddleCenter);
             views.Add(slot);return slot;
@@ -125,6 +141,8 @@ namespace Unlimited.Items
         {
             if(content){content.gameObject.SetActive(false);UnityEngine.Object.Destroy(content.gameObject);}
             views.Clear();touchDragging=false;
+            chestPanel=null;chestPlayerPanel=null;
+            Array.Clear(chestSections,0,chestSections.Length);
             scaler.referenceResolution=portrait?new Vector2(720,1280):new Vector2(1280,720);
             content=Stretch(rootRect,"Inventory layout");
             // Hotbar floats between the existing mobile movement and action buttons.
@@ -147,7 +165,7 @@ namespace Unlimited.Items
             modal.gameObject.AddComponent<InventoryDropBackground>().View=this;
             float pw=portrait?716:1210,ph=portrait?1100:620;
             var panel=Rect(modal,"Unlimited field pack",Vector2.one*.5f,Vector2.one*.5f,new Vector2(pw,ph),Vector2.zero);
-            inventoryPanel=panel;
+            inventoryPanel=normalPanel=panel;
             Paint(panel,PanelColor,true);
             Paint(At(panel,"Accent line",0,0,pw,4),Accent);
             title=Caption(panel,"UNLIMITED  /  FIELD PACK",28,14,pw-140,40,26,Color.white,true);
@@ -180,19 +198,19 @@ namespace Unlimited.Items
             RefreshRecipeTips();
             Caption(furnacePanel,"FURNACE / SMELTING",cx,cy-32,395,28,18,Accent,true);
             Caption(furnacePanel,"FIRE",cx,cy,190,23,16,Muted,true);
-            Caption(furnacePanel,"LOG",cx+65,cy+26,92,19,13,Muted,true);
+            Caption(furnacePanel,"LOG / COAL / PELT",cx+12,cy+26,210,19,13,Muted,true);
             Tile(furnacePanel,3,FurnaceState.Fuel,cx+65,cy+48);
-            Caption(furnacePanel,"STICK + DRY LEAVES",cx,cy+120,210,24,13,Muted,true);
+            Caption(furnacePanel,"STICK + (LEAVES / PELT)",cx,cy+120,220,24,13,Muted,true);
             Tile(furnacePanel,3,FurnaceState.IgnitionA,cx+23,cy+150);
             Tile(furnacePanel,3,FurnaceState.IgnitionB,cx+107,cy+150);
             Caption(furnacePanel,"ORE / DUST",cx+253,cy+26,130,22,14,Muted,true);
             Tile(furnacePanel,3,FurnaceState.Ore,cx+253,cy+48);
             Caption(furnacePanel,"↓",cx+273,cy+112,40,34,25,Accent,true);
             Tile(furnacePanel,3,FurnaceState.Output,cx+253,cy+150);
-            Caption(furnacePanel,"MIST INGOT",cx+238,cy+218,140,22,13,Muted,true);
+            Caption(furnacePanel,"INGOT",cx+238,cy+218,140,22,13,Muted,true);
             igniteLabel=Button(At(furnacePanel,"Ignite",cx+12,cy+231,180,40),"IGNITE",Owner.IgniteFurnace);
             furnaceStatus=Caption(furnacePanel,"",cx,cy+279,390,48,16,Accent,true);
-            Caption(furnacePanel,"1 log = 20 s of fire. 1 ore or dust = 5 s.\nPut a stick and dry leaves in either lower fire slot. Click IGNITE.",cx,cy+330,390,64,14,Muted);
+            Caption(furnacePanel,"Log / fox pelt: 20 s · Coal: 160 s\nBronze: 40 s · Iron: 120 s (stone furnace)\nIron furnace: 5x speed / same fuel per item",cx,cy+330,390,64,14,Muted);
             float by=portrait?999:557;
             splitLabel=Button(At(panel,"Split",28,by,150,43),"SPLIT / 1: OFF",()=>{SplitMode=!SplitMode;Refresh();});
             Button(At(panel,"Return",188,by,170,43),"RETURN INPUTS",Owner.ReturnInputs);
@@ -203,6 +221,8 @@ namespace Unlimited.Items
                 portrait?28:34,portrait?1051:523,portrait?624:620,30,14,Muted);
             
             status.rectTransform.SetAsLastSibling();combatWarning.rectTransform.SetAsLastSibling();
+            statusDirty=true;
+            RefreshStatus();
             // Touch devices keep a separate, non-interactive sorting layer.
             // Desktop draws the held stack directly in screen pixels (OnGUI),
             // independent of Canvas layout and pointer raycasts.
@@ -216,9 +236,67 @@ namespace Unlimited.Items
             var ghostGroup=ghost.gameObject.AddComponent<CanvasGroup>();
             ghostGroup.blocksRaycasts=false;ghostGroup.interactable=false;
             ghost.SetAsLastSibling();
-            ghostCount=Label(At(ghost,"Held amount",27,30,26,20),"",14,Color.white,TextAnchor.MiddleRight,true);
+            ghostCount=Label(At(ghost,"Held amount",0,30,53,20),"",14,Color.white,TextAnchor.MiddleRight,true);
             ghost.gameObject.SetActive(false);
             SetOpen(Owner.Opened);
+        }
+        // The storage layout is built lazily on the first chest interaction.
+        // It reuses the same slot and pointer handling as the regular pack
+        // and shows all 81 cells without scrolling or inaccessible hit targets.
+        void EnsureChestPanel()
+        {
+            if(chestPanel)return;
+            float pw=portrait?716:1210,ph=portrait?1190:652;
+            chestPanel=Rect(modal,"Storage panel",Vector2.one*.5f,Vector2.one*.5f,new Vector2(pw,ph),Vector2.zero);
+            Paint(chestPanel,PanelColor,true);
+            Paint(At(chestPanel,"Accent line",0,0,pw,4),new Color(.82f,.60f,.32f));
+            chestTitle=Caption(chestPanel,"CHEST",28,12,pw-140,40,26,Color.white,true);
+            chestCapacity=Caption(chestPanel,"",30,52,pw-140,24,14,Muted);
+            Button(At(chestPanel,"Close",pw-84,19,60,38),"CLOSE",Owner.Close);
+            float size=portrait?64f:56f,step=size+4f;
+            float cx=portrait?54:628,cy=86;
+            for(int section=0;section<ChestState.MaxSections;section++)
+            {
+                var group=At(chestPanel,"Storage section "+(section+1),cx,cy+section*(3*step+6),9*step-4,3*step-4);
+                chestSections[section]=group;
+                Paint(At(group,"Section divider",-10,0,3,3*step-4),new Color(.65f,.43f,.22f));
+                for(int i=0;i<ChestState.SlotsPerSection;i++)
+                    Tile(group,5,section*ChestState.SlotsPerSection+i,i%9*step,i/9*step,false,size);
+            }
+            if(!portrait)Paint(At(chestPanel,"Column separator",605,85,2,547),new Color(.25f,.36f,.38f));
+            chestPlayerPanel=At(chestPanel,"Player inventory",portrait?0:30,portrait?731:100,portrait?716:550,portrait?459:548);
+            float sx=portrait?54:0,sy=29;
+            Caption(chestPlayerPanel,"BACKPACK",sx,0,400,25,16,Accent,true);
+            for(int i=0;i<27;i++)Tile(chestPlayerPanel,0,i+9,sx+i%9*step,sy+i/9*step,false,size);
+            float hotY=portrait?265:246;
+            Caption(chestPlayerPanel,"HOTBAR",sx,hotY-27,400,25,16,Accent,true);
+            for(int i=0;i<9;i++)Tile(chestPlayerPanel,0,i,sx+i*step,hotY,false,size);
+            chestHeld=Caption(chestPlayerPanel,"Held: empty",sx,portrait?337:318,portrait?608:550,32,17,Color.white,true);
+            float by=portrait?376:362;
+            chestSplit=Button(At(chestPlayerPanel,"Split",sx,by,150,43),"SPLIT / 1: OFF",()=>{SplitMode=!SplitMode;Refresh();});
+            Button(At(chestPlayerPanel,"Return",sx+159,by,170,43),"RETURN HELD",Owner.ReturnInputs);
+            chestDrop=Button(At(chestPlayerPanel,"Drop",sx+339,by,128,43),"DROP ALL",Owner.DropButton);
+            Caption(chestPlayerPanel,portrait?"Tap / drag to move items between both inventories.":"Shift+click: transfer  •  Right click: split  •  Q: drop 1\nCtrl+Q: drop stack  •  Esc / E: close",
+                sx,by+55,portrait?608:550,portrait?30:64,14,Muted);
+        }
+        void UpdateChestPanel(ChestRowInventory chest)
+        {
+            if(chest==null){
+                if(chestPanel)chestPanel.gameObject.SetActive(false);
+                normalPanel.gameObject.SetActive(true);inventoryPanel=normalPanel;
+                return;
+            }
+            EnsureChestPanel();
+            normalPanel.gameObject.SetActive(false);chestPanel.gameObject.SetActive(true);inventoryPanel=chestPanel;
+            int count=chest.SectionCount;
+            chestTitle.text="UNLIMITED  /  "+(count==1?"CHEST":count==2?"DOUBLE CHEST":"TRIPLE CHEST");
+            chestCapacity.text=chest.Count+" storage slots  ·  "+count+(count==1?" section":" sections")+"  ·  stack 64";
+            for(int i=0;i<chestSections.Length;i++)chestSections[i].gameObject.SetActive(i<count);
+            if(portrait){
+                float reduction=(ChestState.MaxSections-count)*210f;
+                chestPanel.sizeDelta=new Vector2(716,1190-reduction);
+                chestPlayerPanel.anchoredPosition=new Vector2(0,-(731-reduction));
+            }
         }
         internal void SetOpen(bool open)
         {
@@ -235,9 +313,11 @@ namespace Unlimited.Items
             if(!content)return;
             var m=Owner.Model;
             var furnace=Owner.ActiveFurnace;
+            var chest=Owner.ActiveChest;
+            UpdateChestPanel(chest);
             craftingPanel.gameObject.SetActive(furnace==null);
             furnacePanel.gameObject.SetActive(furnace!=null);
-            title.text=furnace==null?"UNLIMITED  /  FIELD PACK":"UNLIMITED  /  FURNACE";
+            title.text=furnace==null?"UNLIMITED  /  FIELD PACK":furnace.ironFurnace?"UNLIMITED  /  IRON FURNACE":"UNLIMITED  /  FURNACE";
             if(furnace!=null){
                 furnaceStatus.text=furnace.Status;
                 igniteLabel.text=furnace.Lit?"LIT":"IGNITE";
@@ -246,22 +326,24 @@ namespace Unlimited.Items
             var recipe=RecipeBook.Match(m.craft,Owner.CraftWidth);
             foreach(var s in views)
             {
-                if(!s)continue;
-                if(s.Kind==0)s.Render(m.slots[s.Index],m.selected==s.Index,false);
+                if(!s||!s.gameObject.activeInHierarchy)continue;
+                if(s.Kind==5){if(chest!=null)s.Render(chest.Get(s.Index),false,false);}
+                else if(s.Kind==0)s.Render(m.slots[s.Index],m.selected==s.Index,false);
                 else if(s.Kind==1)s.Render(m.craft[s.Index],false,
                     s.Index%3>=Owner.CraftWidth||s.Index/3>=Owner.CraftWidth);
                 else if(s.Kind==2)s.Render(recipe==null?default:recipe.output,false,false);
                 else if(s.Kind==4)s.Render(m.armor[s.Index],false,false);
-                else if(furnace!=null)s.Render(furnace.slots[s.Index],false,false);
+                else if(s.Kind==3 && furnace!=null)s.Render(furnace.slots[s.Index],false,false);
             }
             var selected=m.slots[m.selected];
             hudTitle.text=selected.Empty?"EMPTY HAND  ·  HOLD LMB: MINE  ·  G: GRID":
-                ItemCatalog.Name(selected.item).ToUpperInvariant()+(ItemCatalog.MaxDurability(selected.item)>0?"  "+selected.Durability+"/"+ItemCatalog.MaxDurability(selected.item):"  ×"+selected.amount)+
-                (ItemCatalog.IsStaff(selected.item)?"  ·  HOLD LMB: FIREBALL":selected.item==ItemId.HealSlice?((Application.isMobilePlatform || global::MobileTouchControls.Active!=null)?"  ·  TAP: EAT (+200 HP)":"  ·  RMB: EAT (+200 HP)"):ItemCatalog.IsTool(selected.item)?"  ·  HOLD LMB: USE TOOL":ItemCatalog.Placeable(selected.item)?"   ·  RMB: BUILD  ·  HOLD LMB: MINE":"  ·  CRAFT INGREDIENT");
+                ItemCatalog.Name(selected.item).ToUpperInvariant()+(ItemCatalog.MaxDurability(selected.item)>0?"  "+selected.Durability.ToString():"  ×"+selected.amount)+
+                (ItemCatalog.IsStaff(selected.item)?"  ·  HOLD LMB: FIREBALL":selected.item==ItemId.HealSlice?((Application.isMobilePlatform || global::MobileTouchControls.Active!=null)?"  ·  TAP: EAT (+"+ItemCatalog.HealingOintmentHp+" HP)":"  ·  RMB: EAT (+"+ItemCatalog.HealingOintmentHp+" HP)"):ItemCatalog.IsTool(selected.item)?"  ·  HOLD LMB: USE TOOL":selected.item==ItemId.WoodenChest?"   ·  RMB: PLACE  ·  SHIFT+RMB: EXTEND ROW":ItemCatalog.Placeable(selected.item)?"   ·  RMB: BUILD  ·  HOLD LMB: MINE":"  ·  CRAFT INGREDIENT");
             craftLabel.text=Owner.CraftWidth==3?"WORKBENCH / 3×3":"HAND CRAFT / 2×2";
-            heldLabel.text=m.held.Empty?"Held: empty":"Held: "+ItemCatalog.Name(m.held.item)+(ItemCatalog.MaxDurability(m.held.item)>0?" "+m.held.Durability+"/"+ItemCatalog.MaxDurability(m.held.item):" ×"+m.held.amount);
+            heldLabel.text=m.held.Empty?"Held: empty":"Held: "+ItemCatalog.Name(m.held.item)+(ItemCatalog.MaxDurability(m.held.item)>0?" "+m.held.Durability.ToString():" ×"+m.held.amount);
             dropLabel.text=SplitMode?"DROP 1":"DROP ALL";
             splitLabel.text=SplitMode?"SPLIT / 1: ON":"SPLIT / 1: OFF";
+            if(chest!=null){chestHeld.text=heldLabel.text;chestSplit.text=splitLabel.text;chestDrop.text=dropLabel.text;}
             RefreshHeldDisplay();
         }
         void RefreshHeldDisplay()
@@ -282,7 +364,9 @@ namespace Unlimited.Items
             if(ghostIcon.sprite!=sprite)ghostIcon.sprite=sprite;
             ghostIcon.enabled=true;
             ghostIcon.color=Color.white;
-            string count=ItemCatalog.MaxDurability(stack.item)>0?stack.Durability.ToString():stack.amount==1?"":stack.amount.ToString();
+            bool durable=ItemCatalog.MaxDurability(stack.item)>0;
+            ghostCount.resizeTextForBestFit=false;ghostCount.fontSize=14;
+            string count=durable?stack.Durability.ToString():stack.amount==1?"":stack.amount.ToString();
             if(ghostCount.text!=count)ghostCount.text=count;
             if(!touchDragging)ParkGhost();
         }
@@ -317,7 +401,7 @@ namespace Unlimited.Items
                         font=font,alignment=TextAnchor.LowerRight,fontStyle=FontStyle.Bold,
                         clipping=TextClipping.Overflow,padding=new RectOffset(0,0,0,0)
                     };
-                    heldGuiCount.fontSize=Mathf.Max(11,Mathf.RoundToInt(15f*scale));
+                    heldGuiCount.fontSize=Mathf.Max(8,Mathf.RoundToInt(15f*scale));
                     heldGuiCount.normal.textColor=Color.black;
                     GUI.Label(new UnityEngine.Rect(rect.x+1,rect.y+1,rect.width,rect.height),count,heldGuiCount);
                     heldGuiCount.normal.textColor=Color.white;
@@ -328,8 +412,66 @@ namespace Unlimited.Items
         }
         internal void Message(string text)
         {
-            if(!status)return;status.text=text;messageUntil=Time.unscaledTime+2.5f;
-            status.gameObject.SetActive(true);
+            statusMessage=text??"";messageUntil=Time.unscaledTime+2.5f;
+            statusDirty=true;RefreshStatus();
+        }
+        internal void RecordPickup(ItemId item,int amount,int durability)
+        {
+            if(amount<=0 || !ItemCatalog.Valid(item))return;
+            float now=Time.unscaledTime;
+            ExpirePickups(now);
+            int value=ItemCatalog.MaxDurability(item)>0?durability:0;
+            PickupNotice notice=null;
+            foreach(var entry in pickupNotices)
+                if(entry.item==item && entry.durability==value){notice=entry;break;}
+            if(notice==null)
+            {
+                notice=new PickupNotice{item=item,durability=value};
+                pickupNotices.Add(notice);
+            }
+            notice.amount+=amount;
+            // Keep the whole recent pickup batch on screen while collecting
+            // several drops in sequence, including shell + blade from a mantis.
+            foreach(var entry in pickupNotices)entry.expires=now+PickupNoticeSeconds;
+            statusDirty=true;
+        }
+        void ExpirePickups(float now)
+        {
+            for(int i=pickupNotices.Count-1;i>=0;i--)
+                if(now>=pickupNotices[i].expires)
+                {pickupNotices.RemoveAt(i);statusDirty=true;}
+        }
+        void RefreshStatus()
+        {
+            if(!status)return;
+            float now=Time.unscaledTime;
+            ExpirePickups(now);
+            if(statusMessage.Length>0 && now>=messageUntil)
+            {statusMessage="";statusDirty=true;}
+            if(!statusDirty)return;
+            statusDirty=false;
+            var lines=new System.Text.StringBuilder();
+            foreach(var entry in pickupNotices)
+            {
+                if(lines.Length>0)lines.Append('\n');
+                lines.Append("+").Append(entry.amount).Append(" ").Append(ItemCatalog.Name(entry.item));
+                if(ItemCatalog.MaxDurability(entry.item)>0)lines.Append("  ").Append(entry.durability);
+            }
+            // Ordinary build/inventory messages still use this same place
+            // but cannot overwrite a list of items that were just collected.
+            if(statusMessage.Length>0)
+            {
+                if(lines.Length>0)lines.Append('\n');
+                lines.Append(statusMessage);
+            }
+            status.text=lines.ToString();
+            var parent=(RectTransform)status.transform.parent;
+            // Grow the original text area downwards from the same top edge;
+            // no extra panel, header, image or background is created.
+            float height=Mathf.Max(44f,status.preferredHeight+12f);
+            parent.sizeDelta=new Vector2(parent.sizeDelta.x,height);
+            parent.anchoredPosition=new Vector2(0f,(44f-height)*.5f);
+            status.gameObject.SetActive(lines.Length>0);
         }
         internal void CombatWarning(string message)
         {
@@ -344,14 +486,14 @@ namespace Unlimited.Items
             if(!Owner.Opened||Mouse.current==null)return null;
             var pos=Mouse.current.position.ReadValue();
             foreach(var slot in views)
-                if(slot && slot.gameObject.activeInHierarchy && !slot.Hud && (slot.Kind==0||slot.Kind==1) &&
+                if(slot && slot.gameObject.activeInHierarchy && !slot.Hud && (slot.Kind==0||slot.Kind==1||slot.Kind==5) &&
                     RectTransformUtility.RectangleContainsScreenPoint((RectTransform)slot.transform,pos,null))return slot;
             return null;
         }
         internal void Tick()
         {
             if(combatWarning && Time.unscaledTime>combatWarningUntil)combatWarning.gameObject.SetActive(false);
-            if(status&&Time.unscaledTime>messageUntil)status.gameObject.SetActive(false);
+            RefreshStatus();
             if(!Owner.Opened)return;
             if(UsesDesktopMouse)ProcessDesktopMouse();
             // Never rely on a slot's PointerClick/OnDrag to show a held stack.
@@ -433,7 +575,8 @@ namespace Unlimited.Items
         }
         internal void ParkGhost(){
             if(Owner.Model.held.Empty){ghost.gameObject.SetActive(false);return;}
-            var p=RectTransformUtility.WorldToScreenPoint(null,heldLabel.rectTransform.TransformPoint(new Vector3(heldLabel.rectTransform.rect.xMax-28,0,0)));
+            var label=Owner.ActiveChest!=null&&chestHeld?chestHeld:heldLabel;
+            var p=RectTransformUtility.WorldToScreenPoint(null,label.rectTransform.TransformPoint(new Vector3(label.rectTransform.rect.xMax-28,0,0)));
             MoveGhost(p,false);
         }
         internal void EndDrag(){
@@ -453,16 +596,28 @@ namespace Unlimited.Items
         {
             if(!recipeTips)return;
             recipeTips.text=toolRecipes?
-                "F = Flint / Mist / Bloodstone ingot / Crab claw; T = Stick\nPickaxe: FFF / .T. / .T.\nAxe: FF / FT / .T   (mirrored too)\nShovel: F / T / T\nHoe: FF / .T / .T   (mirrored too)\nSword: F / F / T":
-                "Log → 4 Planks\n2 vertical Planks → 4 Sticks\n2×2 Planks → Workbench\n2×2 Stone → 4 Stone bricks\n2×2 Gravel → 4 Aggregate\nBench: SSS / P·P / SSS → Reinforced\nBench: PTP / PTP → Wood lattice\nBench: SSS / S·S / SSS → Furnace\n9 Bloodstone piles → 1 dust (smelt)\nJelly slice + leaves (any cells) → Heal slice\n9 Ophanim essence → Ophanim stone\nOphanim staff: Stone / Stick / Stick\nBeetle shell: armor patterns only";
+                "F = Flint / Mist / Bloodstone ingot / Crab claw / Bronze ingot / Iron ingot; T = Stick\nPickaxe: FFF / .T. / .T.\nAxe: FF / FT / .T   (mirrored too)\nShovel: F / T / T\nHoe: FF / .T / .T   (mirrored too)\nSword: F / F / T":
+                "Log → 4 Planks\n2 vertical Planks → 4 Sticks\n2×2 Planks → Workbench\nBench: PPP / P·P / PPP → Chest\n2×2 Stone / Gravel → 4 Bricks / Aggregate\nBench: SSS / P·P / SSS → Reinforced\nBench: PTP / PTP → Wood lattice\nBench: SSS / S·S / SSS → Furnace (8 iron ingots → Iron furnace)\nIron ore → Iron ingot (smelt)\n9 Bloodstone piles → 1 dust (smelt)\n3 Copper dust + 1 Tin dust → 4 Bronze dust (smelt)\nJelly slice + leaves (any cells) → Healing ointment (+300 HP)\n9 Ophanim essence → Ophanim stone\nOphanim staff: Stone / Stick / Stick\nBeetle shell: armor patterns\nBench: Mantis blade / Mantis blade / Stick (vertical) → Mantis sword";
         }
         internal Sprite IconFor(ItemId id)
         {
             if(icons.TryGetValue(id,out var sprite))return sprite;
+            if(id==ItemId.FoxPelt)
+            {
+                sprite=CreateFoxPeltIcon();
+                icons[id]=sprite;
+                return sprite;
+            }
             if(BloodstoneDustVisual.IsDust(id))
             {
                 sprite=BloodstoneDustVisual.CreateIcon(id);
                 if(sprite){icons[id]=sprite;return sprite;}
+            }
+            if(id==ItemId.CopperDust || id==ItemId.TinDust)
+            {
+                sprite=CreateCopperPowderIcon(id==ItemId.TinDust);
+                icons[id]=sprite;
+                return sprite;
             }
             const int n=48;
             var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Unlimited icon "+id,filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
@@ -482,6 +637,14 @@ namespace Unlimited.Items
                 new Vector2(37,32),new Vector2(29,25),new Vector2(23,27),new Vector2(26,35),
                 new Vector2(33,42),new Vector2(26,44),new Vector2(15,38),new Vector2(11,29),
                 new Vector2(13,18),new Vector2(7,13)};
+            // Hooked, chitinous mantis cutting limb: narrow root, sweeping
+            // edge and pale sharpened tip, clearly distinct from an ingot.
+            var mantis=new[]{new Vector2(11,7),new Vector2(19,5),new Vector2(26,13),
+                new Vector2(32,23),new Vector2(36,35),new Vector2(43,45),
+                new Vector2(32,41),new Vector2(25,34),new Vector2(22,25),
+                new Vector2(13,19),new Vector2(8,12)};
+            if(id==ItemId.MantisSword)head=new[]{new Vector2(17,23),new Vector2(24,17),new Vector2(34,25),
+                new Vector2(40,35),new Vector2(45,46),new Vector2(35,42),new Vector2(27,34),new Vector2(23,28)};
             var flint=new[]{new Vector2(6,17),new Vector2(13,34),new Vector2(29,41),new Vector2(42,28),new Vector2(35,10),new Vector2(18,6)};
             var top=new[]{new Vector2(5,29),new Vector2(24,41),new Vector2(43,29),new Vector2(24,17)};
             var left=new[]{new Vector2(5,29),new Vector2(24,17),new Vector2(24,3),new Vector2(5,15)};
@@ -503,6 +666,12 @@ namespace Unlimited.Items
                     }
                     if(head!=null&&InPolygon(p,head)) {
                         pixelBase=baseColor;shade=p.x+p.y>63?1.15f:.78f;
+                    }
+                }else if(id==ItemId.MantisBlade) {
+                    if(InPolygon(p,mantis)){
+                        float ridge=Mathf.Abs(p.x-(13f+.55f*(p.y-7f)));
+                        shade=.65f+.43f*Mathf.Clamp01(1f-ridge/9f);
+                        if(p.x>13f+.65f*(p.y-7f))pixelBase=new Color(.79f,.87f,.47f);
                     }
                 }else if(id==ItemId.BeetleShell) {
                     float dx=(p.x-24f)/16f,dy=(p.y-24f)/20f;
@@ -531,7 +700,7 @@ namespace Unlimited.Items
                         if(DistanceSegment(p,new Vector2(12,16),new Vector2(23,12))<1f)shade*=.65f;
                         if(p.x>35 && p.y>30 || p.y>39)pixelBase=new Color(.48f,.82f,.71f);
                     }
-                }else if(id==ItemId.BloodstoneDustPile || id==ItemId.BloodstoneDust) {
+                }else if(id==ItemId.BloodstoneDustPile || id==ItemId.BloodstoneDust || id==ItemId.CopperDust || id==ItemId.TinDust || id==ItemId.BronzeDust) {
                     float dx=p.x-24f,dy=p.y-17f;
                     float width=id==ItemId.BloodstoneDustPile?14f:19f;
                     float height=id==ItemId.BloodstoneDustPile?8f:15f;
@@ -539,7 +708,7 @@ namespace Unlimited.Items
                     float radius=dx*dx/(width*width)+dy*dy/(height*height);
                     if(radius<.90f+(grainHash&7)*.03f && dy>-height*.7f)
                         shade=(.73f+.38f*Mathf.Clamp01((dy+height)/(2f*height)))*(.75f+(grainHash&15)*.025f);
-                }else if(id==ItemId.MistIngot || id==ItemId.BloodstoneIngot) {
+                }else if(id==ItemId.MistIngot || id==ItemId.BloodstoneIngot || id==ItemId.BronzeIngot || id==ItemId.IronIngot) {
                     if(p.y>=9 && p.y<=31 && p.x>=5 && p.x<=43 &&
                         p.x>=5+Mathf.Max(0,p.y-19)*.55f && p.x<=43-Mathf.Max(0,p.y-19)*.55f)
                         shade=p.y>22?1.23f:p.x<15?.65f:.93f;
@@ -550,7 +719,7 @@ namespace Unlimited.Items
                     if(Mathf.Abs(b.x-b.y*.5f)/11+Mathf.Abs(b.y+b.x*.4f)/13<1)
                         shade=1.12f;
                     if(shade>0 && DistanceSegment(p,new Vector2(12,8),new Vector2(36,40))<1)shade*=.6f;
-                }else if(id==ItemId.Flint) {
+                }else if(id==ItemId.Flint || id==ItemId.Coal) {
                     if(InPolygon(p,flint))shade=p.y>27?1.25f:p.x>25?.65f:.91f;
                 }else if(id==ItemId.Stick) {
                     if(DistanceSegment(p,new Vector2(9,8),new Vector2(38,39))<3f)shade=1.05f;
@@ -558,15 +727,41 @@ namespace Unlimited.Items
                 else if(InPolygon(p,left))shade=.76f;
                 else if(InPolygon(p,right))shade=.95f;
                 if(shade==0)continue;
-                int rng=unchecked((x*73856093)^(y*19349663)^((int)id*83492791));
+                int rng=unchecked((x*73856093)^(y*19349663)^((int)(id==ItemId.IronOre?ItemId.MiststoneOre:id)*83492791));
                 float noise=.91f+((rng&15)/15f)*.18f;
                 if(id==ItemId.Planks||id==ItemId.Log||id==ItemId.Workbench||id==ItemId.WoodLattice) {
                     if((y+(x/2))%8==0)noise*=.66f;
                 }
-                if(id==ItemId.MiststoneOre) {
-                    pixelBase=((x/4+y/5*3)%5==0)?new Color(.42f,.60f,.76f):new Color(.48f,.47f,.44f);
+                if(id==ItemId.MiststoneOre || id==ItemId.IronOre) {
+                    // Identical stone silhouette, texture and inclusion mask;
+                    // iron replaces only the blue mineral inclusions.
+                    Color vein=id==ItemId.IronOre?new Color(.58f,.27f,.22f):new Color(.42f,.60f,.76f);
+                    pixelBase=((x/4+y/5*3)%5==0)?vein:new Color(.48f,.47f,.44f);
                 }
-                if(id==ItemId.Furnace && InPolygon(p,right) && x>28 && x<40 && y>10 && y<21)
+                if(id==ItemId.WoodenChest){
+                    // Isometric oiled oak, solid lid band, dark iron rails
+                    // and the two small bronze hasps on the front face.
+                    pixelBase=new Color(.66f,.43f,.24f);
+                    if(InPolygon(p,top)){
+                        Vector2 a=new Vector2(5,29),b=new Vector2(24,17);
+                        Vector2 c=new Vector2(24,41),d=new Vector2(43,29);
+                        for(int rail=0;rail<3;rail++){
+                            float u=.12f+rail*.38f;
+                            if(DistanceSegment(p,Vector2.Lerp(a,b,u),Vector2.Lerp(c,d,u))<1.25f)
+                                pixelBase=new Color(.25f,.25f,.24f);
+                        }
+                        if(((x+y*2)%7)==0)noise*=.83f;
+                    }else{
+                        bool front=InPolygon(p,right);
+                        float level=front?p.y-(3f+(p.x-24f)*12f/19f):p.y-(15f-(p.x-5f)*12f/19f);
+                        if(level<1.8f||level>10.3f&&level<12.1f)pixelBase=new Color(.33f,.21f,.12f);
+                        if(x<7||x>41||Mathf.Abs(x-24)<1.4f)pixelBase=new Color(.23f,.23f,.24f);
+                        if(front&&(Mathf.Abs(p.x-30f)<1.5f||Mathf.Abs(p.x-38f)<1.5f)&&level>7f&&level<13f)
+                            pixelBase=new Color(.81f,.61f,.29f);
+                        if(Mathf.Abs(Mathf.Repeat(level,4.2f))<.6f)noise*=.78f;
+                    }
+                }
+                if(ItemCatalog.IsFurnace(id) && InPolygon(p,right) && x>28 && x<40 && y>10 && y<21)
                     pixelBase=new Color(.07f,.07f,.07f);
                 if(id==ItemId.Workbench){
                     shade*=1.12f;
@@ -581,6 +776,70 @@ namespace Unlimited.Items
             tex.SetPixels32(colors);tex.Apply(false,false);
             sprite=Sprite.Create(tex,new UnityEngine.Rect(0,0,n,n),Vector2.one*.5f);icons.Add(id,sprite);
             return sprite;
+        }
+        static Sprite CreateFoxPeltIcon()
+        {
+            // Source asset uses a readable, uncompressed RGBA texture. Own
+            // a runtime copy, because InventoryDropGeometry reads pixels and
+            // InventoryView.Dispose destroys its icon textures.
+            var source=Resources.Load<Texture2D>("UnlimitedItems/FoxPelt");
+            bool ready=source && source.isReadable;
+            var texture=new Texture2D(ready?source.width:48,ready?source.height:48,TextureFormat.RGBA32,false)
+            {name="Unlimited fox pelt icon",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            if(ready)texture.SetPixels32(source.GetPixels32());
+            else
+            {
+                Debug.LogWarning("[Inventory] Fox pelt asset missing or unreadable; using temporary silhouette.");
+                const int n=48;
+                var pixels=new Color32[n*n];
+                Vector2[] outline={new Vector2(20,44),new Vector2(28,44),new Vector2(31,39),
+                    new Vector2(41,43),new Vector2(44,37),new Vector2(34,32),new Vector2(30,24),
+                    new Vector2(40,20),new Vector2(37,13),new Vector2(29,18),new Vector2(26,13),
+                    new Vector2(41,12),new Vector2(44,6),new Vector2(37,2),new Vector2(27,5),
+                    new Vector2(21,14),new Vector2(18,18),new Vector2(8,12),new Vector2(5,18),
+                    new Vector2(15,24),new Vector2(16,32),new Vector2(5,36),new Vector2(7,43),
+                    new Vector2(17,39)};
+                for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+                    if(InPolygon(new Vector2(x+.5f,y+.5f),outline))
+                    {
+                        float grain=.83f+.17f*(unchecked((x*73856093)^(y*19349663))&15)/15f;
+                        Color c=y<7?new Color(.91f,.83f,.66f):
+                            (x<10||x>39)&&y>12?new Color(.26f,.15f,.09f):new Color(.82f,.36f,.12f);
+                        pixels[x+y*n]=new Color(c.r*grain,c.g*grain,c.b*grain,1f);
+                    }
+                texture.SetPixels32(pixels);
+            }
+            texture.Apply(false,false);
+            return Sprite.Create(texture,new UnityEngine.Rect(0,0,texture.width,texture.height),Vector2.one*.5f,
+                100f,0,SpriteMeshType.FullRect);
+        }
+        static Sprite CreateCopperPowderIcon(bool tin)
+        {
+            const int size=96;
+            var texture=new Texture2D(size,size,TextureFormat.RGBA32,false)
+            {name=tin?"Unlimited tin powder":"Unlimited copper powder",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            var pixels=new Color32[size*size];
+            var random=new System.Random(6719);
+            // Independent irregular grains, concentrated in a low loose mound.
+            for(int i=0;i<9500;i++)
+            {
+                float x=(float)random.NextDouble()*2f-1f;
+                float y=(float)random.NextDouble();
+                float edge=1f-Mathf.Abs(x);
+                float height=0.12f+0.83f*Mathf.Pow(edge,0.72f);
+                if(y>height)continue;
+                int px=Mathf.RoundToInt(48+x*40);
+                int py=Mathf.RoundToInt(19+y*52);
+                float tone=(float)random.NextDouble();
+                float light=0.65f+0.35f*y+0.13f*(1f-x);
+                Color grain=Color.Lerp(tin?new Color(.30f,.31f,.33f):new Color(.25f,.095f,.038f),tin?new Color(.91f,.93f,.95f):new Color(.94f,.49f,.25f),tone)*light;
+                grain.a=1f;
+                pixels[px+py*size]=grain;
+                if(i%9==0 && px+1<size) pixels[px+1+py*size]=grain;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false,true);
+            return Sprite.Create(texture,new UnityEngine.Rect(0,0,size,size),Vector2.one*.5f);
         }
         static bool InPolygon(Vector2 p,Vector2[] poly)
         {

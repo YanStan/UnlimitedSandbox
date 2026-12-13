@@ -5,6 +5,7 @@ Shader "Unlimited/Rock V13"
         _WorldScale ("World Pattern Scale", Float) = 1
         _Brightness ("Brightness", Range(0.1, 3)) = 1
         _BumpStrength ("Surface Bump (Experimental)", Range(0, 1)) = 0
+        [HideInInspector] _UnlimitedOreMode ("Ore mode", Float) = 0
     }
     SubShader
     {
@@ -26,12 +27,12 @@ Shader "Unlimited/Rock V13"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            TEXTURE2D(_UnlimitedRockBaked); SAMPLER(sampler_UnlimitedRockBaked);
-            float _UnlimitedSurfaceBakeReady;
+            #include "../WorldOre.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float _WorldScale;
                 float _Brightness;
                 float _BumpStrength;
+                float _UnlimitedOreMode;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
@@ -127,15 +128,10 @@ Shader "Unlimited/Rock V13"
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 N = normalize(i.normalWS);
-                float3 color;
-                UNITY_BRANCH
-                if (_UnlimitedSurfaceBakeReady > 0.5) {
-                    float3 w=abs(N); w*=w; w/=max(dot(w,float3(1,1,1)),0.0001);
-                    float3 q=i.positionWS*(_WorldScale*0.5);
-                    color=SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.yz).rgb*w.x
-                         +SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xz).rgb*w.y
-                         +SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xy).rgb*w.z;
-                } else color=RockColor(i.positionWS);
+                // Restore the original world-space V13 stone, not the blurred 2D bake.
+                // Ore is applied only as a masked overlay to this base color.
+                float3 color=RockColor(i.positionWS);
+                color=UnlimitedOreOverlay(color,i.positionWS,N,_UnlimitedOreMode,ddx(i.positionWS)*0.5,ddy(i.positionWS)*0.5);
                 color*=_Brightness;
                 Light mainLight = GetMainLight();
                 float3 L = normalize(mainLight.direction);

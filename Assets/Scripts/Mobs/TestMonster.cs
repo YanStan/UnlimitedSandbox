@@ -16,15 +16,71 @@ namespace Unlimited.Mobs
         public const int CrabMaxHealth=HumanoidGolemTest.MaxHealth*2;
         public const int CrabDamage=HumanoidGolemTest.Damage*2;
         private int insectTier;
+        private float cavePower;
+        private bool CaveCreature=>cavePower>0f;
+        private bool FoxSoul=>CaveCreature && cavePower<2f;
+        private bool CaveTroll=>CaveCreature && !FoxSoul;
+        private bool provoked;
+        private bool insectCamouflageSpecies;
+        private bool IsMantis=>insectTier==5;
+        // Beetles include the Armored Rhino beetle, not the separate
+        // Creature Rhinoceros; jellyfish, crabs and eyes are excluded.
+        public static bool RecognizesBeetleArmor(string name)
+        {
+            string n=(name??"").Replace(" ","").ToLowerInvariant();
+            return n.Contains("beetle") || n.Contains("mantis") || n=="armoredrhino";
+        }
+        private CaveMobPoseGrounding cavePose;
+        private CaveMobFire caveFire;
+        private Vector3 caveAnimationRootPosition;
+        private bool caveAnimationRootRecorded;
+        private bool caveBurning, caveBurnDeath;
+        private float nextSkyProbe, burnUntil, nextBurnDamage;
+        private const float SunlightRecheck=.20f, ResidualBurnSeconds=2f;
+        private const float FireTickSeconds=1f, FireMaxHpFraction=.125f;
+        // Slow every fox movement/animation timer by 1.5 relative to the
+        // previous x2 version. AttackRate also drives hit time and cooldown.
+        private const float FoxTempo=2f/1.5f;
+        private const float FoxDamageFactor=.5f*1.5f;
+        private float CaveSpeed=>FoxSoul?FoxTempo:1f;
+        internal void ConfigureCave(float power)
+        {
+            cavePower=power;
+            if(power<=0f)return;
+            standStill=false;staticPreview=false;simpleAnimations=false;
+            if(animator){caveAnimationRootPosition=animator.transform.localPosition;caveAnimationRootRecorded=true;}
+        }
+        float AnimationRate(State s)
+        {
+            if(s==State.Attack)return AttackRate;
+            if(!CaveCreature)return 1f;
+            return CaveSpeed*((s==State.Walk || s==State.Run)?CrabMovementFactor*cavePower:1f);
+        }
+        private bool StrongCreature=>crystalCrab || TierCreature || CaveCreature;
+        public string DisplayName=>CaveCreature?(cavePower<2f?"Fox Soul":"Cave Troll"):gameObject.name;
         const float CrabMovementFactor=.7f/1.5f;
+        internal static bool IsJellyfishName(string name)=>
+            !string.IsNullOrEmpty(name) && name.IndexOf("jellyfish",StringComparison.OrdinalIgnoreCase)>=0;
+        internal bool IsJellyfish=>IsJellyfishName(gameObject.name);
         private bool TierCreature=>insectTier>0;
         private bool IsEye=>insectTier==10;
+        // Staff aura affects horizontal locomotion ONLY. Animation playback,
+        // turn speed, attack contact/cooldown and gravity use normal game time.
+        public static float OphanimMoveRate(int tier,ItemId heldItem)=>
+            tier==10 && heldItem==ItemId.OphanimStaff ? .2f : 1f;
         // High-tier damage remains multiplied; do not also compress their
         // entire attack/laser cycle so several hits look like a single strike.
-        private float AttackRate=>TierCreature && insectTier<5?insectTier:1f;
-        public static int TierContactDamage(int tier)=>CrabDamage*tier/2;
-        private int ContactDamage=>crystalCrab?CrabDamage:TierContactDamage(insectTier);
-        public int MaxHitPoints => this is HumanoidGolemTest?HumanoidGolemTest.MaxHealth:crystalCrab?CrabMaxHealth:TierCreature?CrabMaxHealth*insectTier:5;
+        private float AttackRate=>CaveCreature?cavePower*CaveSpeed:TierCreature && insectTier<5?insectTier:1f;
+        // Reduce raw damage only for non-starter, non-cave tiers (both melee
+        // and eye projectiles). Health, speed and attack cadence are unchanged.
+        public const float OphanimAttackRange=20f;
+        public static int TierContactDamage(int tier)
+        {
+            int previous=Mathf.RoundToInt((CrabDamage*tier/2)/3f);
+            return tier==10?Mathf.RoundToInt(previous*2f/1.5f):previous;
+        }
+        private int ContactDamage=>CaveCreature?Mathf.RoundToInt(CrabDamage*cavePower*(FoxSoul ? FoxDamageFactor : 1f)):crystalCrab?CrabDamage:TierContactDamage(insectTier);
+        public int MaxHitPoints => this is HumanoidGolemTest?HumanoidGolemTest.MaxHealth:CaveCreature?Mathf.RoundToInt(CrabMaxHealth*cavePower):crystalCrab?CrabMaxHealth:TierCreature?CrabMaxHealth*insectTier:5;
         public bool standStill;
         public bool staticPreview;
         public float hoverHeight;
@@ -66,6 +122,11 @@ namespace Unlimited.Mobs
         private bool missingAllClipsReported;
         private readonly HashSet<string> passiveFallbacks=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private float until, began, duration, nextAttack, nextVariant, vertical;
+        // Ranged attacks use a windup independent of chase and hit states.
+        private float eyeFireAt=-1f, eyeAttackEnd;
+        private float jellyWanderUntil;
+        private bool jellyWanderMoving;
+        private Vector3 jellyWanderDirection;
         private int attackIndex, walkIndex, runIndex, idleIndex, deathIndex;
         private bool engaged, attackSent, woundedPending, ragePending, dying, stoodUp, sidestep;
         private enum State { Idle, Walk, Run, Attack, Hit, Rage, Strafe, Back, Turn, Crawl, Stand, Death }
@@ -83,21 +144,48 @@ namespace Unlimited.Mobs
         {
             body = GetComponent<CharacterController>();
             insectTier=WorldMobStreaming.InsectTier(gameObject.name);
-            if(crystalCrab || TierCreature)
+            insectCamouflageSpecies=RecognizesBeetleArmor(gameObject.name);
+            // Old serialized inspection entries must never make a live jellyfish invulnerable.
+            if(IsJellyfish)
+            {
+                insectTier=2;staticPreview=false;standStill=false;
+                // A staff hit at the edge of its 30m reach can also
+                // provoke a jellyfish. Streaming still caps it at 30m.
+                aggroRange=Mathf.Max(aggroRange,PlayerCombat.StaffRange);
+                if(crabMotion) simpleAnimations=true;
+                if(body)body.enabled=true;
+            }
+            if(IsEye)
+            {
+                // Stale inspection flags must not suppress a live eye's AI.
+                // The factory passes standStill=true only for a deliberate
+                // inspection specimen; never change that setting here.
+                staticPreview=false;
+                if(body)body.enabled=true;
+            }
+            if(cavePower<=0f)cavePower=WorldMobStreaming.CavePower(gameObject.name);
+            if(CaveCreature){
+                staticPreview=false;standStill=false;simpleAnimations=false;body.enabled=true;
+                if(animator && !caveAnimationRootRecorded)
+                {caveAnimationRootPosition=animator.transform.localPosition;caveAnimationRootRecorded=true;}
+            }
+            if(StrongCreature)
             {
                 Health=MaxHitPoints;
-                float factor=CrabMovementFactor*(TierCreature?insectTier:1);
+                float factor=CrabMovementFactor*(CaveCreature?cavePower*CaveSpeed:TierCreature?insectTier:1);
                 walkSpeed*=factor;
                 runSpeed*=factor;
                 crawlSpeed*=factor;
                 backSpeed*=factor;
                 strafeSpeed*=factor;
-                if(TierCreature)
+                if(CaveCreature) { attackRange=1.9f*.7f*cavePower; aggroRange*=cavePower; turnSpeed*=cavePower*CaveSpeed; }
+                else if(TierCreature)
                 {
                     attackRange=1.9f*.7f*insectTier;
                     turnSpeed*=insectTier;
                 }
             }
+            if(IsEye) { attackRange=OphanimAttackRange;aggroRange=OphanimAttackRange; }
             if(staticPreview)return;
             foreach (var clip in clips ?? Array.Empty<AnimationClip>()) if (clip)
             {
@@ -111,7 +199,7 @@ namespace Unlimited.Mobs
             if(library.Count==0 && animator && animator.runtimeAnimatorController)
                 foreach(var clip in animator.runtimeAnimatorController.animationClips)
                     if(clip)library[clip.name]=clip;
-            if(gameObject.name=="Troglodyte" || gameObject.name=="Troll" || gameObject.name=="Fire Vortex" || gameObject.name=="Magnetar" || gameObject.name=="Undead Cat" || gameObject.name=="Moon Wolf" || gameObject.name=="Undead Horse") ConfigureNewCreatureClips();
+            if(CaveCreature || gameObject.name=="Troglodyte" || gameObject.name=="Troll" || gameObject.name=="Fire Vortex" || gameObject.name=="Magnetar" || gameObject.name=="Undead Cat" || gameObject.name=="Moon Wolf" || gameObject.name=="Undead Horse") ConfigureNewCreatureClips();
             troglodyteMotion=gameObject.name=="Troglodyte" && crabMotion;
             if (simpleAnimations || troglodyteMotion)
             {
@@ -142,6 +230,13 @@ namespace Unlimited.Mobs
         {
             if (!pivot || !capsule) return;
             groundPivot = pivot; groundCapsule = capsule; groundTarget = player;
+            if(CaveCreature)
+            {
+                cavePose?.Dispose();
+                cavePose=new CaveMobPoseGrounding(pivot);
+                AlignVisualToGround();
+                return;
+            }
             groundSkins=pivot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             groundMeshes=pivot.GetComponentsInChildren<MeshFilter>(true);
             // Calibrate after the first animation sample in LateUpdate.
@@ -166,22 +261,42 @@ namespace Unlimited.Mobs
         protected void AlignVisualToGround()
         {
             if(!groundPivot||!groundCapsule||!groundCapsule.enabled||Health<=0)return;
+            if(CaveCreature && cavePose!=null)
+            {
+                if(animator && caveAnimationRootRecorded)
+                {
+                    // Direct SampleAnimation may still animate the sample
+                    // root horizontally despite applyRootMotion=false.
+                    var p=animator.transform.localPosition;
+                    p.x=caveAnimationRootPosition.x;p.z=caveAnimationRootPosition.z;
+                    animator.transform.localPosition=p;
+                }
+                float feetY=groundCapsule.transform.TransformPoint(groundCapsule.center).y-groundCapsule.height*.5f;
+                cavePose.Align(feetY);
+                return;
+            }
             if(GetComponent<InspectionGroundAnchor>())return;
-            if(!standStill && hoverHeight<=0 && state!=State.Idle)return;
+            if(!CaveCreature && !standStill && hoverHeight<=0 && state!=State.Idle)return;
             if(contactCalibrated || standStill)return;
             if(!contactMesh)contactMesh=new Mesh();
             contactCells.Clear();
             foreach(var skin in groundSkins)
             {
-                if(!skin||!skin.enabled||!skin.sharedMesh)continue;
-                contactMesh.Clear();skin.BakeMesh(contactMesh,false);CollectContact(contactMesh,skin.transform);
+                if(!skin||!skin.enabled||!skin.sharedMesh || (CaveCreature && IsWeaponRenderer(skin.transform)))continue;
+                try { contactMesh.Clear();skin.BakeMesh(contactMesh,false);CollectContact(contactMesh,skin.transform); }
+                catch(System.Exception ex) when(CaveCreature) {
+                    Vector3 w=skin.bounds.center;w.y=skin.bounds.min.y;
+                    contactCells[new Vector2Int(0,contactCells.Count)]=w;
+                    Debug.LogWarning("[CaveMobs] Pose bake fallback: "+ex.Message,this);
+                }
             }
             foreach(var mf in groundMeshes)
-                if(mf&&mf.sharedMesh&&mf.sharedMesh.isReadable)CollectContact(mf.sharedMesh,mf.transform);
+                if(mf&&mf.sharedMesh&&mf.sharedMesh.isReadable && !(CaveCreature && IsWeaponRenderer(mf.transform)))CollectContact(mf.sharedMesh,mf.transform);
             float shift=float.NegativeInfinity;
             float lowest=float.PositiveInfinity;
             foreach(var w in contactCells.Values) lowest=Mathf.Min(lowest,w.y);
-            foreach(var w in contactCells.Values)
+            if(CaveCreature)shift=transform.position.y+GroundClearance-lowest;
+            else foreach(var w in contactCells.Values)
             {
                 // Use the lowest vertex in every footprint cell, including the uphill foot.
                 var probe=new Vector3(w.x,transform.position.y,w.z);
@@ -196,12 +311,19 @@ namespace Unlimited.Mobs
                 // The crab's animated feet cover a wide uneven footprint.
                 // Visually aligning its mesh must never shift the physical
                 // capsule into (or above) the ground. Physics owns the feet.
-                if(!crystalCrab && !TierCreature)groundCapsule.center+=Vector3.up*shift;
+                if(!crystalCrab && !TierCreature && !CaveCreature)groundCapsule.center+=Vector3.up*shift;
             }
             contactCalibrated=true;
             Destroy(contactMesh); contactMesh=null; contactCells.Clear(); contactVertices.Clear();
         }
 
+        static bool IsWeaponRenderer(Transform t)
+        {
+            for(;t;t=t.parent)
+                if(t.name.IndexOf("weapon",StringComparison.OrdinalIgnoreCase)>=0 ||
+                   t.name.IndexOf("sword",StringComparison.OrdinalIgnoreCase)>=0)return true;
+            return false;
+        }
         // 47 samples of the lowest vertex of all 12,214 original skinned vertices
         // over the source pulse (46 intervals, 30 Hz). No texture or geometry bake.
         private static readonly float[] JellyfishSoleCurve =
@@ -233,6 +355,10 @@ namespace Unlimited.Mobs
         internal void ReceiveKnockback(Vector3 attackerPosition)
         {
             if(staticPreview || Health<=0)return;
+            // A pulse-animated jellyfish is not a rigid body. Its damage,
+            // HP and loot still use the same combat path, but do not apply
+            // the physical shove that could put it across a terrain seam.
+            if(IsJellyfish){knockback.Clear();return;}
             knockback.Push(transform,attackerPosition);
         }
 
@@ -246,7 +372,7 @@ namespace Unlimited.Mobs
         {
             if(staticPreview)return;
             if (Health <= 0) return;
-            fractionalDamage+=Mathf.Clamp(multiplier,0f,Unlimited.Items.ItemCatalog.BloodstoneCombatMultiplier)*((crystalCrab || TierCreature)?HumanoidGolemTest.PlayerStrikeDamage:1);
+            fractionalDamage+=Mathf.Clamp(multiplier,0f,Unlimited.Items.ItemCatalog.MantisCombatMultiplier)*(StrongCreature?HumanoidGolemTest.PlayerStrikeDamage:1);
             if(fractionalDamage<.99999f)return;
             int damage=Mathf.Min(Health,Mathf.FloorToInt(fractionalDamage+.00001f));
             fractionalDamage=Mathf.Max(0f,fractionalDamage-damage);
@@ -257,15 +383,40 @@ namespace Unlimited.Mobs
             if(staticPreview || Health<=0 || damage<=0)return;
             ApplyDamage(Mathf.Min(Health,damage));
         }
-        void ApplyDamage(int damage)
+        void ApplyDamage(int damage,bool fireDamage=false)
         {
+            if(Health<=0 || damage<=0)return;
+            // Recheck exposure before any fatal melee/magic hit. This also
+            // covers hits that happen BEFORE our next scheduled Update.
+            if(CaveCreature && !fireDamage)RefreshCaveFire(true);
             int previousHealth=Health;
-            Health-=damage;
+            if((CaveTroll || insectCamouflageSpecies || IsJellyfish) && damage>0 && !fireDamage)provoked=true;
+            Health=Mathf.Max(0,Health-damage);
+            if(Health==0 && (IsJellyfish || IsEye || IsMantis || insectCamouflageSpecies))
+            {
+                FinishSpecialCreatureDeath();
+                return;
+            }
+            if(previousHealth>0 && Health==0 && CaveCreature)
+                caveBurnDeath=caveBurning || fireDamage;
+            // Exactly once on the living-to-dead transition, regardless of
+            // which attack or environmental damage caused the death.
+            if(previousHealth>0 && Health==0 && FoxSoul)
+                InventoryRuntime.DropFoxLoot(transform.position);
+            if(previousHealth>0 && Health==0 && CaveTroll && !caveBurnDeath)
+            {
+                InventoryRuntime.DropMobLoot(ItemId.IronSword,transform.position,Mathf.Max(1,ItemCatalog.MaxDurability(ItemId.IronSword)/4));
+                if(UnityEngine.Random.value<.5f)InventoryRuntime.DropMobLoot(ItemId.IronIngot,transform.position);
+            }
             Debug.Log($"[Monster] HP={Health}/{MaxHitPoints}");
+            // Environmental damage never provokes a neutral troll and
+            // never interrupts its current attack or walking animation.
+            if(fireDamage && Health>0)return;
             if(Health==0 && TierCreature)
             {
-                var loot=IsEye?ItemId.OphanimEssence:gameObject.name.IndexOf("jellyfish",StringComparison.OrdinalIgnoreCase)>=0?ItemId.JellySlice:ItemId.BeetleShell;
-                InventoryRuntime.DropMobLoot(loot,transform.position);
+                // Jellyfish, Ophanim, beetles and mantis commit their own loot in
+                // FinishSpecialCreatureDeath; do not duplicate those drops.
+                InventoryRuntime.DropMobLoot(ItemId.BeetleShell,transform.position);
             }
             if (simpleAnimations)
             {
@@ -287,9 +438,53 @@ namespace Unlimited.Mobs
                 return;
             }
             if (Health == 0) { dying = true; body.enabled = false; }
-            if (previousHealth>3 && Health<=3) ragePending = true;
-            if (previousHealth>1 && Health<=1) woundedPending = true;
+            if (!CaveCreature && previousHealth>3 && Health<=3) ragePending = true;
+            if (!CaveCreature && previousHealth>1 && Health<=1) woundedPending = true;
             Play(State.Hit, Hits[Mathf.Clamp(4 - Health,0,Hits.Length-1)], true);
+        }
+
+        // Ophanim, jellyfish, beetles and mantis all disappear on the lethal
+        // frame. Commit their independent world pickups exactly once.
+        private bool specialDeath;
+        void FinishSpecialCreatureDeath()
+        {
+            if(specialDeath)return;
+            specialDeath=true;
+            state=State.Death;dying=false;attackSent=true;engaged=false;
+            knockback.Clear();
+            if(body)body.enabled=false;
+            Destroy(gameObject); // schedule even if a presentation step fails
+
+            Vector3 feet=transform.position;
+            try
+            {
+                if(TryFloor(feet,.45f,6f,target,transform,out var floor))
+                    feet.y=floor.point.y;
+            }
+            catch(Exception ex)
+            {
+                Debug.LogWarning("[MobDeath] Floor probe failed: "+ex.Message,this);
+            }
+
+            if(IsEye)CommitSpecialLoot(ItemId.OphanimEssence,feet);
+            else if(IsJellyfish)CommitSpecialLoot(ItemId.JellySlice,feet);
+            else
+            {
+                CommitSpecialLoot(ItemId.BeetleShell,feet);
+                if(IsMantis)CommitSpecialLoot(ItemId.MantisBlade,feet);
+            }
+            Debug.Log($"[MobDeath] {DisplayName}: HP=0; immediate removal.",this);
+            // No corpse/animation/fall. World pickup records are independent.
+            gameObject.SetActive(false);
+        }
+
+        void CommitSpecialLoot(ItemId item,Vector3 feet)
+        {
+            try { InventoryRuntime.DropMobLoot(item,feet); }
+            catch(Exception ex)
+            {
+                Debug.LogError("[MobDeath] Loot commit failed for "+DisplayName+" / "+item+": "+ex,this);
+            }
         }
 
         Transform deathPivot;
@@ -382,7 +577,7 @@ namespace Unlimited.Mobs
                     string n=pair.Key.Replace("_","").Replace(" ","").Replace("-","").ToLowerInvariant();
                     string token=prefix.Replace("_","").Replace(" ","").Replace("-","").ToLowerInvariant();
                     if(!n.StartsWith(token,StringComparison.Ordinal) &&
-                       !n.EndsWith(token,StringComparison.Ordinal))continue;
+                       !n.EndsWith(token,StringComparison.Ordinal) && !(CaveCreature && n.Contains(token)))continue;
                     if(next==State.Attack && (n.Contains("standby")||n.Contains("idle")))continue;
                     found=pair.Value;break;
                 }
@@ -451,7 +646,7 @@ namespace Unlimited.Mobs
             bool passive=passiveFallbacks.Contains(next+":"+(gameObject.name=="Fire Vortex"?"idle1":name));
             duration = resolved && !(passive && (next==State.Attack||next==State.Hit||next==State.Death))
                 ? Mathf.Max(0.08f, resolved.length) : 0.7f;
-            if(next==State.Attack)duration/=AttackRate;
+            duration/=AnimationRate(next);
             until = began + duration;
             if (resolved && clipPlayer != null)
                 clipPlayer.Play(resolved, next == State.Idle || next == State.Walk || next == State.Run || next == State.Strafe || next == State.Back);
@@ -464,6 +659,8 @@ namespace Unlimited.Mobs
 
         protected virtual void LateUpdate()
         {
+            if(specialDeath)return;
+            if(Unlimited.WorldStartupGate.Loading){AlignVisualToGround();return;}
             if(deathFall){UpdateDeathFall();return;}
             if(gameObject.name=="Troglodyte" || gameObject.name=="Troll")GetComponent<InspectionGroundAnchor>()?.RestoreIdlePose();
             if (simpleAnimations)
@@ -476,20 +673,103 @@ namespace Unlimited.Mobs
                 raptorMorph?.Sample(current, Time.time-began, state!=State.Attack && state!=State.Death);
             }
             else if(troglodyteMotion)crabPlayer?.Tick(Time.deltaTime);
-            else clipPlayer?.Tick(Time.deltaTime*(state==State.Attack?AttackRate:1f));
+            else clipPlayer?.Tick(Time.deltaTime*AnimationRate(state));
             AlignVisualToGround();
         }
-        protected virtual void OnDestroy() { clipPlayer?.Dispose(); if(contactMesh)Destroy(contactMesh); }
+        protected virtual void OnDestroy() { clipPlayer?.Dispose(); cavePose?.Dispose(); if(contactMesh)Destroy(contactMesh); }
+
+        Vector3 CaveFeet => body.transform.TransformPoint(body.center)-Vector3.up*(body.height*.5f);
+        void RefreshCaveFire(bool force=false)
+        {
+            if(!CaveCreature || Health<=0 || !body || !body.enabled || Unlimited.WorldStartupGate.Loading)return;
+            float now=Time.time;
+            if(force || now>=nextSkyProbe)
+            {
+                nextSkyProbe=now+SunlightRecheck;
+                var exposure=CaveMobEnvironment.At(CaveFeet,body.height);
+                if(exposure==CaveMobEnvironment.Exposure.OpenSky)
+                {
+                    burnUntil=now+ResidualBurnSeconds;
+                    if(!caveBurning)
+                    {
+                        caveBurning=true;
+                        nextBurnDamage=now+FireTickSeconds;
+                        if(!caveFire)caveFire=gameObject.AddComponent<CaveMobFire>();
+                        caveFire.SetBurning(true,body);
+                    }
+                }
+            }
+            if(caveBurning && now>=burnUntil)
+            {
+                caveBurning=false;
+                if(caveFire)caveFire.SetBurning(false,body);
+            }
+        }
+
+        void TickCaveFire()
+        {
+            RefreshCaveFire();
+            if(caveBurning && Time.time>=nextBurnDamage)
+            {
+                nextBurnDamage=Time.time+FireTickSeconds;
+                int damage=Mathf.Max(1,Mathf.CeilToInt(MaxHitPoints*FireMaxHpFraction));
+                ApplyDamage(Mathf.Min(Health,damage),true);
+            }
+        }
+
+        // Do not depend on an AI walking decision or a nearby floor ray.
+        // Falling is continuous even during knockback, idle, attacks, or
+        // when an entrance section is replaced by the streamer.
+        void AdvanceCaveGravity()
+        {
+            if(!body || !body.enabled)return;
+            if(body.isGrounded && vertical<0f)vertical=-2f;
+            vertical=Mathf.Max(-22f,vertical-20f*Time.deltaTime);
+            if((body.Move(Vector3.up*vertical*Time.deltaTime)&CollisionFlags.Below)!=0)vertical=-2f;
+        }
 
         private string SimpleIdleName => hoverHeight>0f && !string.IsNullOrEmpty(hoverIdleClip) ? hoverIdleClip : "idle";
 
         protected virtual void Update()
         {
-            if(staticPreview)return;
+            if(staticPreview || Unlimited.WorldStartupGate.Loading)return;
+            if(specialDeath)return;
+            if(CaveCreature && Health>0)
+            {
+                AdvanceCaveGravity();
+                TickCaveFire();
+            }
+            // Handle both species before the shared melee state machine.
+            // The eye can fire while it is being knocked back by a staff hit.
+            if(IsJellyfish && Health>0){UpdateNeutralJellyfish();return;}
+            if(IsEye && Health>0)
+            {
+                bool pushed=body && body.enabled && AdvanceKnockback(body);
+                if(pushed){steering.Reset();combatRange.Reset();backing=false;}
+                UpdateOphanim(pushed);return;
+            }
             if(Health>0 && AdvanceKnockback(body))
             {
                 steering.Reset();combatRange.Reset();backing=false;
                 return;
+            }
+            if(Health>0 && insectCamouflageSpecies && target && body && body.enabled && !standStill)
+            {
+                Vector3 separation=target.position-transform.position;
+                float verticalSeparation=Mathf.Abs(separation.y);separation.y=0;
+                // An attacked insect defends itself until the player leaves
+                // its normal aggro radius. Re-equipping a set mid-swing
+                // immediately cancels unprovoked pursuit and damage.
+                if(provoked && (separation.sqrMagnitude>(aggroRange+.65f)*(aggroRange+.65f) || verticalSeparation>8.35f))
+                    provoked=false;
+                if(!provoked && InventoryRuntime.HasFullBeetleArmor)
+                {
+                    engaged=false;attackSent=true;runningGait=false;backing=false;
+                    steering.Reset();combatRange.Reset();
+                    if(simpleAnimations)Play(State.Idle,SimpleIdleName);
+                    else Idle(Time.time);
+                    Move(Vector3.zero,0f);return;
+                }
             }
             if (simpleAnimations)
             {
@@ -504,7 +784,7 @@ namespace Unlimited.Mobs
             float now = Time.time;
             if (dying)
             {
-                if (now >= until) { Play(State.Death, "death" + deathIndex); Destroy(gameObject, duration + Mathf.Max(0f, corpseLifetime)); }
+                if (now >= until) { Play(State.Death, "death" + deathIndex); Destroy(gameObject, duration + (caveBurnDeath ? .5f : Mathf.Max(0f, corpseLifetime))); }
                 return;
             }
             if (!target || !body.enabled) return;
@@ -513,6 +793,13 @@ namespace Unlimited.Mobs
                 // Keep hit/death reactions, but never run the chase/attack state machine.
                 if (state != State.Hit || now >= until) Play(State.Idle, "idle1");
                 return;
+            }
+            // Neutral troll never initiates combat. Both melee and magical
+            // damage call ApplyDamage and permanently provoke this instance.
+            if(CaveTroll && !provoked)
+            {
+                engaged=false;steering.Reset();combatRange.Reset();
+                Idle(now);Move(Vector3.zero,0f);return;
             }
             Vector3 delta = target.position - transform.position;
             float height = Mathf.Abs(delta.y); delta.y = 0;
@@ -529,7 +816,7 @@ namespace Unlimited.Mobs
                     if (near && ClearLine(transform.position + Vector3.up, target.position + Vector3.up, target, transform))
                     {
                         var combat=target.GetComponent<PlayerCombat>();
-                        if(combat) { if(TierCreature)combat.TakeDamage(ContactDamage,transform.position);else combat.ReceiveKnockback(transform.position); }
+                        if(combat) { if(TierCreature || CaveCreature)combat.TakeDamage(ContactDamage,transform.position);else combat.ReceiveKnockback(transform.position); }
                         RaiseAttackConnected();
                     }
                 }
@@ -563,7 +850,7 @@ namespace Unlimited.Mobs
             }
             if (!engaged)
             {
-                engaged = true; Play(State.Rage, "rage1", true); return;
+                engaged = true; if(!CaveCreature){Play(State.Rage, "rage1", true); return;}
             }
             // Do not restart turn180 when local avoidance points away from
             // the player. Chase facing follows the committed steering vector.
@@ -591,14 +878,187 @@ namespace Unlimited.Mobs
                 // No valid path: keep the current facing, do not spin in place.
                 Play(State.Idle,"idle1");Move(Vector3.zero,0f);return;
             }
-            if (run && state != State.Run) { Play(State.Run, Runs[runIndex++ % Runs.Length]); nextVariant = now + 5f; }
-            else if (!run && state != State.Walk) { Play(State.Walk, Walks[walkIndex++ % Walks.Length]); nextVariant = now + 5f; }
+            if (run && state != State.Run) { Play(State.Run, Runs[runIndex++ % Runs.Length]); nextVariant = now + 5f/CaveSpeed; }
+            else if (!run && state != State.Walk) { Play(State.Walk, Walks[walkIndex++ % Walks.Length]); nextVariant = now + 5f/CaveSpeed; }
             else if (now >= nextVariant)
             {
-                Play(run ? State.Run : State.Walk, run ? Runs[runIndex++ % Runs.Length] : Walks[walkIndex++ % Walks.Length]); nextVariant = now + 5f;
+                Play(run ? State.Run : State.Walk, run ? Runs[runIndex++ % Runs.Length] : Walks[walkIndex++ % Walks.Length]); nextVariant = now + 5f/CaveSpeed;
             }
             Face(step);
             Move(step,run?runSpeed:walkSpeed,true);
+        }
+
+        void UpdateNeutralJellyfish()
+        {
+            if(!body || !body.enabled)return;
+            if(provoked && target && !standStill)
+            {
+                Vector3 separation=target.position-transform.position;
+                float height=Mathf.Abs(separation.y);separation.y=0f;
+                // Only actual applied damage provokes this instance.
+                // Return to passive roaming after the attacker leaves reach.
+                float max=aggroRange+.65f;
+                if(separation.sqrMagnitude<=max*max && height<=8.35f)
+                {
+                    if(state==State.Hit && Time.time<until)
+                    {Move(Vector3.zero,0f);return;}
+                    // Existing combat routine: checks reach and line of sight;
+                    // tier damage, attack cadence and loot remain unchanged.
+                    UpdateSimple();
+                    return;
+                }
+            }
+            if(provoked || engaged || state==State.Attack)
+            {
+                provoked=false;engaged=false;attackSent=true;
+                steering.Reset();combatRange.Reset();runningGait=false;backing=false;
+                jellyWanderUntil=0f;jellyWanderMoving=false;
+                if(simpleAnimations)Play(State.Idle,SimpleIdleName);
+                else Play(State.Idle,"idle1");
+            }
+            UpdatePassiveJellyfish();
+        }
+
+        void UpdatePassiveJellyfish()
+        {
+            if(!body || !body.enabled)return;
+            // Before provocation (or after disengagement), simply roam.
+            // The neutral wrapper is the only way to enter combat.
+            engaged=false;provoked=false;attackSent=true;runningGait=false;backing=false;
+            float now=Time.time;
+            if(state==State.Hit && now<until){Move(Vector3.zero,0f);return;}
+            if(standStill)
+            {
+                if(simpleAnimations)Play(State.Idle,SimpleIdleName);
+                else Idle(now);
+                return;
+            }
+            if(now>=jellyWanderUntil)
+            {
+                jellyWanderMoving=!jellyWanderMoving;
+                jellyWanderUntil=now+UnityEngine.Random.Range(2f,5f);
+                if(jellyWanderMoving)
+                {
+                    float angle=UnityEngine.Random.Range(0f,360f);
+                    jellyWanderDirection=Quaternion.Euler(0f,angle,0f)*Vector3.forward;
+                }
+            }
+            if(jellyWanderMoving && CanStep(jellyWanderDirection))
+            {
+                Play(State.Walk,"walk");Face(jellyWanderDirection);
+                Move(jellyWanderDirection,walkSpeed);return;
+            }
+            if(simpleAnimations)Play(State.Idle,SimpleIdleName);
+            else Idle(now);
+            Move(Vector3.zero,0f);
+        }
+
+        static bool OphanimLineClear(Vector3 from,Vector3 to,Transform attacker,Transform victim)
+        {
+            Vector3 delta=to-from;float length=delta.magnitude;
+            if(length<.01f)return true;
+            int n=Physics.RaycastNonAlloc(from,delta/length,queryHits,length,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            RaycastHit[] hits=queryHits;
+            if(n==hits.Length)
+            {
+                hits=Physics.RaycastAll(from,delta/length,length,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                n=hits.Length;
+            }
+            for(int i=0;i<n;i++)
+            {
+                var col=hits[i].collider;
+                if(Ignore(col,attacker,victim))continue;
+                // The magic laser selects the player, not a crowd of mobs.
+                // Only solid environment obstructs shot acquisition.
+                if(col.GetComponentInParent<TestMonster>())continue;
+                return false;
+            }
+            return true;
+        }
+
+        void EyeIdle(float now)
+        {
+            if(simpleAnimations)Play(State.Idle,SimpleIdleName);
+            else Idle(now);
+        }
+
+        void UpdateOphanim(bool pushed)
+        {
+            if(!body || !body.enabled || !target)return;
+            float now=Time.time;
+            if(standStill)
+            {eyeFireAt=-1f;eyeAttackEnd=0f;EyeIdle(now);return;}
+            var combat=target.GetComponent<PlayerCombat>();
+            var targetBody=target.GetComponent<CharacterController>();
+            Vector3 muzzle=body.transform.TransformPoint(body.center);
+            Vector3 destination=targetBody?targetBody.transform.TransformPoint(targetBody.center):
+                target.position+Vector3.up*.85f;
+            Vector3 delta=destination-muzzle;
+            bool near=delta.sqrMagnitude<=OphanimAttackRange*OphanimAttackRange;
+            bool valid=combat && combat.CanBeHit;
+            bool clear=valid && near && OphanimLineClear(muzzle,destination,transform,target);
+            Vector3 horizontal=target.position-transform.position;horizontal.y=0f;
+            Vector3 dir=horizontal.sqrMagnitude>.0001f?horizontal.normalized:transform.forward;
+
+            // A started windup stays independent of Hit animation and knockback.
+            // Only the initial lock and actual launch need sight/range.
+            if(eyeFireAt>=0f && now>=eyeFireAt)
+            {
+                eyeFireAt=-1f;attackSent=true;
+                if(clear)
+                {
+                    MagicProjectile.FireEye(this,combat,muzzle,destination,ContactDamage);
+                    RaiseAttackConnected();
+                }
+            }
+            if(now<eyeAttackEnd)
+            {
+                Face(dir);
+                if(!pushed)Move(Vector3.zero,0f);
+                return;
+            }
+            if(clear)
+            {
+                engaged=true;steering.Reset();combatRange.Reset();runningGait=false;
+                Face(dir);
+                if(now>=nextAttack)
+                {
+                    string attack=simpleAnimations?"attack":"attack1";
+                    if(simpleAnimations && crabPlayer!=null)
+                    {
+                        int variant=attackIndex++%3;
+                        string alt=variant==0?"attack":"attack"+(variant+1);
+                        if(crabPlayer.HasMotion(alt))attack=alt;
+                    }
+                    else if(!simpleAnimations)attack="attack"+(attackIndex++%7+1);
+                    Play(State.Attack,attack,true);
+                    float cycle=Mathf.Max(.08f,duration);
+                    eyeAttackEnd=now+cycle;
+                    eyeFireAt=now+cycle*.45f;
+                    nextAttack=eyeAttackEnd+.35f; // same cadence as before
+                }
+                else EyeIdle(now);
+                if(!pushed)Move(Vector3.zero,0f);
+                return;
+            }
+            // Move only to find a clear shot, never to close to melee range.
+            if(!valid || !near)
+            {
+                engaged=false;steering.Reset();combatRange.Reset();runningGait=false;
+                EyeIdle(now);if(!pushed)Move(Vector3.zero,0f);return;
+            }
+            if(pushed)return;
+            engaged=true;
+            Vector3 step=ChooseDirection(dir);
+            if(step.sqrMagnitude>.01f)
+            {
+                Face(step);
+                runningGait=MobGait.Run(runningGait,horizontal.magnitude,runDistance);
+                Play(runningGait?State.Run:State.Walk,runningGait?"run":"walk");
+                Move(step,runningGait?runSpeed:walkSpeed,true);
+            }
+            else {EyeIdle(now);Move(Vector3.zero,0f);}
         }
 
         // Three authored clips: idle, walk, attack. No fake hit/death/rage clips.
@@ -612,7 +1072,8 @@ namespace Unlimited.Mobs
             Vector3 dir = distance > .01f ? delta / distance : transform.forward;
             bool near=distance<=attackRange && height<1.6f;
             bool exitRange=distance<=attackRange+.45f && height<1.85f;
-            bool lineClear=exitRange && ClearLine(IsEye?transform.TransformPoint(body.center):transform.position+Vector3.up*.7f,
+            Vector3 strikeOrigin=IsJellyfish?body.transform.TransformPoint(body.center):transform.position+Vector3.up*.7f;
+            bool lineClear=exitRange && ClearLine(strikeOrigin,
                 target.position+Vector3.up*.85f,target,transform);
             bool clear=near && lineClear;
             if (state == State.Attack)
@@ -627,14 +1088,7 @@ namespace Unlimited.Mobs
                         var combat=target.GetComponent<PlayerCombat>();
                         if(combat)
                         {
-                            if(IsEye)
-                            {
-                                Vector3 muzzle=transform.TransformPoint(body.center);
-                                var targetBody=target.GetComponent<CharacterController>();
-                                Vector3 targetCenter=targetBody?target.TransformPoint(targetBody.center):target.position+Vector3.up*.85f;
-                                MagicProjectile.FireEye(this,combat,muzzle,targetCenter,ContactDamage);
-                            }
-                            else if(crystalCrab || TierCreature)combat.TakeDamage(ContactDamage,transform.position);
+                            if(StrongCreature)combat.TakeDamage(ContactDamage,transform.position);
                             else combat.ReceiveKnockback(transform.position);
                         }
                         RaiseAttackConnected();
@@ -727,13 +1181,26 @@ namespace Unlimited.Mobs
                 return TryFloor(hoverPosition+dir*.65f,2f,4f,target,transform,out _) &&
                     ClearLine(hoverPosition+Vector3.up*(hoverHeight+.65f),hoverPosition+Vector3.up*(hoverHeight+.65f)+dir*.8f,target,transform);
             }
-            if(crystalCrab || TierCreature)return CanCrabStep(dir);
+            if(crystalCrab || TierCreature || CaveCreature)return CanCrabStep(dir);
             Vector3 p = transform.position;
             return TryFloor(p + dir * 0.65f, 0.7f, 1.45f, target, transform, out _) && ClearLine(p + Vector3.up * 0.65f, p + Vector3.up * 0.65f + dir * 0.8f, target, transform);
         }
         void Move(Vector3 dir,float speed,bool chasing=false)
         {
             if (!body.enabled) return;
+            if(IsEye)speed*=OphanimMoveRate(insectTier,InventoryRuntime.SelectedItem);
+            if(CaveCreature)
+            {
+                // Gravity has already been integrated exactly once in Update.
+                // Only the horizontal part belongs to the walking AI.
+                if(dir.sqrMagnitude>.01f && !CanStep(dir))
+                {if(chasing)steering.Blocked(Time.time);return;}
+                Vector3 caveBefore=transform.position;
+                if(dir.sqrMagnitude>.001f && speed>0f)
+                    body.Move(dir*speed*Time.deltaTime);
+                if(chasing)steering.Observe(dir,transform.position-caveBefore,speed,Time.deltaTime,Time.time);
+                return;
+            }
             if (body.isGrounded && vertical < 0) vertical = -2f;
             vertical = Mathf.Max(-15f, vertical - 20f * Time.deltaTime);
             if(dir.sqrMagnitude>.01f && !CanStep(dir))

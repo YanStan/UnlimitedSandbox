@@ -12,7 +12,7 @@ namespace Unlimited.Items
         const int Wood=0, Leather=1, Head=2, Edge=3, Fitting=4;
         sealed class Model { public Mesh mesh; public int[] slots; public Bounds bounds; }
         readonly Dictionary<ItemId,Model> cache=new Dictionary<ItemId,Model>();
-        Material wood,leather,flint,flintEdge,mist,mistEdge,blood,bloodEdge,crab,crabEdge,iron,ophanim,ophanimEdge;
+        Material wood,leather,flint,flintEdge,mist,mistEdge,blood,bloodEdge,crab,crabEdge,bronze,bronzeEdge,forgedIron,forgedIronEdge,iron,ophanim,ophanimEdge,mantis,mantisEdge;
         Texture2D woodTex,leatherTex,stoneTex,metalTex;
         static Color RGB(int r,int g,int b)=>new Color(r/255f,g/255f,b/255f,1);
         static Material Mat(Shader shader,string name,Color col,float metal,float smooth)
@@ -71,18 +71,26 @@ namespace Unlimited.Items
             bloodEdge=Mat(shader,"Honed bloodstone alloy",RGB(197,98,88),.8f,.62f);
             crab=Mat(shader,"Polished crab carapace",RGB(56,148,125),.13f,.42f);
             crabEdge=Mat(shader,"Honed crab carapace",RGB(163,224,202),.16f,.52f);
+            bronze=Mat(shader,"Forged bronze",RGB(173,109,50),.82f,.52f);
+            bronzeEdge=Mat(shader,"Honed bronze",RGB(229,172,92),.87f,.62f);
             ophanim=Mat(shader,"Ophanim red gemstone",RGB(190,24,22),.33f,.65f);
             ophanimEdge=Mat(shader,"Ophanim crystal facets",RGB(255,78,50),.27f,.75f);
             ophanim.EnableKeyword("_EMISSION");ophanim.SetColor("_EmissionColor",new Color(.8f,.02f,.015f));
             ophanimEdge.EnableKeyword("_EMISSION");ophanimEdge.SetColor("_EmissionColor",new Color(1.4f,.06f,.03f));
+            forgedIron=Mat(shader,"Forged iron",RGB(155,157,161),.85f,.52f);
+            forgedIronEdge=Mat(shader,"Honed iron",RGB(220,221,224),.9f,.64f);
             iron=Mat(shader,"Dark steel fittings",RGB(81,84,86),.65f,.38f);
+            mantis=Mat(shader,"Mantis chitin blade",RGB(104,144,52),.12f,.38f);
+            mantisEdge=Mat(shader,"Honed mantis edge",RGB(199,221,130),.20f,.51f);
             woodTex=Grain(false);leatherTex=Grain(true);
             wood.SetTexture("_BaseMap",woodTex);leather.SetTexture("_BaseMap",leatherTex);
             stoneTex=Surface(false);metalTex=Surface(true);
             flint.SetTexture("_BaseMap",stoneTex);flintEdge.SetTexture("_BaseMap",stoneTex);
             mist.SetTexture("_BaseMap",metalTex);mistEdge.SetTexture("_BaseMap",metalTex);
             blood.SetTexture("_BaseMap",metalTex);bloodEdge.SetTexture("_BaseMap",metalTex);
+            bronze.SetTexture("_BaseMap",metalTex);bronzeEdge.SetTexture("_BaseMap",metalTex);forgedIron.SetTexture("_BaseMap",metalTex);forgedIronEdge.SetTexture("_BaseMap",metalTex);
             crab.SetTexture("_BaseMap",stoneTex);crabEdge.SetTexture("_BaseMap",stoneTex);
+            mantis.SetTexture("_BaseMap",stoneTex);mantisEdge.SetTexture("_BaseMap",stoneTex);
         }
         internal void Create(ItemId id,Transform parent)
         {
@@ -92,7 +100,7 @@ namespace Unlimited.Items
             {
                 // Flint/mist have the same proportions, with distinct joints 
                 // (lashing versus forged sockets) and material sets.
-                model=Build(shape,ItemCatalog.IsAlloyTool(id)||ItemCatalog.IsStaff(id));
+                model=Build(ItemCatalog.IsMantisSword(id)?ItemId.MantisSword:shape,ItemCatalog.IsAlloyTool(id)||ItemCatalog.IsStaff(id));
                 cache.Add(id,model);
             }
             var go=new GameObject("Sculpted "+ItemCatalog.Name(id),typeof(MeshFilter),typeof(MeshRenderer));
@@ -102,7 +110,8 @@ namespace Unlimited.Items
             bool alloy=ItemCatalog.IsAlloyTool(id)||ItemCatalog.IsStaff(id);
             bool isBlood=ItemCatalog.IsBloodstoneTool(id);
             bool isCrab=ItemCatalog.IsCrabTool(id);
-            Material[] palette={wood,leather,ItemCatalog.IsStaff(id)?ophanim:isCrab?crab:isBlood?blood:alloy?mist:flint,ItemCatalog.IsStaff(id)?ophanimEdge:isCrab?crabEdge:isBlood?bloodEdge:alloy?mistEdge:flintEdge,alloy?iron:wood};
+            bool isBronze=ItemCatalog.IsBronzeTool(id),isIron=ItemCatalog.IsIronTool(id);
+            Material[] palette={wood,leather,ItemCatalog.IsMantisSword(id)?mantis:ItemCatalog.IsStaff(id)?ophanim:isIron?forgedIron:isBronze?bronze:isCrab?crab:isBlood?blood:alloy?mist:flint,ItemCatalog.IsMantisSword(id)?mantisEdge:ItemCatalog.IsStaff(id)?ophanimEdge:isIron?forgedIronEdge:isBronze?bronzeEdge:isCrab?crabEdge:isBlood?bloodEdge:alloy?mistEdge:flintEdge,alloy?iron:wood};
             var mats=new Material[model.slots.Length];
             for(int i=0;i<mats.Length;i++)mats[i]=palette[model.slots[i]];
             r.sharedMaterials=mats;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=true;
@@ -272,6 +281,16 @@ namespace Unlimited.Items
                         R(0,.76f,.063f,.052f),R(0,.83f,.038f,.035f),R(0,.88f,.001f,.001f)},Blade,Head,false,Edge);
                     Band(b,.69f,.047f,.009f,Fitting);
                     break;
+                case ItemId.MantisSword:
+                    // Curved organic blade on a compact wrapped sword hilt.
+                    b.Loft(new[]{R(0,-.09f,.013f,.011f),R(0,-.07f,.017f,.013f),R(0,.075f,.016f,.012f),R(0,.10f,.014f,.011f)},Round,Wood,true);
+                    for(int i=0;i<10;i++)Band(b,-.062f+i*.014f,.0175f,.0074f,Leather);
+                    Band(b,-.10f,.024f,.015f,Fitting);
+                    b.Loft(new[]{R(-.082f,.07f,.003f,.004f),R(-.06f,.09f,.011f,.008f),R(0,.10f,.016f,.015f),R(.06f,.09f,.011f,.008f),R(.082f,.07f,.003f,.004f)},Round,Fitting,true);
+                    b.Loft(new[]{R(0,.10f,.028f,.012f),R(.015f,.20f,.049f,.014f),
+                        R(.04f,.34f,.052f,.012f),R(.075f,.49f,.039f,.009f),
+                        R(.109f,.62f,.022f,.005f),R(.154f,.73f,.0008f,.0006f)},Blade,Head,false,Edge);
+                    break;
                 case ItemId.FlintSword:
                     // Oval leather grip, compact pommel, curved forged guard.
                     b.Loft(new[]{R(0,-.09f,.013f,.011f),R(0,-.07f,.017f,.013f),R(0,.05f,.016f,.012f),
@@ -332,7 +351,7 @@ namespace Unlimited.Items
         {
             foreach(var model in cache.Values)if(model.mesh)UnityEngine.Object.Destroy(model.mesh);
             cache.Clear();
-            foreach(var m in new[]{wood,leather,flint,flintEdge,mist,mistEdge,blood,bloodEdge,crab,crabEdge,iron,ophanim,ophanimEdge})if(m)UnityEngine.Object.Destroy(m);
+            foreach(var m in new[]{wood,leather,flint,flintEdge,mist,mistEdge,blood,bloodEdge,crab,crabEdge,bronze,bronzeEdge,forgedIron,forgedIronEdge,iron,ophanim,ophanimEdge,mantis,mantisEdge})if(m)UnityEngine.Object.Destroy(m);
             if(woodTex)UnityEngine.Object.Destroy(woodTex);
             if(leatherTex)UnityEngine.Object.Destroy(leatherTex);
             if(stoneTex)UnityEngine.Object.Destroy(stoneTex);

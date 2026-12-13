@@ -29,6 +29,30 @@ namespace Unlimited.HybridWorld
         internal static bool RuntimeAreaReady(Vector3 feet,float radius,out string reason) =>
             CheckAreaReady(feet,radius,false,out reason);
 
+        // Wait for all work belonging to the initially streamed terrain, not
+        // every saved column of an infinite world. Let the normal staged
+        // restoration/route pump finish; never publish incomplete geometry.
+        internal static bool InitialSurfacesReady(out string reason)
+        {
+            var root=startupCoordinator;
+            reason=null;
+            if(!root || !root.startupIndexReady){reason="Indexing density saves";return false;}
+            if(root.restoreWork70!=null){reason="Restoring saved surfaces";return false;}
+            foreach(var entry in root.pending)
+                if(root.TileReady(entry.Value)){reason="Restoring saved surfaces ("+root.pending.Count+")";return false;}
+            if(root.routeWork!=null || root.routeQueue.Count>0){reason="Generating cave entrances";return false;}
+            foreach(var route in root.unifiedRoutes.Values)
+                if(route.RootAlive && !RouteComplete(root,route)){reason="Completing cave entrances";return false;}
+            foreach(var w in root.patches)
+                if(!w || !w.patch || !w.ValidTileLease()){reason="Rebinding surface geometry";return false;}
+            return true;
+        }
+        internal static bool InitialRouteReady(Vector3Int key)
+        {
+            var root=startupCoordinator;
+            return root && root.unifiedRoutes.TryGetValue(key,out var route) && RouteComplete(root,route);
+        }
+
         Vector2Int movementPriority65;
         float movementPriorityUntil65=-1f;
         int lastIgnoredRouteFrame65=-1;
@@ -90,6 +114,8 @@ namespace Unlimited.HybridWorld
             TestLocalBrushWindow();
             try { GridBrush.TestTargets(); TestGridDensity(); Debug.Log("[GridBrush] PASS: targeting, density and saved grid masks"); }
             catch(Exception e) { Debug.LogError("[GridBrush] FAIL: "+e); }
+            var caveWorldForOre=FindFirstObjectByType<UndergroundCaveWorld>();
+            WorldOre.Initialize(caveWorldForOre?caveWorldForOre.seed:12345);
             var probe = new GameObject("Hybrid Density Patch Probe").AddComponent<HybridDensityPatchProbe>();
             startupCoordinator=probe;
             if (!FindFirstObjectByType<SurfaceDensityRockStreamer>()) probe.gameObject.AddComponent<SurfaceDensityRockStreamer>();
@@ -910,8 +936,7 @@ namespace Unlimited.HybridWorld
             if(!renderer) renderer=hit.collider.GetComponentInParent<Renderer>();
             if(!renderer) return null;
             var source=renderer.sharedMaterial;
-            if(source && source.IsKeywordEnabled(DeepRockKeyword) && hit.collider is MeshCollider) {
-                Vector2 depth=hit.textureCoord2;
+            if(source && source.IsKeywordEnabled(DeepRockKeyword) && TryHitUv2(hit,out Vector2 depth)) {
                 if(depth.y>0.5f && depth.x>=source.GetFloat("_DensityRockDepth")) {
                     var rock=ResolvePureRock(); if(rock) return rock;
                 }
@@ -1168,7 +1193,7 @@ namespace Unlimited.HybridWorld
         {
             if(worker || shuttingDown) return;
             if(Keyboard.current!=null && Keyboard.current.f10Key.wasPressedThisFrame) ReportCaveZFighting();
-            if(Keyboard.current!=null && Keyboard.current.f11Key.wasPressedThisFrame) {
+            if(Keyboard.current!=null && Keyboard.current.f11Key.wasPressedThisFrame && !Keyboard.current.leftCtrlKey.isPressed && !Keyboard.current.rightCtrlKey.isPressed) {
                 if(Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed) RepairBakedCaveAtAim();
                 else { ReportCaveGaps(); ReportMissingCave50(); ReportFloor52(); }
             }
@@ -1205,7 +1230,7 @@ namespace Unlimited.HybridWorld
             Unlimited.DigTiming.StartupState("70.restoreWorking",restoreWork70!=null?1:0);
             PumpRestore70();
             TickUnifiedSurfaceRoutes();
-            if(InventoryRuntime.BlocksWorldInput) {
+            if(Unlimited.WorldStartupGate.Loading || InventoryRuntime.BlocksWorldInput) {
                 ReportDigInput("Blocked by inventory/HUD");
                 combatGesture=false;
                 CancelMining(); BrushPreview.Hide(); GridBrushPreview.Hide();
@@ -1237,6 +1262,16 @@ namespace Unlimited.HybridWorld
                 mouse!=null && mouse.leftButton.isPressed && !GridBrush.BlocksDesktopClick());
             if(request||!dig||build)combatGesture=false;
             if(build) { Unlimited.Mobs.PlayerCombat.ClearHeldAttackTarget();CancelMining(); dig=false; }
+            // Read-only diagnostics: aim at the troublesome surface and press Ctrl+F11.
+            if(keyboard!=null && keyboard.f11Key.wasPressedThisFrame && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed)) {
+                var diagnosticCamera=FindPlayerCamera();
+                if(diagnosticCamera && TryBrushTarget(BrushAimRay(diagnosticCamera,null),out var diagnosticPoint,out _,out var diagnosticHit)) {
+                    if(GridBrush.Enabled)GridBrush.Targets(diagnosticHit.point,diagnosticHit.normal,BrushAimRay(diagnosticCamera,null).direction,out diagnosticPoint,out _);
+                    var diagnosticMaterial=HitSurfaceMaterial(diagnosticHit);
+                    WriteFailedDigReport("manual Ctrl+F11",diagnosticCamera,diagnosticHit,diagnosticPoint,GridBrush.Enabled?DensityBrushShape.SharpCube:brushShape,
+                        GridBrush.Enabled?GridBrush.Size:BrushSize(),InventoryRuntime.ResourceFromHit(diagnosticHit,diagnosticMaterial),InventoryRuntime.SelectedItem,null);
+                } else InventoryRuntime.BuildMessage("Dig diagnostics: aim at a loaded surface");
+            }
             if(!dig && !build) {
                 Unlimited.Mobs.PlayerCombat.ClearHeldAttackTarget();
                 ReportDigInput("No dig request (check mobile input / grid button)");
@@ -1304,7 +1339,16 @@ namespace Unlimited.HybridWorld
                 // No direct damage fallback: combat hits must come from an animated swing.
                 CancelMining();return;
             }
-            if(build && placed && placed.Item==ItemId.Furnace) { InventoryRuntime.OpenFurnace(placed); return; }
+            if(build && placed && placed.Item==ItemId.WoodenChest){
+                bool shiftBuild=keyboard!=null&&(keyboard.leftShiftKey.isPressed||keyboard.rightShiftKey.isPressed);
+                // On touch, a selected chest on a side face is explicit
+                // placement; tapping its lid/front with empty hand opens it.
+                var chestFace=GridBrush.Face(hit.normal);
+                var side=placed.transform.right;
+                bool touchPlace=mobileInput&&selected==ItemId.WoodenChest&&Mathf.Abs(Vector3.Dot(chestFace,side))>.5f;
+                if(!shiftBuild&&!touchPlace){InventoryRuntime.OpenChest(placed);return;}
+            }
+            if(build && placed && ItemCatalog.IsFurnace(placed.Item)) { InventoryRuntime.OpenFurnace(placed); return; }
             if(build && placed && placed.Item==ItemId.Workbench) { InventoryRuntime.OpenWorkbench(placed); return; }
             var shape=brushShape; var size=BrushSize();
             if(GridBrush.Enabled) {
@@ -1342,7 +1386,7 @@ namespace Unlimited.HybridWorld
                 ItemId equipped=InventoryRuntime.SelectedItem;
                 if(!ItemCatalog.CanMine(resource,equipped)) {
                     ReportDigInput("Wrong tool: "+equipped+" for "+resource);
-                    CancelMining();InventoryRuntime.BuildMessage("Miststone requires a flint, mist or bloodstone pickaxe");IdleWorld();return;
+                    CancelMining();InventoryRuntime.BuildMessage(ItemCatalog.IsNaturalOre(resource)?ItemCatalog.Name(resource)+" requires a pickaxe":"Miststone requires a pickaxe");IdleWorld();return;
                 }
                 if(!AdvanceMining(hit,point,center,shape,size,resource,equipped)) {ReportDigInput("Mining "+resource+" with "+equipped+" elapsed="+(Time.unscaledTime-miningStarted).ToString("F1")+"/"+miningDuration+"s");LoadOne();return;}
                 ReportDigInput("Mining complete: "+resource, true);
@@ -1359,15 +1403,27 @@ namespace Unlimited.HybridWorld
                     if(old!=tree.State)InventoryRuntime.WearSelectedTool();
                     return;
                 }
-                if(rock){CancelMining();rock.Dig(point,shape,size,debrisEnabled,debrisPerHit,debrisPickupDelay,debrisPickupSpeed,cam);return;}
-                if(DigAcross(point,false,debrisEnabled?hitMaterial:null,shape,size,resource)) CancelMining();
-                else { InventoryRuntime.BuildMessage("Terrain edit failed - try again"); CancelMining(); }
+                if(rock){
+                    CancelMining();
+                    if(!rock.Dig(point,shape,size,debrisEnabled,debrisPerHit,debrisPickupDelay,debrisPickupSpeed,cam)) {
+                        WriteFailedDigReport("Surface resource: "+rock.LastDigFailure,cam,hit,point,shape,size,resource,equipped,null);
+                        InventoryRuntime.BuildMessage("Surface rock edit failed - diagnostic saved");
+                    }
+                    return;
+                }
+                if(DigAcross(point,false,debrisEnabled?WorldOre.DebrisMaterial(resource,hitMaterial):null,shape,size,resource,WorldOre.CellAtHit(hit),hit.collider.GetComponentInParent<UndergroundCaveWorld>()!=null)) CancelMining();
+                else {
+                    WriteFailedDigReport(lastDigRejection??"Terrain edit returned false",cam,hit,point,shape,size,resource,equipped,lastDigTrace?.ToString());
+                    if(string.IsNullOrEmpty(lastDigRejection))InventoryRuntime.BuildMessage("Terrain edit failed - diagnostic saved"); CancelMining();
+                }
                 return;
             }
             if(tree)return;
             if(!InventoryRuntime.HasSelectedBlock){InventoryRuntime.BuildMessage("Select a building material");return;}
-            if(GridBrush.Enabled || InventoryRuntime.SelectedItem==ItemId.Workbench || InventoryRuntime.SelectedItem==ItemId.Furnace) {
-                if(!GridBrush.Enabled){GridBrush.Targets(hit.point,hit.normal,ray.direction,out _,out var adjacent);point=adjacent;}
+            if(GridBrush.Enabled || InventoryRuntime.SelectedItem==ItemId.WoodenChest || InventoryRuntime.SelectedItem==ItemId.Workbench || ItemCatalog.IsFurnace(InventoryRuntime.SelectedItem)) {
+                if(placed && placed.Item==ItemId.WoodenChest)
+                    point=(Vector3)placed.Cell+GridBrush.Face(hit.normal);
+                else if(!GridBrush.Enabled){GridBrush.Targets(hit.point,hit.normal,ray.direction,out _,out var adjacent);point=adjacent;}
                 InventoryRuntime.TryPlaceSelected(point,cam);
                 return;
             }
@@ -1465,13 +1521,19 @@ namespace Unlimited.HybridWorld
             using var timing=Unlimited.DigTiming.Measure("brushPreview");
             var cam=FindPlayerCamera();
             var mobile = global::MobileTouchControls.Active;
-            Vector2? touch = GridBrush.Enabled && mobile != null ? mobile.GridAimPosition : null;
+            bool chestPlacement=InventoryRuntime.SelectedItem==ItemId.WoodenChest;
+            bool gridPreview=GridBrush.Enabled||chestPlacement;
+            Vector2? touch = gridPreview && mobile != null ? mobile.GridAimPosition : null;
             if(!cam) { BrushPreview.Hide(); GridBrushPreview.Hide(); return; }
             Ray ray = BrushAimRay(cam,touch);
             if(!TryBrushTarget(ray,out var point,out var tree,out var hit) || tree!=null || hit.collider.GetComponentInParent<Unlimited.Mobs.TestMonster>() != null) { BrushPreview.Hide(); GridBrushPreview.Hide(); return; }
-            if (GridBrush.Enabled) {
+            if (gridPreview) {
                 BrushPreview.Hide();
                 GridBrush.Targets(hit.point,hit.normal,ray.direction,out var digCell,out var adjacentCell);
+                var chest=hit.collider.GetComponentInParent<InventoryPlacedBlock>();
+                if(chest && chest.Item==ItemId.WoodenChest){
+                    digCell=chest.Cell;adjacentCell=digCell+GridBrush.Face(hit.normal);
+                }
                 GridBrushPreview.Show(digCell,adjacentCell-digCell);
             } else {
                 GridBrushPreview.Hide();
@@ -1617,7 +1679,66 @@ namespace Unlimited.HybridWorld
             var key=ColumnKey(WorldCoordinates.DensityAt(o));
             return columnOwners.TryGetValue(key,out var w) && w && w.patch ? w : null;
         }
-        bool DigAcross(Vector3 p, bool build, Material debrisMaterial, DensityBrushShape shape, Vector2 size, ItemId resource) {
+        string lastDigRejection;
+        System.Text.StringBuilder lastDigTrace;
+        // A separate bounded file per Play session; no logging in the ordinary
+        // per-frame mining animation loop. Auto on failed removal, manual Ctrl+F11.
+        internal static bool TryHitUv2(RaycastHit hit,out Vector2 uv)
+        {
+            uv=default;
+            if(!(hit.collider is MeshCollider mc) || !mc.sharedMesh || hit.triangleIndex<0 ||
+               !mc.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1))return false;
+            uv=hit.textureCoord2;
+            return true;
+        }
+        string failedDigPath;
+        void WriteFailedDigReport(string reason,Camera cam,RaycastHit hit,Vector3 point,DensityBrushShape shape,Vector2 size,ItemId resource,ItemId tool,string transaction)
+        {
+            try {
+                var report=new System.Text.StringBuilder(4096);
+                report.AppendLine($"==== FAILED DIG / AIM SNAPSHOT {DateTime.Now:O} frame={Time.frameCount} ====");
+                report.AppendLine("reason="+reason);
+                var player=cam.GetComponentInParent<global::PlayerController>();
+                report.AppendLine($"camera={cam.transform.position.ToString("F4")} forward={cam.transform.forward.ToString("F4")} player={(player?player.transform.position:cam.transform.root.position).ToString("F4")}");
+                report.AppendLine($"point={point.ToString("F4")} hit={hit.point.ToString("F4")} normal={hit.normal.ToString("F4")} rayDistance={hit.distance:F4} triangle={hit.triangleIndex}");
+                report.AppendLine($"shape={shape} size={size.ToString("F4")} grid={GridBrush.Enabled} resource={resource} tool={tool} hitCell={WorldOre.CellAtHit(hit)}");
+                var collider=hit.collider;
+                if(collider) {
+                    var path=collider.name;for(var t=collider.transform.parent;t;t=t.parent)path=t.name+"/"+path;
+                    var mat=HitSurfaceMaterial(hit);
+                    report.AppendLine($"collider={path} type={collider.GetType().Name} id={collider.GetEntityId()} bounds={collider.bounds} enabled={collider.enabled} layer={collider.gameObject.layer}");
+                    report.AppendLine($"shader={(mat&&mat.shader?mat.shader.name:"none")} material={(mat?mat.name:"none")} uv2={(TryHitUv2(hit,out var uv2)?uv2.ToString("F4"):"not present")} registeredSection={sectionColliders.Contains(collider)} cave={(bool)collider.GetComponentInParent<UndergroundCaveWorld>()}");
+                    if(collider is MeshCollider mesh && mesh.sharedMesh)report.AppendLine($"mesh={mesh.sharedMesh.name} vertices={mesh.sharedMesh.vertexCount} submeshes={mesh.sharedMesh.subMeshCount}");
+                }
+                if(transaction!=null)report.AppendLine("TRANSACTION BEFORE ROLLBACK:\n"+transaction);
+                try {
+                int cx=Mathf.FloorToInt(point.x/16f),cz=Mathf.FloorToInt(point.z/16f);
+                report.AppendLine($"column=({cx},{cz}) patches={patches.Count} pending={pending.Count} routes={unifiedRoutes.Count} queuedRoutes={routeQueue.Count}");
+                for(int x=cx-1;x<=cx+1;x++)for(int z=cz-1;z<=cz+1;z++) {
+                    var w=FindPatch(new double3(x*16,0,z*16));
+                    report.AppendLine($"column=({x},{z}) owner={(bool)w} pending={pending.ContainsKey(new Vector2Int(x*16,z*16))} sections={CountUnifiedSections(x,z)}");
+                    if(w && w.activeField!=null)report.AppendLine($"  validLease={w.ValidTileLease()} base={w.activeBaseY} top={w.activeTopY} imported={string.Join(",",w.importedBands)} meshBands={string.Join(",",w.meshBands)} mask={SolidMask(w,Vector3Int.RoundToInt(point))}");
+                    foreach(var terrainTile in Terrain.activeTerrains) {
+                        if(!terrainTile || !terrainTile.terrainData || !TryHoleBounds(terrainTile,x*16,z*16,out int px,out int pz,out int pw,out int ph))continue;
+                        int holes=0;foreach(bool solid in terrainTile.terrainData.GetHoles(px,pz,pw,ph))if(!solid)holes++;
+                        report.AppendLine($"  terrain={terrainTile.name} holes={holes}/{pw*ph} origin={terrainTile.GetPosition()}");
+                    }
+                }
+                } catch(Exception e) {report.AppendLine("column snapshot error: "+e);}
+                // Saved density / unified route / authored baked cave comparison,
+                // the same read-only probe used by existing cave diagnostics.
+                try {ReportPlateSamples(report,point);}catch(Exception e){report.AppendLine("sample exception: "+e);}
+                string folder=Application.isMobilePlatform?Application.persistentDataPath:Path.GetDirectoryName(Application.dataPath);
+                if(string.IsNullOrEmpty(failedDigPath) || (File.Exists(failedDigPath) && new FileInfo(failedDigPath).Length>2*1024*1024))
+                    failedDigPath=Path.Combine(folder,"UnlimitedFailedDig_"+DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+".txt");
+                File.AppendAllText(failedDigPath,report.ToString()+Environment.NewLine);
+                Debug.Log("[FailedDig] "+reason+" | "+point+" | "+failedDigPath);
+                if(reason=="manual Ctrl+F11")InventoryRuntime.BuildMessage("Dig diagnostic saved: "+Path.GetFileName(failedDigPath));
+            } catch(Exception ex) { Debug.LogWarning("[FailedDig] Could not save diagnostic: "+ex); }
+        }
+        bool DigAcross(Vector3 p, bool build, Material debrisMaterial, DensityBrushShape shape, Vector2 size, ItemId resource,Vector3Int? oreHitCell=null,bool caveHit=false) {
+            lastDigRejection=null;
+            lastDigTrace=build?null:new System.Text.StringBuilder(512);
             CancelRestore70();
             using var timing = Unlimited.DigTiming.Strike(p, build, patches.Count, strikes.Count);
             var added=new List<HybridDensityPatchProbe>();
@@ -1661,7 +1782,10 @@ namespace Unlimited.HybridWorld
                     }
                 }
                 if(protectedColumns.Contains(targetColumn)) {
+                    lastDigRejection="Target has no unambiguous density source";
+                    lastDigTrace?.AppendLine($"Protected target={targetColumn}");
                     Debug.Log($"[CaveSurfaceStep30] rejected: target has no unambiguous density source; point={p}");
+                    if(!build)InventoryRuntime.BuildMessage(lastDigRejection);
                     return false;
                 }
                 // Do not cut across a protected column: only ignore padding-only neighbours.
@@ -1669,7 +1793,10 @@ namespace Unlimited.HybridWorld
                     float dx=Mathf.Max(0f,Mathf.Max(column.x*16f-p.x,p.x-(column.x+1)*16f));
                     float dz=Mathf.Max(0f,Mathf.Max(column.y*16f-p.z,p.z-(column.y+1)*16f));
                     if(dx<=size.x && dz<=size.x) {
+                        lastDigRejection="Brush overlaps protected column "+column;
+                        lastDigTrace?.AppendLine(lastDigRejection);
                         Debug.Log($"[CaveSurfaceStep30] rejected: brush overlaps protected column={column}; point={p}");
+                        if(!build)InventoryRuntime.BuildMessage(lastDigRejection);
                         return false;
                     }
                 }
@@ -1679,6 +1806,9 @@ namespace Unlimited.HybridWorld
                     var address=new Vector2Int(x*16,z*16);
                     if(!pending.TryGetValue(address,out var snapshot)) continue;
                     if(RestoreSavedPatch(snapshot)) continue;
+                    lastDigRejection="Saved column not ready: "+address;
+                    lastDigTrace?.AppendLine(lastDigRejection);
+                    if(!build)InventoryRuntime.BuildMessage(lastDigRejection);
                     if(Time.unscaledTime>=nextRestoreDiagnostic) {
                         nextRestoreDiagnostic=Time.unscaledTime+5f;
                         var details=new System.Text.StringBuilder();
@@ -1739,8 +1869,12 @@ namespace Unlimited.HybridWorld
                         debrisBefore=w.activeField.SnapshotColumnReferences();
                         debrisBase=w.activeBaseY;
                     }
+                    int beforeMask=0;
+                    if(lastDigTrace!=null && occupiedBefore!=null)occupiedBefore.TryGetValue(gridCell,out beforeMask);
                     bool edited;
                     using (Unlimited.DigTiming.Measure("brush")) edited=w.ApplyStrike(p,build,shape,size,false);
+                    if(lastDigTrace!=null)
+                        lastDigTrace.AppendLine($"worker={c} base={w.activeBaseY} top={w.activeTopY} touches={touchesBrush} seeded={seeded} edited={edited} sampled={occupiedBefore?.Count??0} gridTarget={gridTarget} alreadyGridAir={alreadyGridAir} beforeMask={beforeMask} afterMask={(gridTarget?SolidMask(w,gridCell):-1)}");
                     if(!build && !gridDig && edited)removedMatter=true;
                     if(occupiedBefore!=null) {
                         foreach(var sample in occupiedBefore) {
@@ -1759,7 +1893,21 @@ namespace Unlimited.HybridWorld
                                     paintUndo[sample.Key]=oldItem;
                                     SetPaint(sample.Key,ItemId.None);
                                     loot.TryGetValue(oldItem,out int n);loot[oldItem]=n+1;
-                                } else naturalRemoved++;
+                                } else {
+                                    // Natural resources are classified by each destroyed cell, not
+                                    // by the first hit material. A smooth brush can cross several veins.
+                                    // The grid target uses its actual rendered material, including
+                                    // authored cave surfaces at a shallow entrance.
+                                    ItemId ore=gridDig?(ItemCatalog.IsNaturalOre(resource)?resource:ItemId.None):
+                                        (oreHitCell.HasValue && sample.Key==oreHitCell.Value && ItemCatalog.IsNaturalOre(resource)?
+                                            resource:w.NaturalOreAtCell(sample.Key,caveHit));
+                                    if(ItemCatalog.IsNaturalOre(ore)) {
+                                        if(!ItemCatalog.CanMine(ore,InventoryRuntime.SelectedItem))
+                                            throw new BuildRejected("Brush intersects "+ItemCatalog.Name(ore)+": use a pickaxe");
+                                        var drop=ItemCatalog.OreDrop(ore);
+                                        loot.TryGetValue(drop,out int n);loot[drop]=n+1;
+                                    } else naturalRemoved++;
+                                }
                             }
                         }
                     }
@@ -1856,14 +2004,16 @@ namespace Unlimited.HybridWorld
                 Debug.Log($"[HybridDig] PASS: {(build ? "build" : "dig")} strike {strikes.Count}, active patches {patches.Count}");
             } catch(Exception e) {
                 if(committed){Debug.LogWarning("[HybridDig] Post-commit: "+e);return true;}
+                lastDigTrace?.AppendLine($"affected={affected.Count} added={added.Count} removedMatter={removedMatter} naturalRemoved={naturalRemoved} exception={e}");
+                if(!build)lastDigRejection=e.Message;
                 foreach(var changed in paintUndo)SetPaint(changed.Key,changed.Value);
                 if(spent>0)InventoryRuntime.Collect(resource,spent,p);
                 for(int i=0;i<affected.Count;i++) { var w=affected[i]; w.activeField=oldFields[i]; w.activeField.RestoreSharpCells(oldMasks[i],0); w.activeBaseY=oldBases[i]; w.activeTopY=oldTops[i]; w.activeConfig.height=w.activeField.H; w.importedBands.Clear(); w.importedBands.UnionWith(oldImported[i]); w.meshBands.Clear(); w.meshBands.UnionWith(oldMeshBands[i]); var cache=w.activeField.surfaceCache; for(int j=0;j<cache.Length;j++) cache[j]=backups[i][j]; w.SealCubicField(); }
                 foreach(var root in roots) if(root) Destroy(root);
                 foreach(var output in outputs) foreach(var m in output) if(m) Destroy(m);
                 foreach(var w in added) { patches.Remove(w); w.Restore(); Destroy(w.gameObject); }
-                if(e is BuildRejected){Debug.Log($"[CaveSurfaceStep30] rejected: {e.Message}; point={p}");InventoryRuntime.BuildMessage(e.Message);}
-                else Debug.LogError("[HybridDig] Cross-boundary rebuild failed: "+e);
+                if(e is BuildRejected){lastDigRejection=e.Message;Debug.Log($"[CaveSurfaceStep30] rejected: {e.Message}; point={p}");InventoryRuntime.BuildMessage(e.Message);}
+                else {Debug.LogError("[HybridDig] Cross-boundary rebuild failed: "+e); if(!build)InventoryRuntime.BuildMessage("Terrain edit failed - diagnostic saved");}
                 return false;
             }
             return true;
@@ -1920,6 +2070,17 @@ namespace Unlimited.HybridWorld
             }
             return samples;
         }
+        ItemId NaturalOreAtCell(Vector3Int cell,bool caveHit) {
+            var ore=WorldOre.At(cell);
+            if(ore==ItemId.None || !terrain || !data)return ItemId.None;
+            // Evaluate original ground, not the cut normal. Keep veins in rock,
+            // with no ore appearing in fresh soil or player-painted cells.
+            var t=terrain.GetPosition();
+            float u=Mathf.Clamp01((cell.x-t.x)/data.size.x),v=Mathf.Clamp01((cell.z-t.z)/data.size.z);
+            float depth=t.y+data.GetInterpolatedHeight(u,v)-cell.y;
+            float threshold=rockDepthThreshold>0f?rockDepthThreshold:5f;
+            return depth>=(caveHit?0f:threshold)?ore:ItemId.None;
+        }
         ItemId PaintAtSurface(Vector3 point,Vector3 normal) {
             // The mesh lies on the zero isosurface; choose the occupied cell
             // just inside it, not the air-side cell.
@@ -1960,7 +2121,7 @@ namespace Unlimited.HybridWorld
                 }
                 mesh.SetUVs(2,weights);
             }
-            var groups=new SortedDictionary<(ItemId id,bool painted),List<int>>();
+            var groups=new SortedDictionary<(ItemId id,bool painted,bool deepRock),List<int>>();
             for(int i=0;i<triangles.Length;i+=3) {
                 int a=triangles[i],b=triangles[i+1],c=triangles[i+2];
                 Vector3 normal=normals.Length==vertices.Length?(normals[a]+normals[b]+normals[c]).normalized:
@@ -1968,7 +2129,7 @@ namespace Unlimited.HybridWorld
                 var local=(vertices[a]+vertices[b]+vertices[c])/3f;
                 var world=local+offset;
                 var id=near?PaintAtSurface(world,normal):ItemId.None;
-                bool painted=id!=ItemId.None;
+                bool painted=id!=ItemId.None,deepRock=false;
                 if(id==ItemId.None && data && terrain) {
                     var t=terrain.GetPosition();
                     float u=Mathf.Clamp01((world.x-t.x)/data.size.x);
@@ -1977,20 +2138,27 @@ namespace Unlimited.HybridWorld
                     var originalNormal=data.GetInterpolatedNormal(u,v);
                     float threshold=rockDepthThreshold>0f?rockDepthThreshold:5f;
                     // Classify by original terrain, never the newly cut face angle.
-                    if(depth>=threshold || originalNormal.y<.58f) id=ItemId.Stone;
+                    if(depth>=threshold || originalNormal.y<.58f) {id=ItemId.Stone;deepRock=depth>=threshold;}
                     else if(depth>.12f || Vector3.Dot(normal,originalNormal)<.85f) id=ItemId.Soil;
                 }
                 if(id!=ItemId.None && !InventoryRuntime.SharedMaterial(id))id=ItemId.None;
-                var key=(id,painted);
+                var key=(id,painted,!blend && baseMaterial==transitionMaterial && deepRock);
                 if(!groups.TryGetValue(key,out var list)){list=new List<int>();groups[key]=list;}
                 list.Add(a);list.Add(b);list.Add(c);
             }
-            if(groups.Count==0 || groups.Count==1 && groups.ContainsKey((ItemId.None,false)))return;
+            if(groups.Count==0 || groups.Count==1 && groups.ContainsKey((ItemId.None,false,false)))return;
             var ids=new ItemId[groups.Count];var ends=new int[groups.Count];var materials=new Material[groups.Count];var natural=new bool[groups.Count];
             int submesh=0,end=0;
             mesh.subMeshCount=groups.Count;
             foreach(var group in groups) {
-                ids[submesh]=group.Key.id;natural[submesh]=!group.Key.painted;materials[submesh]=group.Key.id==ItemId.None?baseMaterial:InventoryRuntime.SharedMaterial(group.Key.id);
+                ids[submesh]=group.Key.id;natural[submesh]=!group.Key.painted;
+                materials[submesh]=group.Key.id==ItemId.None?baseMaterial:InventoryRuntime.SharedMaterial(group.Key.id);
+                // Natural deep rock keeps the procedural geology. Inventory stone
+                // intentionally uses an ore-disabled clone (including rebuilt blocks).
+                if(natural[submesh] && group.Key.id==ItemId.Stone && baseMaterial &&
+                    baseMaterial==pureRockMaterial)
+                    materials[submesh]=baseMaterial;
+                else if(group.Key.deepRock && pureRockMaterial)materials[submesh]=pureRockMaterial;
                 mesh.SetTriangles(group.Value,submesh,false);end+=group.Value.Count/3;ends[submesh]=end;submesh++;
             }
             var renderMaterials=(Material[])materials.Clone();
@@ -2000,7 +2168,8 @@ namespace Unlimited.HybridWorld
             renderer.sharedMaterials=renderMaterials;
             if(collision) {
                 var marker=renderer.gameObject.AddComponent<DensityMaterialSurface>();
-                marker.items=ids;marker.ends=ends;marker.materials=materials;
+                marker.items=ids;marker.ends=ends;marker.materials=materials;marker.renderMaterials=renderMaterials;
+                marker.painted=new bool[natural.Length];for(int i=0;i<natural.Length;i++)marker.painted[i]=!natural[i];
             }
         }
         static bool SolidAt(List<SurfacePoint> column, float y) {

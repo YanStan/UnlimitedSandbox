@@ -11,7 +11,7 @@ namespace Unlimited.Mobs
     public sealed class TestMonsterSpawner : MonoBehaviour
     {
         public bool spawnEnabled = true;
-        public static readonly bool FreezeProfileDisableMobs = true;
+        public static readonly bool FreezeProfileDisableMobs = false;
         // Temporary inspection filter. Set false to restore the full lineup.
         private const bool FireVortexOnly = false;
         public bool respawn = false;
@@ -85,9 +85,17 @@ namespace Unlimited.Mobs
                 var motion=UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Animations/"+id+"/"+id+".bytes");
                 if(!model){Debug.LogError("[Mobs] Missing imported model: "+MobCatalog.CreatureModelPath(id),this);continue;}
                 string name=MobCatalog.CreatureName(id);
-                if(merged.Exists(e=>e!=null && e.name==name && e.model && e.material && (!e.simpleAnimations || e.crabMotion)))continue;
+                // Re-resolve both cave creatures even if an old inspection entry exists.
+                bool caveId=id=="Troll2" || id=="FoxFurZombie";
+                if(!caveId && merged.Exists(e=>e!=null && e.name==name && e.model && e.material && (!e.simpleAnimations || e.crabMotion)))continue;
+                if(caveId && !material)continue; // retain a valid resource entry on missing editor assets
                 var entry=MobCatalog.CreateCreatureEntry(id,model,material,motion);
                 if(id=="FoxFurZombie" || MobCatalog.IsNativeFbx(id) || MobCatalog.IsCosmicBear(id) || id=="FireVortex" || id=="Magnetar" || id=="UndeadCat" || id=="SilverCat" || id=="MoonWolf" || id=="UndeadHorse")entry.clips=UnityEditor.AssetDatabase.LoadAllAssetsAtPath(MobCatalog.CreatureModelPath(id)).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__preview__") && c.length>0).ToArray();
+                if(caveId && (entry.clips==null || entry.clips.Length==0))
+                {
+                    var prior=merged.FirstOrDefault(e=>e!=null && WorldMobStreaming.CavePower(e.name)==WorldMobStreaming.CavePower(name) && e.clips!=null && e.clips.Length>0);
+                    if(prior!=null)entry.clips=prior.clips;
+                }
                 if(id=="Troglodyte")entry.surfaceMaterials=new[]{material,UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/Troglodyte/TroglodyteUpperJaw.mat")};
                 if(id=="Troll2")entry.surfaceMaterials=new[]{material,UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/Troll2/Troll2Sword.mat")};
                 if(id=="Treant")entry.sourceSoleProbe=UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Models/Monsters/TreantSoles.bytes");
@@ -99,7 +107,7 @@ namespace Unlimited.Mobs
                     for(int i=0;i<slotCount;i++)entry.surfaceMaterials[i]=UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/"+id+"/"+id+"Slot"+i+".mat");
                     entry.material=entry.surfaceMaterials[id=="Ophanim"?1:0];
                 }
-                merged.RemoveAll(e=>e!=null && e.name==name);
+                merged.RemoveAll(e=>e!=null && (e.name==name || (caveId && WorldMobStreaming.CavePower(e.name)==WorldMobStreaming.CavePower(name))));
                 merged.Add(entry);
                 }
                 catch(Exception ex){Debug.LogWarning("[WorldMobs] Keeping previous entry for "+id+": "+ex.Message,this);}
@@ -153,8 +161,14 @@ namespace Unlimited.Mobs
             if (entries.Length == 0)
             { Debug.LogError("[Mobs] No enabled entry in catalog (check Fire Vortex model)."); return; }
             // Absolute inspection dimensions also override stale serialized catalogs.
-            foreach(var e in entries)
+            for(int i=0;i<entries.Length;i++)
             {
+                var e=entries[i];
+                // Work on a private entry for this species. Resource assets
+                // can persist between Play sessions (domain reload disabled).
+                // Multiplying an asset entry in place would halve it again.
+                if(TestMonster.IsJellyfishName(e.name))
+                    entries[i]=e=HalfSizeJellyfish(e);
                 const float golemHeight=3.6f/2.5f*1.5f*.9f*.8f*.8f;
                 if(WorldMobStreaming.IsBloodstone(e) && e.height>golemHeight+.0001f)
                 {
@@ -173,16 +187,30 @@ namespace Unlimited.Mobs
                 if(e.name=="Sandworm"){e.visualScale=2f;e.height=5.4f;e.radius=2.2f;}
                 if(e.name=="Velociraptor"){e.visualScale=2f;e.height=4.1f;e.radius=1.1f;e.attackRange=4.6f;}
                 if(e.name=="Necromancer"){e.visualScale=5f;e.height=12.5f;e.radius=3.25f;e.hoverHeight=0f;}
-                if(e.name=="Jellyfish")e.hoverHeight=0f;
+                if(TestMonster.IsJellyfishName(e.name))
+                {
+                    e.name="Jellyfish";e.hoverHeight=0f;e.humanoid=false;e.staticPreview=false;
+                    if(e.crabMotion)e.simpleAnimations=true;
+                }
+                if(WorldMobStreaming.InsectTier(e.name)==10)
+                {
+                    e.staticPreview=false;e.humanoid=false;
+                    if(e.crabMotion)e.simpleAnimations=true;
+                    e.attackRange=TestMonster.OphanimAttackRange;
+                }
                 if(e.name=="Fire Vortex")e.hoverHeight=4f;
                 if(e.name=="Undead Cat"){e.height=1.37592f;e.radius=.465696f;e.visualScale=1f;}
                 if(e.name=="Silver Cat"){e.height=2.75184f;e.radius=.931392f;e.visualScale=1f;}
                 if(e.name=="Moon Wolf"){e.height=2.4f;e.radius=.8f;e.visualScale=1f;e.attackRange=4f;}
                 if(e.name=="Magnetar"){e.height=5f;e.radius=1.6f;e.hoverHeight=1f;}
                 if(e.name=="FoxFurZombie"){e.visualScale=.416f;e.height=2.88f;e.radius=.56f;e.hoverHeight=0f;}
+                if(WorldMobStreaming.IsCaveSpecies(e)){
+                    e.name=WorldMobStreaming.CavePower(e.name)<2f?"FoxFurZombie":"Troll";
+                    e.humanoid=false;e.staticPreview=false;e.simpleAnimations=false;e.hoverHeight=0f;e.directSampling=true;
+                }
             }
             spawnEnabled=true;
-            inspectionLineup = useInspectionLineup && !Application.isMobilePlatform;
+            inspectionLineup = false; // Restore streamed gameplay, not the obsolete test row.
             if (!inspectionLineup)
             {
                 var owner=GetComponent<global::PlayerController>();
@@ -191,7 +219,7 @@ namespace Unlimited.Mobs
                 world = new WorldMobStreaming(transform, home, entries,
                     (entry, position, rotation) => Create(entry,position,rotation,transform,false));
                 activeWorldMobs = 0;
-                Debug.Log("[WorldMobs] Spatial spawning enabled; radius="+WorldMobStreaming.LoadRadius+"m; shared limit="+EffectiveWorldMobLimit+"; other limit="+Mathf.Min(16,EffectiveWorldMobLimit)+
+                Debug.Log("[WorldMobs] Spatial spawning enabled; radius="+WorldMobStreaming.LoadRadius+"m; Ophanim radius="+WorldMobStreaming.OphanimLoadRadius+"m; shared limit="+EffectiveWorldMobLimit+"; other limit="+Mathf.Min(16,EffectiveWorldMobLimit)+
                     "; starter zone 150m from home; catalog="+entries.Length+"; old inspection row disabled.",this);
                 return;
             }
@@ -241,7 +269,10 @@ namespace Unlimited.Mobs
             {
                 if(!spawnEnabled || !player){world.Clear();activeWorldMobs=0;return;}
                 var owner=GetComponent<global::PlayerController>();
-                if(owner && owner.IsWaitingForWorld){world.CullOutside();activeWorldMobs=world.ActiveCount;return;}
+                if(owner && owner.IsWaitingForWorld){
+                    // Prepopulate cooked cave floors even behind the loading screen.
+                    world.TickCaves(EffectiveWorldMobLimit);activeWorldMobs=world.ActiveCount;return;
+                }
                 world.Tick(EffectiveWorldMobLimit,Mathf.Max(.1f,worldSpawnInterval)*9f,
                     owner && !owner.IsFlying?0f:worldMaxSpawnSpeed);
                 activeWorldMobs=world.ActiveCount;
@@ -257,7 +288,7 @@ namespace Unlimited.Mobs
                 s.nextTry=Time.time+.75f;
                 if (!s.data.simpleAnimations && !TestMonster.TryFloor(transform.position,.6f,1.2f,transform,null,out _)) continue;
                 if (!TryPosition(s.data,i,out var p,out var q) ||
-                    (p-transform.position).sqrMagnitude>WorldMobStreaming.LoadRadius*WorldMobStreaming.LoadRadius)
+                    (p-transform.position).sqrMagnitude>WorldMobStreaming.LoadRadiusSquaredFor(s.data.name))
                 {
                     if (s.data.simpleAnimations && !s.reported && Time.time-s.waitingSince > 12f)
                     {
@@ -286,12 +317,11 @@ namespace Unlimited.Mobs
                 return;
             }
             // The optional inspection lineup obeys the same hard visibility limit.
-            float radiusSquared = WorldMobStreaming.LoadRadius * WorldMobStreaming.LoadRadius;
             foreach (var slot in slots)
             {
                 if (!slot.instance) continue;
                 var root = slot.instance.gameObject;
-                bool near = (root.transform.position - transform.position).sqrMagnitude <= radiusSquared;
+                bool near = (root.transform.position - transform.position).sqrMagnitude <= WorldMobStreaming.LoadRadiusSquaredFor(slot.data.name);
                 if (root.activeSelf != near) root.SetActive(near);
             }
         }
@@ -352,7 +382,7 @@ namespace Unlimited.Mobs
         void SpawnLineSlot(int index,Vector3 p,Quaternion q)
         {
             Slot slot=slots[index];
-            if(slot.spawned || (p-transform.position).sqrMagnitude>WorldMobStreaming.LoadRadius*WorldMobStreaming.LoadRadius)return;
+            if(slot.spawned || (p-transform.position).sqrMagnitude>WorldMobStreaming.LoadRadiusSquaredFor(slot.data.name))return;
             try
             {
                 slot.instance=Create(slot.data,p,q,transform,!(rhinoCombatInLineup && slot.data.name=="Creature Rhinoceros"));
@@ -553,13 +583,52 @@ namespace Unlimited.Mobs
             if(TroglodyteBounds(pivot,out var bounds))
                 pivot.position+=Vector3.up*(floor-bounds.min.y);
         }
+        static MobCatalog.Entry HalfSizeJellyfish(MobCatalog.Entry source)
+        {
+            const float scale=.5f;
+            // Shallow copy all source references; no model/animation duplication.
+            return new MobCatalog.Entry
+            {
+                name=source.name,humanoid=source.humanoid,
+                simpleAnimations=source.simpleAnimations,staticPreview=source.staticPreview,
+                model=source.model,material=source.material,surfaceMaterials=source.surfaceMaterials,
+                avatar=source.avatar,controller=source.controller,clips=source.clips,
+                crabMotion=source.crabMotion,morphMotion=source.morphMotion,
+                attack=source.attack,walk=source.walk,animationRoot=source.animationRoot,
+                animationRootOnPivot=source.animationRootOnPivot,directSampling=source.directSampling,
+                animationModelName=source.animationModelName,
+                hoverHeight=source.hoverHeight*scale,sourceGrounding=source.sourceGrounding,
+                sourceGroundSole=source.sourceGroundSole,sourceSoleProbe=source.sourceSoleProbe,
+                hoverSoleCurve=source.hoverSoleCurve,hoverClipLength=source.hoverClipLength,
+                hoverIdleClip=source.hoverIdleClip,height=source.height*scale,
+                radius=source.radius*scale,visualScale=source.visualScale*scale,
+                visualOffset=source.visualOffset*scale,attackRange=source.attackRange
+            };
+        }
         static TestMonster Create(MobCatalog.Entry e,Vector3 p,Quaternion q,Transform player,bool standStill=false)
         {
             var root=new GameObject(WorldMobStreaming.IsBloodstone(e) ? "Bloodstone golem" : e.name);root.SetActive(false);
             try
             {
                 root.transform.SetPositionAndRotation(p,q);
-                var pivot=new GameObject("VisualScale").transform;pivot.SetParent(root.transform,false);pivot.localScale=Vector3.one*(e.name=="Troglodyte"?1f:e.visualScale);pivot.localPosition=e.visualOffset;
+                var pivot=new GameObject("VisualScale").transform;pivot.SetParent(root.transform,false);
+                if(WorldMobStreaming.InsectTier(e.name)==10)
+                {
+                    // Rotate the artwork clockwise around Y, not the gameplay
+                    // root/capsule. The outer parent is never sampled by clips.
+                    pivot.localRotation=Quaternion.Euler(0f,90f,0f);
+                    var eyeAnimationPivot=new GameObject("EyeAnimationScale").transform;
+                    eyeAnimationPivot.SetParent(pivot,false);pivot=eyeAnimationPivot;
+                }
+                if(WorldMobStreaming.IsCaveSpecies(e))
+                {
+                    // The outer VisualScale only corrects grounded presentation.
+                    // Imported clips can animate the inner pivot freely without
+                    // overwriting the sole correction at the end of each frame.
+                    var clipPivot=new GameObject("CaveAnimationScale").transform;
+                    clipPivot.SetParent(pivot,false);pivot=clipPivot;
+                }
+                pivot.localScale=Vector3.one*(e.name=="Troglodyte"?1f:e.visualScale);pivot.localPosition=e.visualOffset;
                 // Correct the imported raptor pitch outside the animated hierarchy.
                 if(e.name=="Velociraptor" || e.name=="Sandworm")pivot.localRotation=Quaternion.Euler(-90f,0f,0f);
                 var model=Instantiate(e.model,pivot,false);if(e.name!="Troglodyte")model.name=string.IsNullOrEmpty(e.animationModelName)?"Visual":e.animationModelName;if(e.name!="Troglodyte"){model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;model.transform.localScale=Vector3.one;}
@@ -606,9 +675,14 @@ namespace Unlimited.Mobs
                 }
                 var body=root.AddComponent<CharacterController>();body.height=e.height;body.radius=e.radius;body.center=Vector3.up*(e.height*.5f+e.hoverHeight);body.stepOffset=Mathf.Min(.35f,Mathf.Max(0f,body.height-.02f));body.slopeLimit=55;body.skinWidth=.035f;body.minMoveDistance=0;
                 TestMonster mob;
-                if(e.humanoid){var golem=root.AddComponent<HumanoidGolemTest>();golem.jumpAttack=e.attack;golem.walkClip=e.walk;mob=golem;}
+                if(e.humanoid && !WorldMobStreaming.IsCaveSpecies(e)){var golem=root.AddComponent<HumanoidGolemTest>();golem.jumpAttack=e.attack;golem.walkClip=e.walk;mob=golem;}
                 else {mob=root.AddComponent<TestMonster>();mob.clips=e.name=="Creature Rhinoceros" && !e.staticPreview?root.AddComponent<CreatureRhinoAnimationAliases>().Prepare(e.clips):e.name=="Silver Cat"?root.AddComponent<SilverCatAnimationAliases>().Prepare(e.clips):e.clips;mob.forceDirectSampling=e.directSampling;mob.simpleAnimations=e.simpleAnimations;mob.crabMotion=e.crabMotion;mob.crabVisual=model.transform;}
                 mob.crystalCrab=WorldMobStreaming.IsCrab(e);mob.animator=animator;mob.attackRange=e.attackRange;mob.standStill=standStill;mob.staticPreview=e.staticPreview;mob.hoverHeight=e.hoverHeight;mob.hoverSoleCurve=e.hoverSoleCurve;mob.hoverClipLength=e.hoverClipLength;mob.hoverIdleClip=e.hoverIdleClip;mob.sourceGrounding=e.sourceGrounding;mob.sourceGroundSole=e.sourceGroundSole;mob.sourceSoleProbe=e.sourceSoleProbe;
+                if(TestMonster.IsJellyfishName(e.name))
+                {
+                    mob.staticPreview=false;mob.standStill=false;body.enabled=true;
+                }
+                mob.ConfigureCave(WorldMobStreaming.CavePower(e.name));
                 if(e.morphMotion)mob.raptorMorph=new RaptorMorphPlayer(e.morphMotion,model.transform);
                 root.SetActive(true);
                 if(e.name=="Troglodyte")
@@ -635,8 +709,15 @@ namespace Unlimited.Mobs
                     catch(Exception ex){Debug.LogWarning("[Creature Rhinoceros] Pose bounds: "+ex.Message);}
                 }
                 mob.Initialize(player);
+                if(WorldMobStreaming.IsCaveSpecies(e)){
+                    // The visible model and attackable capsule share the gameplay root.
+                    body.center=Vector3.up*(body.height*.5f);
+                    body.enabled=true;mob.enabled=true;
+                    Debug.Log("[CaveMobs] "+mob.DisplayName+" HP="+mob.Health+"/"+mob.MaxHitPoints+
+                        " capsule="+body.height+"m; clips="+(e.clips?.Length??0),mob);
+                }
                 
-                if(standStill || e.staticPreview || e.name=="Creature Rhinoceros" || e.name=="Fire Vortex" || e.name=="Magnetar" || e.name=="Troglodyte" || e.name=="Troll" || e.name=="Jellyfish" || e.name=="Necromancer")
+                if(!WorldMobStreaming.IsCaveSpecies(e) && (standStill || e.staticPreview || e.name=="Creature Rhinoceros" || e.name=="Fire Vortex" || e.name=="Magnetar" || e.name=="Troglodyte" || e.name=="Jellyfish" || e.name=="Necromancer"))
                 {
                     var ground=root.AddComponent<InspectionGroundAnchor>();
                     if(e.name=="Troglodyte")

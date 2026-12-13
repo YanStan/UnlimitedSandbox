@@ -11,13 +11,27 @@ namespace Unlimited.Items
     internal sealed class InventoryDropGeometry : IDisposable
     {
         readonly InventoryView view;
+        readonly Func<ChestGeometry> getChestGeometry;
         readonly InventoryToolGeometry tools=new InventoryToolGeometry();
         readonly Dictionary<ItemId,Mesh> meshes=new Dictionary<ItemId,Mesh>();
         readonly Dictionary<ItemId,Material> materials=new Dictionary<ItemId,Material>();
-        internal InventoryDropGeometry(InventoryView view){this.view=view;}
+        internal InventoryDropGeometry(InventoryView view,Func<ChestGeometry> getChestGeometry){this.view=view;this.getChestGeometry=getChestGeometry;}
         internal void Create(ItemId item,Transform parent,Material blockMaterial)
         {
             GameObject visual;
+            if(item==ItemId.WoodenChest)
+            {
+                visual=new GameObject("Wooden chest miniature");
+                visual.transform.SetParent(parent,false);
+                visual.transform.localScale=Vector3.one*.30f;
+                visual.transform.localPosition=new Vector3(0,.03f,0);
+                try { getChestGeometry().Add(visual,false,false); }
+                catch { UnityEngine.Object.Destroy(visual);throw; }
+                foreach(var chestRenderer in visual.GetComponentsInChildren<MeshRenderer>()){
+                    chestRenderer.shadowCastingMode=ShadowCastingMode.Off;chestRenderer.receiveShadows=true;
+                }
+                return;
+            }
             if(ItemCatalog.IsTool(item) || item==ItemId.Stick) {
                 tools.Create(item,parent);
                 return;

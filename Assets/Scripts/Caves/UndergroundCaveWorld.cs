@@ -15,6 +15,35 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  }
  public int ActiveModules => active.Count;
  public int PendingModules => wanted.Count;
+ // Incremented after the actual mesh and collision are installed, not when
+ // the module is requested. Consumers can immediately retry cave population.
+ public int GeometryRevision {get;private set;}
+ bool initialScanDone;
+ internal bool InitialSurfacesReady(out string reason){
+  reason=null;
+  if(!initialScanDone){reason="Planning cave surfaces";return false;}
+  if(wanted.Count>0){reason="Loading cave modules ("+wanted.Count+")";return false;}
+  foreach(var item in retry){
+   var center=(Vector3)item.Key*50f+Vector3.one*25f;
+   // A retry outside the available terrain is not initial playable geometry.
+   if(player && ModuleDistance(item.Key,player.position)<=30f &&
+    TerrainHeightSource.TrySample(new double3(center.x,0,center.z),double3.zero,out _)){
+    reason="Resolving nearby cave modules";return false;
+   }
+  }
+  if(clipTopologyDirty || pendingClips63.Count>0 || (repairModuleSeams && seams.HasPending)){
+   reason="Finishing cave surfaces and seams";return false;
+  }
+  foreach(var pair in active){
+   var go=pair.Value;
+   if(!go||!go.activeInHierarchy){reason="Activating cave meshes";return false;}
+   if(ResolveDensityCell(pair.Key,out var v)==DensityStatus.Known && v.mask==5 &&
+      SurfaceReserved(pair.Key) && !HybridDensityPatchProbe.InitialRouteReady(pair.Key)){
+    reason="Completing surface entrance";return false;
+   }
+  }
+  return true;
+ }
  public int ActiveColliders { get { int count=0; foreach(var go in active.Values) { if(!go || !go.activeInHierarchy) continue; var col=go.GetComponent<MeshCollider>(); if(col && col.enabled && col.sharedMesh) count++; } return count; } }
  public string StreamingStatus { get; private set; } = "Waiting for Play Mode";
  static int Face(Vector3 v){int best=0;for(int i=1;i<6;i++)if(Vector3.Dot(v,D[i])>Vector3.Dot(v,D[best]))best=i;return best;}
@@ -431,13 +460,13 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   var b=new Bounds((Vector3)c*50f+Vector3.one*25f,Vector3.one*50f);
   return Mathf.Sqrt(b.SqrDistance(p));
  }
- void Update(){using var timing=Unlimited.DigTiming.Measure("caveUpdate");Unlimited.DigTiming.StartupState("caveActive",active.Count);Unlimited.DigTiming.StartupState("cavePending",wanted.Count);if(!player){var p=FindFirstObjectByType<global::PlayerController>();if(p)player=p.transform;}if(!player||!material){StreamingStatus=!player?"Waiting for player":"Missing material";return;}if(!EnsureSpawnEntrance(player.GetComponent<global::PlayerController>())){StreamingStatus="Planning spawn cave entrance";return;}Vector3 pos=player.position;// A missing MapMagic tile is not proof that the player left the caves.
+ void Update(){using var timing=Unlimited.DigTiming.Measure("caveUpdate");Unlimited.DigTiming.StartupState("caveActive",active.Count);Unlimited.DigTiming.StartupState("cavePending",wanted.Count);if(!player){var p=FindFirstObjectByType<global::PlayerController>();if(p)player=p.transform;}if(!player||!material){StreamingStatus=!player?"Waiting for player":"Missing material";return;}WorldOre.UpdateGround(player.position);if(!EnsureSpawnEntrance(player.GetComponent<global::PlayerController>())){StreamingStatus="Planning spawn cave entrance";return;}Vector3 pos=player.position;// A missing MapMagic tile is not proof that the player left the caves.
  bool heightReady=TerrainHeightSource.TrySample(new double3(pos.x,0,pos.z),double3.zero,out float h);
  if(!debugForce && !heightReady){StreamingStatus="Waiting for terrain; keeping loaded cave colliders";return;}
  bool below=heightReady&&pos.y<h-2; if(lastDebug!=debugForce||lastDepth!=debugDepth){Clear();lastDebug=debugForce;lastDepth=debugDepth;}if(debugForce)pos.y-=debugDepth;
  Unlimited.DigTiming.StartupState("underground",below?1:0);
- bool prewarm=!below&&!debugForce&&Time.unscaledTime<prewarmUntil; if(prewarm)pos=prewarmPosition; bool entranceWarm=false; Vector3 entranceTarget=pos; if(!debugForce&&!prewarm&&TryReservedSurfacePrewarm(player.position,out entranceTarget)){entranceWarm=true;} float radius=entranceWarm?loadRadius:prewarm?Mathf.Min(loadRadius,Mathf.Max(0,digPrewarmRadius)):loadRadius; if(!below&&!debugForce&&!prewarm&&!entranceWarm){Clear();StreamingStatus="Inactive (above ground or terrain unavailable)";return;}StreamingStatus=debugForce?"Debug Force":entranceWarm?"Entrance prewarm":prewarm?"Dig prewarm":"Underground";if(Time.unscaledTime>=next){using var scanTiming=Unlimited.DigTiming.Measure("caveScan");next=Time.unscaledTime+.1f;wanted.Clear();remove.Clear();forget.Clear();foreach(var pair in retry)if(pair.Value<=Time.unscaledTime||ModuleDistance(pair.Key,pos)>unloadRadius && (!entranceWarm || ModuleDistance(pair.Key,entranceTarget)>0f))forget.Add(pair.Key);foreach(var c in forget)retry.Remove(c);forget.Clear();foreach(var c in rejected)if(ModuleDistance(c,pos)>unloadRadius)forget.Add(c);foreach(var c in forget)rejected.Remove(c);foreach(var pair in active)if(ModuleDistance(pair.Key,pos)>unloadRadius && (!entranceWarm || ModuleDistance(pair.Key,entranceTarget)>0f))remove.Add(pair.Key);foreach(var c in remove){active[c].SetActive(false);Destroy(active[c]);active.Remove(c); dirtyModules.Add(c); clipTopologyDirty=true;}var center=Vector3Int.FloorToInt(pos/50);int r=Mathf.CeilToInt(radius/50)+1;for(int x=-r;x<=r;x++)for(int y=-r;y<=r;y++)for(int z=-r;z<=r;z++){var c=center+new Vector3Int(x,y,z);if(!active.ContainsKey(c)&&!rejected.Contains(c)&&!retry.ContainsKey(c)&&ModuleDistance(c,pos)<=radius)wanted.Add(c);}if(entranceWarm){var e=Vector3Int.FloorToInt(entranceTarget/50f);if(!active.ContainsKey(e)&&!retry.ContainsKey(e)&&!rejected.Contains(e)&&!wanted.Contains(e))wanted.Add(e);}wanted.Sort((a,b)=>((Vector3)a*50+Vector3.one*25-pos).sqrMagnitude.CompareTo(((Vector3)b*50+Vector3.one*25-pos).sqrMagnitude));}
- for(int i=0;i<Mathf.Max(1,maxLoadsPerFrame)&&wanted.Count>0;i++){var c=wanted[0];wanted.RemoveAt(0);Variant v; DensityStatus state; using(Unlimited.DigTiming.Measure("caveResolve")) state=ResolveDensityCell(c,out v);if(state==DensityStatus.Unloaded){retry[c]=Time.unscaledTime+.5f;continue;}if(state==DensityStatus.Outside){rejected.Add(c);continue;}if(active.ContainsKey(c))continue;using var createTiming=Unlimited.DigTiming.Measure("caveModuleCreate");var go=new GameObject("Underground "+c);go.transform.SetParent(transform,false);go.transform.SetPositionAndRotation((Vector3)c*50+Vector3.one*25-v.rotation*(Vector3.one*25),v.rotation);go.AddComponent<MeshFilter>().sharedMesh=v.mesh;go.AddComponent<MeshRenderer>().sharedMaterial=material;using(Unlimited.DigTiming.Measure("caveModuleCollider")) go.AddComponent<MeshCollider>().sharedMesh=v.mesh;Unlimited.DigTiming.Count("caveModulesCreated",1);active.Add(c,go); dirtyModules.Add(c); clipTopologyDirty=true;go.AddComponent<CaveReplacementClip>().Initialize(v.mesh,seams.Snapshots);if(v.mask==5 && SurfaceReserved(c)) AttachSurfaceMouth(go,c,v);}if(Time.unscaledTime>=report){report=Time.unscaledTime+5;Debug.Log($"[UndergroundCaves] active={active.Count}; pending={wanted.Count}; debug={debugForce}");}}
+ bool prewarm=!below&&!debugForce&&Time.unscaledTime<prewarmUntil; if(prewarm)pos=prewarmPosition; bool entranceWarm=false; Vector3 entranceTarget=pos; if(!debugForce&&!prewarm&&TryReservedSurfacePrewarm(player.position,out entranceTarget)){entranceWarm=true;} float radius=entranceWarm?loadRadius:prewarm?Mathf.Min(loadRadius,Mathf.Max(0,digPrewarmRadius)):loadRadius; if(!below&&!debugForce&&!prewarm&&!entranceWarm){if(active.Count>0||wanted.Count>0||retry.Count>0)Clear();initialScanDone=true;StreamingStatus="Inactive (above ground or terrain unavailable)";return;}StreamingStatus=debugForce?"Debug Force":entranceWarm?"Entrance prewarm":prewarm?"Dig prewarm":"Underground";if(Time.unscaledTime>=next){using var scanTiming=Unlimited.DigTiming.Measure("caveScan");next=Time.unscaledTime+.1f;wanted.Clear();remove.Clear();forget.Clear();foreach(var pair in retry)if(pair.Value<=Time.unscaledTime||ModuleDistance(pair.Key,pos)>unloadRadius && (!entranceWarm || ModuleDistance(pair.Key,entranceTarget)>0f))forget.Add(pair.Key);foreach(var c in forget)retry.Remove(c);forget.Clear();foreach(var c in rejected)if(ModuleDistance(c,pos)>unloadRadius)forget.Add(c);foreach(var c in forget)rejected.Remove(c);foreach(var pair in active)if(ModuleDistance(pair.Key,pos)>unloadRadius && (!entranceWarm || ModuleDistance(pair.Key,entranceTarget)>0f))remove.Add(pair.Key);foreach(var c in remove){active[c].SetActive(false);Destroy(active[c]);active.Remove(c); GeometryRevision++; dirtyModules.Add(c); clipTopologyDirty=true;}var center=Vector3Int.FloorToInt(pos/50);int r=Mathf.CeilToInt(radius/50)+1;for(int x=-r;x<=r;x++)for(int y=-r;y<=r;y++)for(int z=-r;z<=r;z++){var c=center+new Vector3Int(x,y,z);if(!active.ContainsKey(c)&&!rejected.Contains(c)&&!retry.ContainsKey(c)&&ModuleDistance(c,pos)<=radius)wanted.Add(c);}if(entranceWarm){var e=Vector3Int.FloorToInt(entranceTarget/50f);if(!active.ContainsKey(e)&&!retry.ContainsKey(e)&&!rejected.Contains(e)&&!wanted.Contains(e))wanted.Add(e);}initialScanDone=true;wanted.Sort((a,b)=>{if(a==center)return b==center?0:-1;if(b==center)return 1;int cmp=ModuleDistance(a,pos).CompareTo(ModuleDistance(b,pos));return cmp!=0?cmp:((Vector3)a*50+Vector3.one*25-pos).sqrMagnitude.CompareTo(((Vector3)b*50+Vector3.one*25-pos).sqrMagnitude);});}
+ for(int i=0;i<Mathf.Max(1,maxLoadsPerFrame)&&wanted.Count>0;i++){var c=wanted[0];wanted.RemoveAt(0);Variant v; DensityStatus state; using(Unlimited.DigTiming.Measure("caveResolve")) state=ResolveDensityCell(c,out v);if(state==DensityStatus.Unloaded){retry[c]=Time.unscaledTime+.5f;continue;}if(state==DensityStatus.Outside){rejected.Add(c);continue;}if(active.ContainsKey(c))continue;using var createTiming=Unlimited.DigTiming.Measure("caveModuleCreate");var go=new GameObject("Underground "+c);go.transform.SetParent(transform,false);go.transform.SetPositionAndRotation((Vector3)c*50+Vector3.one*25-v.rotation*(Vector3.one*25),v.rotation);go.AddComponent<MeshFilter>().sharedMesh=v.mesh;go.AddComponent<MeshRenderer>().sharedMaterial=material;using(Unlimited.DigTiming.Measure("caveModuleCollider")) go.AddComponent<MeshCollider>().sharedMesh=v.mesh;Unlimited.DigTiming.Count("caveModulesCreated",1);active.Add(c,go); GeometryRevision++; dirtyModules.Add(c); clipTopologyDirty=true;go.AddComponent<CaveReplacementClip>().Initialize(v.mesh,seams.Snapshots);if(v.mask==5 && SurfaceReserved(c)) AttachSurfaceMouth(go,c,v);if(c==Vector3Int.FloorToInt(pos/50f)&&below)break;}if(Time.unscaledTime>=report){report=Time.unscaledTime+5;Debug.Log($"[UndergroundCaves] active={active.Count}; pending={wanted.Count}; debug={debugForce}");}}
  float nextClip;
  readonly CavePortSeams seams = new CavePortSeams();
  public bool repairModuleSeams = true;
@@ -513,7 +542,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   }
   clipTopologyDirty=true;dirtyModules.Add(root);nextClip=0f;
  }
- internal void NotifyUnifiedDensityCommitted(){clipTopologyDirty=true;nextClip=0f;}
+ internal void NotifyUnifiedDensityCommitted(){GeometryRevision++;clipTopologyDirty=true;nextClip=0f;}
  void LateUpdate(){
   if(Time.unscaledTime<nextClip)return; nextClip=Time.unscaledTime+0.2f;
   using var timing = Unlimited.DigTiming.Measure("caveLate");
@@ -560,7 +589,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   using var timing=Unlimited.DigTiming.Measure("caveClear");
   clipTopologyDirty=true;preparedOwnershipRoot=null;dirtyModules.Clear();pendingClips63.Clear();seams.Clear();
   foreach(var go in active.Values)if(go){go.SetActive(false);Destroy(go);}
-  active.Clear();wanted.Clear();rejected.Clear();retry.Clear();next=0;surfaceWarmNext=0;surfaceWarmFound=false;
+  if(active.Count>0)GeometryRevision++;active.Clear();wanted.Clear();rejected.Clear();retry.Clear();next=0;surfaceWarmNext=0;surfaceWarmFound=false;
  }
  void OnDisable(){Clear();StreamingStatus="Disabled";}
  void OnDestroy(){seams.ReleaseCache();if(owned)Destroy(owned);}

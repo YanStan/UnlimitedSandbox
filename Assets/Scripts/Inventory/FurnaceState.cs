@@ -9,23 +9,36 @@ namespace Unlimited.Items
     {
         public const int Fuel=0, IgnitionA=1, IgnitionB=2, Ore=3, Output=4;
         public const float FuelSeconds=20f, SmeltSeconds=5f;
+        public const float CoalSeconds=FuelSeconds*8f, BronzeSmeltSeconds=SmeltSeconds*8f;
+        public const float IronSmeltSeconds=BronzeSmeltSeconds*3f;
+        public bool ironFurnace; // Set by the placed block, persisted with the slots.
+        public int facing; // Local +Z points toward 0:+Z, 1:+X, 2:-Z, 3:-X. Old saves default to 0.
+        public float Speed=>ironFurnace?5f:1f;
+        static float FuelDuration(ItemId id)=>id==ItemId.Coal?CoalSeconds:(id==ItemId.Log || id==ItemId.FoxPelt)?FuelSeconds:0f;
+        static float SmeltDuration(ItemId input)=>input==ItemId.IronOre?IronSmeltSeconds:input==ItemId.BronzeDust?BronzeSmeltSeconds:SmeltSeconds;
+        float RequiredTime=>SmeltDuration(slots[Ore].item);
+        bool HasFuel=>!slots[Fuel].Empty && FuelDuration(slots[Fuel].item)>0f;
+        void LoadFuel(){burnRemaining=FuelDuration(slots[Fuel].item);Consume(Fuel);}
         public ItemStack[] slots=new ItemStack[5];
         public double burnRemaining, smeltProgress;
         const double Epsilon=0.0000001;
         public bool Lit => burnRemaining>0f;
         bool Has(int index,ItemId id) => !slots[index].Empty && slots[index].item==id;
-        public bool CanIgnite => !Lit && Has(Fuel,ItemId.Log) &&
-            ((Has(IgnitionA,ItemId.Stick)&&Has(IgnitionB,ItemId.DryLeaves)) ||
-             (Has(IgnitionB,ItemId.Stick)&&Has(IgnitionA,ItemId.DryLeaves)));
-        static ItemId SmeltResult(ItemId input)=>input==ItemId.MiststoneOre?ItemId.MistIngot:input==ItemId.BloodstoneDust?ItemId.BloodstoneIngot:ItemId.None;
+        static bool IsTinder(ItemId id)=>id==ItemId.DryLeaves||id==ItemId.FoxPelt;
+        bool HasTinder(int index)=>!slots[index].Empty && IsTinder(slots[index].item);
+        public bool CanIgnite => !Lit && HasFuel &&
+            ((Has(IgnitionA,ItemId.Stick)&&HasTinder(IgnitionB)) ||
+             (Has(IgnitionB,ItemId.Stick)&&HasTinder(IgnitionA)));
+        static ItemId SmeltResult(ItemId input)=>input==ItemId.IronOre?ItemId.IronIngot:input==ItemId.MiststoneOre?ItemId.MistIngot:input==ItemId.BloodstoneDust?ItemId.BloodstoneIngot:input==ItemId.BronzeDust?ItemId.BronzeIngot:ItemId.None;
         public bool CanSmelt => !slots[Ore].Empty && SmeltResult(slots[Ore].item)!=ItemId.None &&
             (slots[Output].Empty || Has(Output,SmeltResult(slots[Ore].item))&&slots[Output].amount<InventoryModel.MaxStack);
         public void Normalize()
         {
+            facing=((facing%4)+4)%4;
             if(slots==null || slots.Length!=5) Array.Resize(ref slots,5);
             for(int i=0;i<5;i++)slots[i].Normalize();
-            burnRemaining=double.IsNaN(burnRemaining)?0:Math.Max(0,Math.Min(burnRemaining,FuelSeconds));
-            smeltProgress=double.IsNaN(smeltProgress)?0:Math.Max(0,Math.Min(smeltProgress,SmeltSeconds));
+            burnRemaining=double.IsNaN(burnRemaining)?0:Math.Max(0,Math.Min(burnRemaining,CoalSeconds));
+            smeltProgress=double.IsNaN(smeltProgress)?0:Math.Max(0,Math.Min(smeltProgress,RequiredTime));
             if(slots[Ore].Empty || SmeltResult(slots[Ore].item)==ItemId.None)smeltProgress=0;
         }
         void Consume(int i)
@@ -35,23 +48,25 @@ namespace Unlimited.Items
         public bool TryIgnite()
         {
             if(!CanIgnite)return false;
-            Consume(Fuel);Consume(IgnitionA);Consume(IgnitionB);
-            burnRemaining=FuelSeconds;return true;
+            LoadFuel();Consume(IgnitionA);Consume(IgnitionB);
+            return true;
         }
         public bool Tick(double seconds)
         {
             if(!Lit || seconds<=0)return false;
+            // Work and fuel are measured in normal-furnace seconds. Scale BOTH.
+            seconds*=Speed;
             while(seconds>0 && Lit)
             {
                 double step=Math.Min(seconds,burnRemaining);
-                if(CanSmelt)step=Math.Min(step,SmeltSeconds-smeltProgress);
+                if(CanSmelt)step=Math.Min(step,Math.Max(0,RequiredTime-smeltProgress));
                 burnRemaining=Math.Max(0,burnRemaining-step);
                 if(burnRemaining<Epsilon)burnRemaining=0;
                 seconds-=step;
                 if(CanSmelt)
                 {
                     smeltProgress+=step;
-                    if(smeltProgress>=SmeltSeconds-Epsilon)
+                    if(smeltProgress>=RequiredTime-Epsilon)
                     {
                         var result=SmeltResult(slots[Ore].item);
                         Consume(Ore);
@@ -61,8 +76,9 @@ namespace Unlimited.Items
                 }
                 if(!Lit)
                 {
-                    if(CanSmelt && Has(Fuel,ItemId.Log)) {Consume(Fuel);burnRemaining=FuelSeconds;}
-                    else smeltProgress=0;
+                    if(CanSmelt && HasFuel)LoadFuel();
+                    // Bronze needs two logs; keep partial progress if the fire goes out.
+                    else if(slots[Ore].item!=ItemId.BronzeDust && slots[Ore].item!=ItemId.IronOre)smeltProgress=0;
                 }
                 // At a zero-length boundary a completed ore is processed above.
                 if(step<=0 && !CanSmelt)break;
@@ -71,8 +87,8 @@ namespace Unlimited.Items
         }
         static bool Accepts(int index,ItemId id)
         {
-            return index==Fuel?id==ItemId.Log:
-                index==IgnitionA||index==IgnitionB?id==ItemId.Stick||id==ItemId.DryLeaves:
+            return index==Fuel?FuelDuration(id)>0f:
+                index==IgnitionA||index==IgnitionB?id==ItemId.Stick||IsTinder(id):
                 index==Ore&&SmeltResult(id)!=ItemId.None;
         }
         public bool Click(InventoryModel model,int i,bool split,bool quick)
@@ -116,7 +132,7 @@ namespace Unlimited.Items
             return true;
         }
         public string Status => Lit ?
-            "FIRE: "+(int)Math.Ceiling(burnRemaining)+" s   |   ORE: "+(int)Math.Floor(smeltProgress/SmeltSeconds*100)+"%" :
-            "COLD — add log, stick and dry leaves";
+            "FIRE: "+(int)Math.Ceiling(burnRemaining/Speed)+" s   |   ORE: "+(int)Math.Floor(smeltProgress/RequiredTime*100)+"%" :
+            "COLD — fuel + stick + (leaves / fox pelt)"+(smeltProgress>0?(" | ORE: "+(int)Math.Floor(smeltProgress/RequiredTime*100)+"%"):"");
     }
 }

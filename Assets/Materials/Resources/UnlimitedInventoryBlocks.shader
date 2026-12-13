@@ -91,7 +91,7 @@ Shader "Unlimited/Inventory Building Blocks"
                         float2 lattice=abs(frac(uv*4)-.5);
                         color*=lerp(.26,1,1-smoothstep(.12,.19,min(lattice.x,lattice.y)));
                     }
-                } else if(_Kind==21) {
+                } else if(_Kind==21 || _Kind==82) {
                     // Stone furnace with a dark opening on its +Z face.
                     float2 faceUV=frac(uv+.5);
                     float course=floor(faceUV.y);
@@ -99,6 +99,7 @@ Shader "Unlimited/Inventory Building Blocks"
                     float joint=min(min(stoneCell.x,1-stoneCell.x),min(stoneCell.y,1-stoneCell.y));
                     color=lerp(float3(.15,.16,.17),float3(.46,.46,.44)*(.76+.48*seed),smoothstep(.025,.075,joint));
 
+                    if(_Kind==82) { float seam=1-smoothstep(.008,.024,min(min(faceUV.x,1-faceUV.x),min(faceUV.y,1-faceUV.y))); color=lerp(float3(.46,.49,.53)*(.84+.32*seed),float3(.17,.19,.21),seam); }
                 } else if(_Kind==1) {
                     float broad=BuildValueNoise(p*3),grain=BuildValueNoise(p*37);
                     color=lerp(float3(.10,.055,.027),float3(.35,.21,.11),broad)*(.7+.6*grain);
@@ -114,7 +115,7 @@ Shader "Unlimited/Inventory Building Blocks"
                     color*=lerp(.48,1.22,smoothstep(.025,.16,pebbles))*(.84+.32*seed);
                 } else color*=.82+.36*seed;
                 // Keep the furnace opening over both baked and procedural masonry.
-                if(_Kind==21 && projectionNormal.z>.5) {
+                if((_Kind==21 || _Kind==82) && projectionNormal.z>.5) {
                     float2 faceUV=frac(uv+.5);
                         float2 door=abs(faceUV-float2(.5,.40));
                         float rim=1-smoothstep(.01,.025,max(door.x-.34,door.y-.26));

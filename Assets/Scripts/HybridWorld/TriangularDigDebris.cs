@@ -17,6 +17,7 @@ namespace Unlimited.HybridWorld {
             // A shallow hit on a transition mesh uses the surface blend; a deep hit
             // has already been resolved to the real rock material before mutation.
             copy.DisableKeyword("UNLIMITED_DENSITY_DEEP_ROCK");
+            if(copy.HasProperty("_UnlimitedOreMode") && copy.GetFloat("_UnlimitedOreMode")==0f)copy.SetFloat("_UnlimitedOreMode",-1f);
             if(copy.HasProperty("_DensityRockEnabled")) copy.SetFloat("_DensityRockEnabled",0f);
             entry=new SurfaceMaterial{source=source,copy=copy,lastUsed=Time.unscaledTime}; surfaces[source]=entry; return entry;
         }

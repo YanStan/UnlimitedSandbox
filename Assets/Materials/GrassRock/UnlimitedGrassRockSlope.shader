@@ -40,10 +40,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_HybridHoleTexture);
-            TEXTURE2D(_UnlimitedGrassBaked); SAMPLER(sampler_UnlimitedGrassBaked);
-            TEXTURE2D(_UnlimitedRockBaked); SAMPLER(sampler_UnlimitedRockBaked);
             TEXTURE2D(_ExcavatedSoil); SAMPLER(sampler_ExcavatedSoil);
-            float _UnlimitedSurfaceBakeReady;
             CBUFFER_START(UnityPerMaterial)
                 float _ExcavatedBlend;
                 float _HybridHoleEnabled;
@@ -210,6 +207,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 P = input.worldPos;
+                float3 oreDx=ddx(P)*0.5,oreDy=ddy(P)*0.5;
                 float footprint = max(length(ddx(P)), length(ddy(P)));
                 if (_HybridHoleEnabled > 0.5) {
                     float2 uv = (P.xz - _HybridHoleRect.xy) / _HybridHoleRect.zw;
@@ -222,12 +220,19 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 if (_DensityRockEnabled > 0.5 && input.densityDepth.y > 0.5) {
                     deepWeight=smoothstep(_DensityRockDepth-1.0,_DensityRockDepth+1.0,input.densityDepth.x);
                     if(deepWeight>=1.0) {
-                        float3 deepRock=UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness);
+                        float3 deepRock=UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness,0,oreDx,oreDy);
                         return half4(UnlimitedBrushHighlight(MixFog(deepRock,input.fogFactor),P),1);
                     }
                 }
                 #endif
                 float3 delta = GetCameraPositionWS() - P;
+                // Original procedural grass at full detail in the foreground.
+                // Start filtering only beyond the original 120 m detail radius.
+                // Clamp older material values so stale settings cannot blur nearby grass.
+                float detailStart = max(120.0, _FarStart);
+                float detailEnd = max(detailStart + 60.0, _FarEnd);
+                float detailFade = smoothstep(detailStart, detailEnd, length(delta));
+                float grassFootprint = footprint * detailFade;
                 float startAngle = min(_RockStart, _RockEnd - 0.1);
                 float endAngle = max(startAngle + 0.1, _RockEnd);
                 float w = 1.0 - smoothstep(cos(radians(endAngle)), cos(radians(startAngle)), N.y);
@@ -251,21 +256,13 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 float3 rockLit = 0;
                 UNITY_BRANCH
                 if (w < 1.0) {
-                    float3 grassColor;
-                    UNITY_BRANCH
-                    if (_UnlimitedSurfaceBakeReady > 0.5) grassColor = SAMPLE_TEXTURE2D(_UnlimitedGrassBaked,sampler_UnlimitedGrassBaked,P.xz*0.25).rgb;
-                    else grassColor = GrassColor(P, footprint);
+                    float3 grassColor = GrassColor(P, grassFootprint);
                     grassLit = grassColor * ((0.22+0.18*saturate(N.y)).xxx + ml.color*(diffuse*1.15)) + (pow(nh,48.0)*0.035).xxx;
                 }
                 UNITY_BRANCH
                 if (w > 0.0) {
-                    float3 rockColor;
-                    UNITY_BRANCH
-                    if (_UnlimitedSurfaceBakeReady > 0.5) {
-                        float3 weights = abs(N); weights *= weights; weights /= max(dot(weights,float3(1,1,1)),0.0001);
-                        float3 q=P*(_WorldScale*0.5);
-                        rockColor = SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.yz).rgb*weights.x + SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xz).rgb*weights.y + SAMPLE_TEXTURE2D(_UnlimitedRockBaked,sampler_UnlimitedRockBaked,q.xy).rgb*weights.z;
-                    } else rockColor=RockColor(P,_WorldScale);
+                    // Use exactly the same procedural stone as the original V13.
+                    float3 rockColor = RockColor(P,_WorldScale);
                     rockLit = rockColor*_RockBrightness*(0.32+0.68*diffuse)*(0.32+0.68*saturate(N.y)) + (pow(nh,75.0)*0.009).xxx;
                 }
                 float3 surface=lerp(grassLit,rockLit,w);
@@ -276,7 +273,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
                     surface=lerp(surface,dirt*((.22+.18*saturate(N.y)).xxx+ml.color*(diffuse*1.15)),soil);
                 }
                 #if defined(UNLIMITED_DENSITY_DEEP_ROCK)
-                if(deepWeight>0.0) surface=lerp(surface,UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness),deepWeight);
+                if(deepWeight>0.0) surface=lerp(surface,UnlimitedDensityRockLit(P,N,_DensityRockScale,_DensityRockBrightness,input.densityDepth.x>=_DensityRockDepth?0:-1,oreDx,oreDy),deepWeight);
                 #endif
                 return half4(UnlimitedBrushHighlight(MixFog(surface,input.fogFactor),input.worldPos),1);
             }

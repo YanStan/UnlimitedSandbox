@@ -9,7 +9,7 @@ namespace Unlimited.Items
         IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         internal InventoryView View;
-        internal int Kind, Index; // 0 backpack/hotbar, 1 input, 2 result
+        internal int Kind, Index; // 0 player, 1 input, 2 result, 3 furnace, 4 armor, 5 storage
         internal bool Hud;
         internal Image Border, Icon, Fill, DurabilityBar;
         internal Text Count, NameLabel, KeyLabel;
@@ -22,6 +22,8 @@ namespace Unlimited.Items
             Icon.enabled=!stack.Empty;
             if(!stack.Empty)Icon.sprite=View.IconFor(stack.item);
             bool tool=!stack.Empty&&ItemCatalog.MaxDurability(stack.item)>0;
+            Count.resizeTextForBestFit=false;
+            Count.fontSize=14;
             Count.text=tool?stack.Durability.ToString():stack.Empty||stack.amount==1?"":stack.amount.ToString();
             DurabilityBar.enabled=tool;
             if(tool){
@@ -40,6 +42,7 @@ namespace Unlimited.Items
             if(Kind==2)View.Owner.Craft(quick);
             else if(Kind==4)View.Owner.ClickArmor(Index,quick);
             else if(Kind==3)View.Owner.ClickFurnaceSlot(Index,split,quick);
+            else if(Kind==5)View.Owner.ClickChestSlot(Index,split,quick);
             else View.Owner.ClickSlot(Kind==1,Index,split,quick);
         }
         public void OnPointerClick(PointerEventData e)
