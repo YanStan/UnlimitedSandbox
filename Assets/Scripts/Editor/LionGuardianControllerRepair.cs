@@ -33,6 +33,7 @@ internal static class LionGuardianControllerRepair
     // Called before both installers touch or save the controller.
     internal static bool Ensure()
     {
+        using var diagStartup=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianControllerRepair.Ensure");
         if(busy)return true;
         busy=true;
         try

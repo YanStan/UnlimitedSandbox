@@ -69,7 +69,7 @@ public sealed class ForestPreview : MonoBehaviour {
  return baseY;}
  internal static uint Hash(int x,int z,int seed){unchecked{uint h=(uint)x*374761393u+(uint)z*668265263u+(uint)seed*2246822519u;h=(h^(h>>13))*1274126177u;return h^(h>>16);}}
  internal static float Unit(uint h){return (h&0xffffff)/16777216f;}
- void Update(){using var profile53 = Unlimited.DigTiming.Measure("ForestPreview.Update");if(ForestBenchmark.Running)return;using(var sample=ForestMetrics.Measure(0)){UpdateForest();} if(profileTrees)ReportProfile();}
+ void Update(){using var startupDiagnostic=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("ForestPreview.Update",false):default;using var profile53 = Unlimited.DigTiming.Measure("ForestPreview.Update");if(ForestBenchmark.Running)return;using(var sample=ForestMetrics.Measure(0)){UpdateForest();} if(profileTrees)ReportProfile();}
  void UpdateForest(){if(!SpeciesReady)return; if(!player)player=FindAnyObjectByType<PlayerController>(); if(!source)return; if(!player){if(Time.unscaledTime>=nextReport){nextReport=Time.unscaledTime+5;Debug.LogWarning("[Forest] Waiting for PlayerController");}return;} var pos=player.transform.position;
  if(!spawnClearingReady){var cc=player.GetComponent<CharacterController>();if(cc&&!cc.enabled)return;spawnClearingReady=true;}
  float step=GridStep;

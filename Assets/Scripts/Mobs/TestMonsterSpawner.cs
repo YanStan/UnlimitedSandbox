@@ -1,6 +1,8 @@
 using System.Linq;
+using System.Collections;
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Unlimited.Mobs
 {
@@ -29,12 +31,46 @@ namespace Unlimited.Mobs
         [Min(0f)] public float worldMaxSpawnSpeed = 100f;
         [SerializeField] int activeWorldMobs;
         WorldMobStreaming world;
+        // Step83 is session-only, and starts in NORMAL mode on every Play.
+        bool diagnosticMobsOff83;
+        int diagnosticSuspended83;
+
+        void HandleDiagnosticToggle83()
+        {
+            var kb=Keyboard.current;
+            if(kb==null || !kb.mKey.wasPressedThisFrame ||
+               !(kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed) ||
+               !(kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))return;
+            if(Unlimited.WorldStartupGate.Loading || deferredMobLoad75!=null || world==null || !player)
+            {
+                Unlimited.Items.InventoryRuntime.BuildMessage("Mob test: wait for world and mobs to load");
+                Debug.Log("[MobAB83] Switch ignored: world/catalog not ready",this);
+                return;
+            }
+
+            diagnosticMobsOff83=!diagnosticMobsOff83;
+            diagnosticSuspended83=world.SetDiagnosticSuspended83(diagnosticMobsOff83);
+            activeWorldMobs=diagnosticMobsOff83?0:world.ActiveCount;
+            int remaining=FindObjectsByType<TestMonster>(FindObjectsInactive.Exclude,FindObjectsSortMode.None).Length;
+            string msg=diagnosticMobsOff83
+                ? "MOBS OFF | suspended="+diagnosticSuspended83+" | remaining active="+remaining
+                : "MOBS ON | resumed="+diagnosticSuspended83+" | active="+remaining;
+            Unlimited.DigTiming.Count("83.mobSwitch",1);
+            Unlimited.DigTiming.Note("[MobAB83] "+msg);
+            Debug.Log("[MobAB83] "+msg,this);
+            Unlimited.Items.InventoryRuntime.BuildMessage(msg);
+            if(diagnosticMobsOff83 && remaining!=0)
+                Debug.LogWarning("[MobAB83] Some mobs are not owned by the world spawner; OFF is not a complete isolation.",this);
+        }
         public float respawnDelay = 12f;
         sealed class Slot { public MobCatalog.Entry data; public TestMonster instance; public bool spawned, failed; public float nextTry, waitingSince; public bool reported; }
         CharacterController player;
         bool inspectionLineup, linePlaced, lineReported;
         float lineNextTry, lineStarted;
         Slot[] slots = Array.Empty<Slot>();
+        Coroutine deferredMobLoad75;
+        bool mobLoadAttempted75;
+        float mobEarliestLoad75=-1f;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void EnsurePlayerSpawner()
         {
@@ -50,11 +86,31 @@ namespace Unlimited.Mobs
 
         void Start()
         {
+            using var startupDiagnostic=Unlimited.StartupDiagnostics.Measure("TestMonsterSpawner.Start");
             if (FreezeProfileDisableMobs) { enabled=false; return; }
             player = GetComponent<CharacterController>();
-            var catalog = Resources.Load<MobCatalog>("Unlimited/MobCatalog");
-            var entries = catalog ? catalog.entries : null;
-            var recovery=Resources.Load<MobCatalog>("Unlimited/BloodstoneFallback");
+            // Do not deserialize the complete model tree in Start. Update
+            // schedules it after the critical gate releases gameplay.
+            Unlimited.StartupDiagnostics.Mark("STEP75 mob catalog deferred until after safe spawn");
+        }
+
+        IEnumerator InitializeMobs75()
+        {
+            // Let StartCoroutine return before any initialization completes.
+            yield return null;
+            long mobStart=System.Diagnostics.Stopwatch.GetTimestamp();
+            Debug.Log("[WorldMobs75] Loading catalog asynchronously after spawn",this);
+            Unlimited.StartupDiagnostics.PostStartupNote75("mob catalog begin");
+            try
+            {
+            var request=Resources.LoadAsync<MobCatalog>("Unlimited/MobCatalog");
+            yield return request;
+            var catalog=request.asset as MobCatalog;
+            Unlimited.StartupDiagnostics.PostStartupNote75("central asynchronous mob catalog delivered");
+            var entries=catalog?catalog.entries:null;
+            var recoveryRequest=Resources.LoadAsync<MobCatalog>("Unlimited/BloodstoneFallback");
+            yield return recoveryRequest;
+            var recovery=recoveryRequest.asset as MobCatalog;
             if(recovery && recovery.entries!=null)
             {
                 var loaded=(entries??Array.Empty<MobCatalog.Entry>()).Where(e=>e!=null && e.model).ToList();
@@ -77,17 +133,20 @@ namespace Unlimited.Mobs
             merged.RemoveAll(e=>e!=null && (e.name=="Dryad" || MobCatalog.IsRetiredPreview(e.name)));
             foreach(string id in MobCatalog.CreatureIds)
             {
+                // A missing/obsolete editor entry can still be resolved.
+                // At most one species fallback is attempted in a frame.
+                yield return null;
                 try
                 {
                 if (FireVortexOnly && id != "Magnetar" && id != "UndeadCat" && id != "MoonWolf") continue;
-                var model=UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(MobCatalog.CreatureModelPath(id));
-                var material=UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/"+(MobCatalog.IsCosmicBear(id)?"UrsaMajor/UrsaMajor":id+"/"+id)+".mat");
-                var motion=UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Animations/"+id+"/"+id+".bytes");
-                if(!model){Debug.LogError("[Mobs] Missing imported model: "+MobCatalog.CreatureModelPath(id),this);continue;}
                 string name=MobCatalog.CreatureName(id);
                 // Re-resolve both cave creatures even if an old inspection entry exists.
                 bool caveId=id=="Troll2" || id=="FoxFurZombie";
                 if(!caveId && merged.Exists(e=>e!=null && e.name==name && e.model && e.material && (!e.simpleAnimations || e.crabMotion)))continue;
+                var model=UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(MobCatalog.CreatureModelPath(id));
+                var material=UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Monsters/"+(MobCatalog.IsCosmicBear(id)?"UrsaMajor/UrsaMajor":id+"/"+id)+".mat");
+                var motion=UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Animations/"+id+"/"+id+".bytes");
+                if(!model){Debug.LogError("[Mobs] Missing imported model: "+MobCatalog.CreatureModelPath(id),this);continue;}
                 if(caveId && !material)continue; // retain a valid resource entry on missing editor assets
                 var entry=MobCatalog.CreateCreatureEntry(id,model,material,motion);
                 if(id=="FoxFurZombie" || MobCatalog.IsNativeFbx(id) || MobCatalog.IsCosmicBear(id) || id=="FireVortex" || id=="Magnetar" || id=="UndeadCat" || id=="SilverCat" || id=="MoonWolf" || id=="UndeadHorse")entry.clips=UnityEditor.AssetDatabase.LoadAllAssetsAtPath(MobCatalog.CreatureModelPath(id)).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__preview__") && c.length>0).ToArray();
@@ -114,6 +173,7 @@ namespace Unlimited.Mobs
             }
             if(!FireVortexOnly && !merged.Exists(e=>e!=null && e.name=="Necromancer" && e.model))
             {
+                yield return null;
                 var nec=UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Monsters/Necromancer.fbx");
                 if(nec)
                 {
@@ -139,11 +199,14 @@ namespace Unlimited.Mobs
             // Resolve from the supplied FBXs directly in the editor; resource catalog is only a build fallback.
             MobCatalog.Entry rhinoEntry=null;
 #if UNITY_EDITOR
+            yield return null;
             rhinoEntry=CreatureRhinoResolver.Resolve(true);
 #endif
             if(rhinoEntry==null)
             {
-                var rhinoCatalog=Resources.Load<MobCatalog>("Unlimited/CreatureRhinoCatalog");
+                var rhinoRequest=Resources.LoadAsync<MobCatalog>("Unlimited/CreatureRhinoCatalog");
+                yield return rhinoRequest;
+                var rhinoCatalog=rhinoRequest.asset as MobCatalog;
                 if(rhinoCatalog && rhinoCatalog.entries!=null)
                     rhinoEntry=rhinoCatalog.entries.FirstOrDefault(e=>e!=null && e.model);
             }
@@ -156,10 +219,10 @@ namespace Unlimited.Mobs
             }
             else Debug.LogError("[Creature Rhinoceros] Not registered: check the preceding registration error.",this);
             if (entries == null || entries.Length == 0)
-            { Debug.LogError("[CrystalCrab] Catalog is empty or the GLB did not import. Check Assets/Models/Monsters/CrystalCrab.glb."); return; }
+            { Debug.LogError("[CrystalCrab] Catalog is empty or the GLB did not import. Check Assets/Models/Monsters/CrystalCrab.glb."); yield break; }
             entries = Array.FindAll(entries, e => e != null && e.model && !MobCatalog.IsRetiredPreview(e.name) && (!FireVortexOnly || e.name == "Magnetar" || e.name == "Undead Cat" || e.name == "Moon Wolf"));
             if (entries.Length == 0)
-            { Debug.LogError("[Mobs] No enabled entry in catalog (check Fire Vortex model)."); return; }
+            { Debug.LogError("[Mobs] No enabled entry in catalog (check Fire Vortex model)."); yield break; }
             // Absolute inspection dimensions also override stale serialized catalogs.
             for(int i=0;i<entries.Length;i++)
             {
@@ -221,7 +284,7 @@ namespace Unlimited.Mobs
                 activeWorldMobs = 0;
                 Debug.Log("[WorldMobs] Spatial spawning enabled; radius="+WorldMobStreaming.LoadRadius+"m; Ophanim radius="+WorldMobStreaming.OphanimLoadRadius+"m; shared limit="+EffectiveWorldMobLimit+"; other limit="+Mathf.Min(16,EffectiveWorldMobLimit)+
                     "; starter zone 150m from home; catalog="+entries.Length+"; old inspection row disabled.",this);
-                return;
+                yield break;
             }
             Array.Sort(entries, (a,b) => LineupOrder(a).CompareTo(LineupOrder(b)));
             // Three instances of the same Stone Sentinel asset. No meshes, clips,
@@ -236,11 +299,28 @@ namespace Unlimited.Mobs
             lineStarted = Time.time;
             lineNextTry = Time.time + .5f;
             if (Array.Exists(entries, e => e != null && e.simpleAnimations)) spawnEnabled = true;
+            }
+            finally
+            {
+                deferredMobLoad75=null;
+                string elapsed=((System.Diagnostics.Stopwatch.GetTimestamp()-mobStart)/(double)System.Diagnostics.Stopwatch.Frequency).ToString("F1");
+                Debug.Log("[WorldMobs75] Deferred initialization ended after "+elapsed+"s",this);
+                Unlimited.StartupDiagnostics.PostStartupNote75("mob initialization ended elapsed="+elapsed+"s worldReady="+(world!=null));
+            }
         }
         // Player replacement or reactivation must not leave the previous test mob behind.
         void OnDisable()
         {
+            if(deferredMobLoad75!=null)
+            {
+                var runningLoad=deferredMobLoad75;
+                deferredMobLoad75=null;
+                StopCoroutine(runningLoad);
+                mobLoadAttempted75=false;mobEarliestLoad75=-1f;
+            }
             world?.Clear();
+            diagnosticMobsOff83=false;
+            diagnosticSuspended83=0;
             activeWorldMobs=0;
             linePlaced = false;
             fixedLinePositions = null;
@@ -263,8 +343,26 @@ namespace Unlimited.Mobs
         }
         void Update()
         {
+            using var profile83=Unlimited.DigTiming.Measure("83.mobSpawnerUpdate");
+            using var startupDiagnostic=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("TestMonsterSpawner.Update",false):default;
             if (FreezeProfileDisableMobs) { enabled=false; return; }
             if (!player) player = GetComponent<CharacterController>();
+            HandleDiagnosticToggle83();
+            Unlimited.DigTiming.StartupState("83.mobsOff",diagnosticMobsOff83?1:0);
+            Unlimited.DigTiming.StartupState("83.mobCatalogReady",world!=null && deferredMobLoad75==null?1:0);
+            Unlimited.DigTiming.StartupState("83.mobCount",diagnosticMobsOff83?0:activeWorldMobs);
+            Unlimited.DigTiming.StartupState("83.suspended",diagnosticMobsOff83?diagnosticSuspended83:0);
+            if(diagnosticMobsOff83)return; // No scans, spawns, model creation or catalog loading.
+            if(!mobLoadAttempted75)
+            {
+                var owner=GetComponent<global::PlayerController>();
+                if(Unlimited.WorldStartupGate.Loading || (owner && owner.IsWaitingForWorld))return;
+                if(mobEarliestLoad75<0f)mobEarliestLoad75=Time.unscaledTime+.5f;
+                if(Time.unscaledTime<mobEarliestLoad75)return;
+                mobLoadAttempted75=true;
+                deferredMobLoad75=StartCoroutine(InitializeMobs75());
+            }
+            if(deferredMobLoad75!=null)return;
             if (world!=null)
             {
                 if(!spawnEnabled || !player){world.Clear();activeWorldMobs=0;return;}
@@ -310,6 +408,10 @@ namespace Unlimited.Mobs
         // Catch movement that occurred after our Update and deactivate before rendering.
         void LateUpdate()
         {
+            using var profile83=Unlimited.DigTiming.Measure("83.mobSpawnerLate");
+            if(diagnosticMobsOff83)return; // No culling or reactivation during OFF.
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("TestMonsterSpawner.LateUpdate",false):default;
+
             if (world != null)
             {
                 world.CullOutside();

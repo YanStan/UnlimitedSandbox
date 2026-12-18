@@ -36,13 +36,86 @@ namespace Unlimited.Mobs.Editor
         static void OnPlay(PlayModeStateChange state)
         {
             if(state!=PlayModeStateChange.ExitingEditMode)return;
-            try { Sync(); } catch(Exception e){Debug.LogError("[MobCatalog] "+e.Message+". The player can still run; mob spawn requires a valid catalog.");}
+            try { SyncForPlay(); } catch(Exception e){Debug.LogError("[MobCatalog] "+e.Message+". The player can still run; mob spawn requires a valid catalog.");}
         }
         [MenuItem("Unlimited/Assets/Validate mob catalog")]
-        public static void ValidateMenu(){try{Sync();}catch(Exception e){Debug.LogError("[MobCatalog] "+e.Message);}}
+        public static void ValidateMenu(){try{SyncAndRemember();}catch(Exception e){Debug.LogError("[MobCatalog] "+e.Message);}}
         public int callbackOrder=>-200;
         public void OnPreprocessBuild(BuildReport report)
-        {try{Sync();}catch(Exception e){throw new BuildFailedException("[MobCatalog] "+e.Message);}}
+        {try{SyncAndRemember();}catch(Exception e){throw new BuildFailedException("[MobCatalog] "+e.Message);}}
+        // Only Play Mode reuses a successful complete validation. A build or
+        // explicit validation menu always runs Sync. Cache is local to Library/.
+        const string PlayCachePath="Library/UnlimitedMobCatalogValidation-v1.txt";
+        static bool cacheRejected;
+        static string ValidationSignature()
+        {
+            using var diag=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("MobCatalogEditor.ValidationSignature");
+            var b=new System.Text.StringBuilder("catalog-cache-v1|"+Application.unityVersion+"|"+EditorUserBuildSettings.activeBuildTarget);
+            // Include model/clip/material source folders, the complete catalog
+            // and fallback resources, catalog code/import helpers and their dependencies.
+            var roots=new[]{"Assets/Models/Monsters/","Assets/Animations/","Assets/Materials/Monsters/","Assets/Resources/Unlimited/","Assets/Scripts/Mobs/"};
+            foreach(string path in AssetDatabase.GetAllAssetPaths().Where(p=>roots.Any(r=>p.StartsWith(r,StringComparison.Ordinal)))
+                .OrderBy(p=>p,StringComparer.Ordinal))
+            {
+                if(AssetDatabase.IsValidFolder(path))continue;
+                b.Append('\n').Append(path).Append('|').Append(AssetDatabase.GetAssetDependencyHash(path));
+            }
+            // Pipeline and player setting changes can invalidate shader/import validation.
+            foreach(string p in new[]{"ProjectSettings/GraphicsSettings.asset","ProjectSettings/QualitySettings.asset","ProjectSettings/ProjectSettings.asset"})
+                if(System.IO.File.Exists(p))b.Append('\n').Append(p).Append('|').Append(UnityEngine.Hash128.Compute(System.IO.File.ReadAllText(p)));
+            return UnityEngine.Hash128.Compute(b.ToString()).ToString();
+        }
+        static bool CacheMatches()
+        {
+            using var diag72=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("MobCatalogEditor.CacheMatches");
+            try
+            {
+                if(cacheRejected || !System.IO.File.Exists(PlayCachePath))return false;
+                // Do not deserialize a catalog with references to every mob
+                // merely to test whether its previous validation is still valid.
+                // The imported catalog and its dependency hashes were included
+                // in the signature written only after Sync succeeded.
+                if(string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(Path)) || !System.IO.File.Exists(Path))return false;
+                if(System.IO.File.ReadAllText(PlayCachePath)!=ValidationSignature())return false;
+                // Unsaved Inspector changes are not necessarily in dependency
+                // hashes. Check only objects already loaded, without loading
+                // the catalog or models as a side effect of the cache check.
+                foreach(var catalog in Resources.FindObjectsOfTypeAll<MobCatalog>())
+                {
+                    if(!catalog || AssetDatabase.GetAssetPath(catalog)!=Path)continue;
+                    if(EditorUtility.IsDirty(catalog) || catalog.entries==null || catalog.entries.Length==0 ||
+                        catalog.entries.Any(e=>e==null || !e.model))return false;
+                }
+                Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP73 MobCatalogEditor: verified signature without forced catalog load");
+                return true;
+            }
+            catch(Exception){return false;} // An unavailable cache must never prevent validation.
+        }
+        static void SyncForPlay()
+        {
+            if(CacheMatches())
+            {
+                Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("MobCatalogEditor: VALIDATED CACHE HIT (Play Mode)");
+                return;
+            }
+            Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("MobCatalogEditor: CACHE MISS (full validation)");
+            SyncAndRemember();
+        }
+        static void SyncAndRemember()
+        {
+            // Invalidate before validation, so a cancelled/failed run cannot
+            // leave a formerly successful result active.
+            cacheRejected=true;
+            try {if(System.IO.File.Exists(PlayCachePath))System.IO.File.Delete(PlayCachePath);} catch(Exception){}
+            Sync();
+            try
+            {
+                System.IO.File.WriteAllText(PlayCachePath,ValidationSignature());
+                cacheRejected=false;
+                Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("MobCatalogEditor: successful validation cached");
+            }
+            catch(Exception e){Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("MobCatalogEditor: could not save validation cache: "+e.Message);}
+        }
         static T Load<T>(string path) where T:UnityEngine.Object
         {var o=AssetDatabase.LoadAssetAtPath<T>(path);if(!o)throw new InvalidOperationException("Missing "+path);return o;}
         static AnimationClip Clip(string path)
@@ -61,6 +134,7 @@ namespace Unlimited.Mobs.Editor
         // Never rename bones, edit clip assets, change importer settings or create a prefab.
         static void ValidateIceBindings(MobCatalog.Entry ice, string[] paths)
         {
+            using var diag=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("MobCatalogEditor.ValidateIceBindings");
             var pivot = new GameObject("VisualScale");
             pivot.hideFlags = HideFlags.HideAndDontSave;
             try
@@ -236,6 +310,7 @@ namespace Unlimited.Mobs.Editor
         }
         static void Sync()
         {
+        using var diagStartup=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("MobCatalogEditor.Sync");
             RemoveKnownAsset("Assets/Resources/Unlimited/TroglodyteNative.glb", "749e85e097ce49819b60e6eb8980b3f2");
             RemoveKnownAsset("Assets/Resources/Unlimited/TroglodyteNativeMotion.bytes", "e3f9ec55da564624ae3d36b090f7f98f");
             RemoveKnownAsset("Assets/Resources/Unlimited/TroglodyteSurfaceRefs.asset", "75306cf79650442eb68fe47ce9efcca2");
@@ -487,6 +562,7 @@ namespace Unlimited.Mobs.Editor
         }
         static MobCatalog.Entry BuildGolem()
         {
+            using var diag=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("MobCatalogEditor.BuildGolem");
             var golem=new MobCatalog.Entry{name="Stone Sentinel",humanoid=true,model=Load<GameObject>(Models+"StoneSentinel_Mixamo.fbx"),material=MaterialAt("MossyStone/StoneSentinelRock.mat"),height=3.6f/2.5f*1.5f*.9f*.8f,attackRange=1f};
             golem.avatar=AssetDatabase.LoadAllAssetsAtPath(Models+"StoneSentinel_Mixamo.fbx").OfType<Avatar>().FirstOrDefault(a=>a.isValid&&a.isHuman);
             if(!golem.avatar)throw new InvalidOperationException("StoneSentinel_Mixamo.fbx: valid Humanoid Avatar required.");

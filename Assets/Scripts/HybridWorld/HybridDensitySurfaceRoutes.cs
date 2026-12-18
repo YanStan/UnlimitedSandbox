@@ -327,6 +327,7 @@ namespace Unlimited.HybridWorld
                 foreach(var entry in routeQueue) {
                     var r=entry.Value;
                     if(!r.RootAlive||!r.Current){dead.Add(entry.Key);if(r.RootAlive&&r.world)r.world.RetryUnifiedSurfaceRoute(r.module,r.root);continue;}
+                    if(Unlimited.WorldStartupGate.Loading && !RouteTouchesStartup75(r,focus))continue;
                     float d=((Vector3)r.root*50+Vector3.one*25-focus).sqrMagnitude;
                     if(d>=best)continue;next=r;best=d;
                 }
@@ -398,7 +399,7 @@ namespace Unlimited.HybridWorld
         {
             var address=new Vector2Int(Mathf.FloorToInt(feet.x/16f)*16,Mathf.FloorToInt(feet.z/16f)*16);
             bool Near(UndergroundCaveWorld.SurfaceRoute route){
-                if(route==null||!route.RootAlive)return false;
+                if(route==null||!route.RootAlive||!route.Current)return false;
                 for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++) {
                     var a=address+new Vector2Int(x*16,z*16);
                     if(!route.bands.TryGetValue(a,out var bands))continue;

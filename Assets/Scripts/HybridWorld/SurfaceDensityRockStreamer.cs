@@ -86,6 +86,8 @@ namespace Unlimited.HybridWorld
         }
         void LateUpdate()
         {
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("SurfaceDensityRockStreamer.LateUpdate",false):default;
+
             if(!generateRocks) { if(active.Count>0) Clear(); scanningReady=false; return; }
             if(!cameraComponent || !cameraComponent.isActiveAndEnabled)
             {

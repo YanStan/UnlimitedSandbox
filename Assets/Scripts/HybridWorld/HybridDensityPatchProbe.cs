@@ -19,6 +19,30 @@ namespace Unlimited.HybridWorld
     {
         static HybridDensityPatchProbe startupCoordinator;
         bool startupIndexReady;
+        // Shared by all inactive staging workers during startup. A neighbour
+        // build must not start a fresh budget in the same frame.
+        static int startupBudgetFrame74=-1;
+        static long startupBudgetDeadline74;
+        static int startupMeshWaits74,startupBakeWaits74,startupJobYields74,startupBakeYields74,startupBudgetYields74;
+        static bool StartupBudgetAvailable74()
+        {
+            if(!Unlimited.WorldStartupGate.Loading)return false;
+            long now=System.Diagnostics.Stopwatch.GetTimestamp();
+            if(startupBudgetFrame74!=Time.frameCount)
+            {
+                startupBudgetFrame74=Time.frameCount;
+                startupBudgetDeadline74=now+System.Diagnostics.Stopwatch.Frequency*16L/1000L;
+            }
+            // Soft budget: completing one already scheduled job may overrun.
+            // Recheck before each further wait. No extra job is scheduled.
+            return now<startupBudgetDeadline74;
+        }
+        internal static string StartupDiagnosticState()
+        {
+            var r=startupCoordinator;
+            return !r?"coordinator missing":
+                $"indexReady={r.startupIndexReady} pending={r.pending.Count} active={r.patches.Count} restoreWorking={r.restoreWork70!=null} routeQueue={r.routeQueue.Count} routeWorking={r.routeWork!=null} fastMeshWaits74={startupMeshWaits74} fastBakeWaits74={startupBakeWaits74} jobYields74={startupJobYields74} bakeYields74={startupBakeYields74} budgetYields74={startupBudgetYields74}";
+        }
 
         // Spawn/rejoin requires the final saved floor, including a requested
         // procedural entrance. During walking, a virgin entrance being prepared
@@ -32,6 +56,53 @@ namespace Unlimited.HybridWorld
         // Wait for all work belonging to the initially streamed terrain, not
         // every saved column of an infinite world. Let the normal staged
         // restoration/route pump finish; never publish incomplete geometry.
+        internal static bool CriticalStartupReady75(Vector3 position,out string reason)
+        {
+            var root=startupCoordinator;
+            if(!root || !root.startupIndexReady){reason="Indexing density saves";return false;}
+            if(CheckAreaReady(position,Unlimited.WorldStartupGate.CriticalRadius75,true,out string detail))
+            {reason=null;return true;}
+            reason=detail=="saved-column"?"Restoring starting density column":
+                detail=="entrance-startup"?"Preparing entrance at starting point":
+                detail=="invalid-density-owner"?"Repairing starting geometry":"Preparing starting density";
+            return false;
+        }
+        // Same AABB/sphere overlap as the existing route-pending test, with
+        // both horizontal and vertical checks. An entrance at another depth
+        // or beyond the spawn safety radius cannot hold up initial loading.
+        static bool RouteTouchesStartup75(UndergroundCaveWorld.SurfaceRoute route,Vector3 position)
+        {
+            if(route==null || !route.RootAlive || !route.Current)return false;
+            float radius=Unlimited.WorldStartupGate.CriticalRadius75;
+            var center=new Vector2Int(Mathf.FloorToInt(position.x/16f)*16,Mathf.FloorToInt(position.z/16f)*16);
+            for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++)
+            {
+                var a=center+new Vector2Int(x*16,z*16);
+                if(!route.bands.TryGetValue(a,out var bands))continue;
+                float dx=Mathf.Max(0f,Mathf.Max(a.x-position.x,position.x-a.x-16f));
+                float dz=Mathf.Max(0f,Mathf.Max(a.y-position.z,position.z-a.y-16f));
+                if(dx*dx+dz*dz>radius*radius)continue;
+                foreach(int y in bands)if(position.y>=y-radius && position.y<=y+16f+radius)return true;
+            }
+            return false;
+        }
+        bool CriticalRestore75(SavedPatch item,Vector3 position)
+        {
+            float radius=Unlimited.WorldStartupGate.CriticalRadius75;
+            // Match CheckAreaReady's conservative rectangular footprint,
+            // including a column at a boundary or negative coordinate.
+            int x0=Mathf.FloorToInt((position.x-radius)/16f),x1=Mathf.FloorToInt((position.x+radius)/16f);
+            int z0=Mathf.FloorToInt((position.z-radius)/16f),z1=Mathf.FloorToInt((position.z+radius)/16f);
+            if(item.x>=x0*16 && item.x<=x1*16 && item.z>=z0*16 && item.z<=z1*16)return true;
+            var address=new Vector2Int(item.x,item.z);
+            // BuildRoute cannot commit while any saved route member is still
+            // pending. Restore those dependencies too; otherwise a narrow
+            // startup filter can deadlock a spawn inside an entrance.
+            if(RouteTouchesStartup75(processingRoute,position) && processingRoute.bands.ContainsKey(address))return true;
+            foreach(var route in routeQueue.Values)
+                if(RouteTouchesStartup75(route,position) && route.bands.ContainsKey(address))return true;
+            return false;
+        }
         internal static bool InitialSurfacesReady(out string reason)
         {
             var root=startupCoordinator;
@@ -69,8 +140,8 @@ namespace Unlimited.HybridWorld
                 var address=new Vector2Int(x*16,z*16);
                 // Pending saved edits or a recycled lease still require protection.
                 if(root.pending.ContainsKey(address)){
-                    // Spawn/rejoin is urgent too: retain the old direct
-                    // restore for any saved column holding the player.
+                    // A requested saved column blocks movement until its
+                    // complete collision/ownership transaction is published.
                     root.movementPriority65=address;
                     root.movementPriorityUntil65=Time.unscaledTime+.5f;
                     reason="saved-column";return false;
@@ -104,8 +175,12 @@ namespace Unlimited.HybridWorld
                 $" indexedCollider={(section?col.GetEntityId().ToString():"none")} routeQueue={root.routeQueue.Count} routeWorking={root.routeWork!=null}";
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install() {
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("Unlimited/Diagnostics/Run density regression tests (Play Mode)")]
+        static void RunDensityRegressionTests76()
+        {
+            if(!Application.isPlaying || Unlimited.WorldStartupGate.Loading)
+            {Debug.LogWarning("[STEP76] Run density regression tests after entering the world.");return;}
             TestSectionAddresses();
             TestLocalDensityBands();
             TestLocalMeshWindow();
@@ -114,10 +189,20 @@ namespace Unlimited.HybridWorld
             TestLocalBrushWindow();
             try { GridBrush.TestTargets(); TestGridDensity(); Debug.Log("[GridBrush] PASS: targeting, density and saved grid masks"); }
             catch(Exception e) { Debug.LogError("[GridBrush] FAIL: "+e); }
+        }
+#endif
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Install() {
+            using var diagnostic=Unlimited.StartupDiagnostics.Measure("HybridDensityPatchProbe.Install STEP76");
             var caveWorldForOre=FindFirstObjectByType<UndergroundCaveWorld>();
             WorldOre.Initialize(caveWorldForOre?caveWorldForOre.seed:12345);
             var probe = new GameObject("Hybrid Density Patch Probe").AddComponent<HybridDensityPatchProbe>();
             startupCoordinator=probe;
+            // Begin I/O at the earliest point at which scene identity is available.
+            probe.BeginIndexLoad76();
+            startupBudgetFrame74=-1;startupBudgetDeadline74=0;
+            startupMeshWaits74=startupBakeWaits74=startupJobYields74=startupBakeYields74=startupBudgetYields74=0;
+            Unlimited.StartupDiagnostics.Mark("STEP74 startup mesh scheduling: shared 16 ms soft budget; ordinary gameplay unchanged");
             if (!FindFirstObjectByType<SurfaceDensityRockStreamer>()) probe.gameObject.AddComponent<SurfaceDensityRockStreamer>();
             var settings = UnityEngine.Object.FindFirstObjectByType<HybridWorldSettings>();
             if (settings != null) {
@@ -391,52 +476,143 @@ namespace Unlimited.HybridWorld
             }
             return result;
         }
-        void LoadIndex() {
-            try {
-                var folder=Path.Combine(Application.persistentDataPath,"HybridWorld"); Directory.CreateDirectory(folder);
-                var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-                saveScene=scene;
-                // Modular entrances use a dedicated persistent snapshot. Older snapshots
-                // contain pre-modular Density columns and must never override the new geometry.
+        sealed class IndexLoad76
+        {
+            internal int version=6;
+            internal List<SavedPatch> patches=new List<SavedPatch>();
+            internal List<SavedStrike> operations=new List<SavedStrike>();
+            internal List<PaintedCell> paint=new List<PaintedCell>();
+            internal long bytes;
+            internal double readMs,parseMs,decodeMs,validateMs;
+        }
+        Task<IndexLoad76> indexTask76;
+        System.Threading.CancellationTokenSource indexCancel76;
+        static double IndexElapsed76(long start) =>
+            (System.Diagnostics.Stopwatch.GetTimestamp()-start)*1000.0/System.Diagnostics.Stopwatch.Frequency;
+        internal static bool StartupIndexReady76 => startupCoordinator && startupCoordinator.startupIndexReady;
+
+        // No scene, Transform, Terrain, MonoBehaviour, logging or live dictionary
+        // access on this worker. JsonUtility supports plain-data background parsing
+        // (the existing SaveWorld worker already uses the same API).
+        static IndexLoad76 ReadIndex76(string path,string scene,System.Threading.CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var result=new IndexLoad76();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            if(!File.Exists(path))return result;
+            result.bytes=new FileInfo(path).Length;
+            long tick=System.Diagnostics.Stopwatch.GetTimestamp();
+            string json=File.ReadAllText(path);result.readMs=IndexElapsed76(tick);
+            token.ThrowIfCancellationRequested();
+            tick=System.Diagnostics.Stopwatch.GetTimestamp();
+            var saved=JsonUtility.FromJson<SavedWorld>(json);json=null;
+            result.parseMs=IndexElapsed76(tick);
+            token.ThrowIfCancellationRequested();
+            if(saved==null || (saved.version!=3 && saved.version!=4 && saved.version!=5 && saved.version!=6) || saved.scene!=scene || saved.operations==null || (saved.version<6 && saved.patches==null))
+                throw new Exception("Invalid snapshot");
+            tick=System.Diagnostics.Stopwatch.GetTimestamp();
+            result.version=saved.version;
+            result.patches=saved.version==6?DecodeCubicSnapshot(saved):saved.patches;
+            result.decodeMs=IndexElapsed76(tick);
+            tick=System.Diagnostics.Stopwatch.GetTimestamp();
+            var addresses=new HashSet<Vector2Int>();
+            foreach(var item in result.patches)
+            {
+                token.ThrowIfCancellationRequested();
+                if(item==null || item.topY<=item.baseY || !addresses.Add(new Vector2Int(item.x,item.z)))throw new Exception("Invalid/duplicate saved patch");
+                if(saved.version<6){ValidateBands(item);DecodeColumns(item);}
+            }
+            // Preserve exact JSON content and old validation semantics.
+            result.operations=saved.operations;
+            result.paint=saved.paintedCells;
+            result.validateMs=IndexElapsed76(tick);
+            return result;
+        }
+        void ProtectFailedIndex76(Exception e)
+        {
+            loadFailed=true;paintCells.Clear();paintSections.Clear();pending.Clear();savedCache.Clear();
+            strikes.Clear();strikeIndex.Clear();indexedStrikes=0;buildStrikes.Clear();shapeStrikes.Clear();sizeStrikes.Clear();
+            Debug.LogError("[HybridLoad] Original save protected: "+e);
+        }
+        void BeginIndexLoad76()
+        {
+            if(worker || shuttingDown || startupIndexReady || indexTask76!=null)return;
+            using var diagnostic=Unlimited.StartupDiagnostics.Measure("HybridDensityPatchProbe.BeginIndexLoad76");
+            try
+            {
+                var folder=Path.Combine(Application.persistentDataPath,"HybridWorld");
+                saveScene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
                 var caveLibrary=FindFirstObjectByType<UndergroundCaveWorld>();
-                savePath=Path.Combine(folder,"snapshot-v3-"+scene+(caveLibrary?".cave-connected-bends-v11.json":".modular-entrances-v6.json"));
+                savePath=Path.Combine(folder,"snapshot-v3-"+saveScene+(caveLibrary?".cave-connected-bends-v11.json":".modular-entrances-v6.json"));
+                string path=savePath,scene=saveScene;
+                // Capture only strings into the job, not this component.
+                indexCancel76=new System.Threading.CancellationTokenSource();
+                var token=indexCancel76.Token;
+                indexTask76=Task.Run(()=>ReadIndex76(path,scene,token),token);
+                Unlimited.StartupDiagnostics.Mark("STEP76 background index dispatched");
                 Debug.Log("[CaveEntrances] Gameplay snapshot: "+savePath+". Legacy snapshots are not loaded or modified.");
-                if(!File.Exists(savePath)) return;
-                var saved=JsonUtility.FromJson<SavedWorld>(File.ReadAllText(savePath));
-                if(saved==null || (saved.version!=3 && saved.version!=4 && saved.version!=5 && saved.version!=6) || saved.scene!=scene || saved.operations==null || (saved.version<6 && saved.patches==null)) throw new Exception("Invalid snapshot");
-                if(saved.version<5) {
+            }
+            catch(Exception e){indexCancel76?.Dispose();indexCancel76=null;ProtectFailedIndex76(e);startupIndexReady=true;}
+        }
+        bool PollIndex76()
+        {
+            if(startupIndexReady)return true;
+            if(indexTask76==null){BeginIndexLoad76();return startupIndexReady;}
+            if(!indexTask76.IsCompleted)return false; // never wait for worker from Update
+            using var timing=Unlimited.StartupDiagnostics.Measure("HybridDensityPatchProbe.PublishIndex76");
+            try
+            {
+                var data=indexTask76.GetAwaiter().GetResult(); // already completed
+                Unlimited.StartupDiagnostics.Mark("STEP76 background index bytes="+data.bytes+
+                    " readMs="+data.readMs.ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+
+                    " parseMs="+data.parseMs.ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+
+                    " decodeMs="+data.decodeMs.ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+
+                    " validateMs="+data.validateMs.ToString("F1",System.Globalization.CultureInfo.InvariantCulture));
+                // Legacy-copy I/O remains on the owner before migration becomes writable.
+                // Current v6 snapshots do not take this path.
+                if(data.version<5)
+                {
                     string oldPath=savePath+".pre-local-bands";
-                    if(!File.Exists(oldPath)) File.Copy(savePath,oldPath,false);
+                    if(!File.Exists(oldPath))File.Copy(savePath,oldPath,false);
                 }
-                if(saved.version<6) {
+                if(data.version<6)
+                {
                     string oldPath=savePath+".pre-cubic-v6";
-                    if(!File.Exists(oldPath)) File.Copy(savePath,oldPath,false);
+                    if(!File.Exists(oldPath))File.Copy(savePath,oldPath,false);
                 }
-                var loadedPatches=saved.version==6?DecodeCubicSnapshot(saved):saved.patches;
-                foreach(var item in loadedPatches) {
-                    ValidateBands(item);
-                    if(item.topY<=item.baseY) throw new Exception("Invalid saved patch");
-                    if((item.presentColumns==null || item.presentColumns.Length!=576) && item.columns!=null && item.columns.Count==576 && (item.sections==null || item.sections.Count==0)) {
-                        // Keep the original legacy snapshot independently of rotating .bak.
+                foreach(var item in data.patches)
+                {
+                    if((item.presentColumns==null || item.presentColumns.Length!=576) && item.columns!=null && item.columns.Count==576 && (item.sections==null || item.sections.Count==0))
+                    {
                         string originalPath=savePath+".pre-column-migration";
-                        if(!File.Exists(originalPath)) File.Copy(savePath,originalPath,false);
+                        if(!File.Exists(originalPath))File.Copy(savePath,originalPath,false);
                     }
-                    DecodeColumns(item);
-                    pending.Add(new Vector2Int(item.x,item.z),item);
-                    savedCache.Add(new Vector2Int(item.x,item.z),item);
+                    var address=new Vector2Int(item.x,item.z);
+                    pending.Add(address,item);savedCache.Add(address,item);
                 }
-                foreach(var op in saved.operations) {
-                    if(!Enum.TryParse<DensityBrushShape>(op.shape,out var shape)) throw new Exception("Invalid brush");
-                    strikes.Add(op.position); buildStrikes.Add(op.build); shapeStrikes.Add(shape); sizeStrikes.Add(op.size);
+                foreach(var op in data.operations)
+                {
+                    if(!Enum.TryParse<DensityBrushShape>(op.shape,out var shape))throw new Exception("Invalid brush");
+                    strikes.Add(op.position);buildStrikes.Add(op.build);shapeStrikes.Add(shape);sizeStrikes.Add(op.size);
                 }
-                if(saved.paintedCells!=null)foreach(var cell in saved.paintedCells) {
+                if(data.paint!=null)foreach(var cell in data.paint)
+                {
                     if(cell==null || !ItemCatalog.Placeable(cell.item) || paintCells.ContainsKey(cell.position))
                         throw new Exception("Invalid painted density cell");
                     SetPaint(cell.position,cell.item);
                 }
-                if(saved.version<6) saveDirty=true;
-                Debug.Log($"[HybridLoad] Indexed {pending.Count} snapshots, version={saved.version}");
-            } catch(Exception e) { loadFailed=true; paintCells.Clear(); paintSections.Clear(); pending.Clear(); savedCache.Clear(); strikes.Clear(); strikeIndex.Clear(); indexedStrikes=0; buildStrikes.Clear(); shapeStrikes.Clear(); sizeStrikes.Clear(); Debug.LogError("[HybridLoad] Original save protected: "+e); }
+                if(data.version<6)saveDirty=true;
+                Debug.Log($"[HybridLoad] Indexed {pending.Count} snapshots, version={data.version}");
+            }
+            catch(Exception e){ProtectFailedIndex76(e);}
+            finally
+            {
+                indexTask76=null;indexCancel76?.Dispose();indexCancel76=null;
+                // Publish only after ALL dictionaries are populated or the old
+                // protected failure path has completed. No partial edit registry.
+                startupIndexReady=true;
+            }
+            return true;
         }
         // A tile owns exactly 64 x 64 Density columns. Never round a hole boundary.
         static bool TryHoleBounds(Terrain t, double x, double z, out int hx, out int hz, out int w, out int h) {
@@ -459,14 +635,122 @@ namespace Unlimited.HybridWorld
             hx=local.x*w; hz=local.y*h;
             return hx>=0 && hz>=0 && hx+w<=resolution && hz+h<=resolution;
         }
-        bool TileReady(SavedPatch item) {
-            foreach(var t in Terrain.activeTerrains)
+        bool TileReady(SavedPatch item) => TileReady(item,Terrain.activeTerrains);
+        bool TileReady(SavedPatch item,Terrain[] terrains) {
+            foreach(var t in terrains)
                 if(TryHoleBounds(t,item.x,item.z,out _,out _,out _,out _)) return true;
             return false;
         }
+        float RestoreSelectionInterval71 => Unlimited.WorldStartupGate.Loading && routeWork==null && routeQueue.Count==0 ? .04f : .15f;
+        // STEP79: a loaded MapMagic tile can span 1024 metres; that is not
+        // permission to rebuild every saved Density column on it during play.
+        const float RuntimeRestoreRadius79=50f;
+        const float RuntimeRestoreRadiusSquared79=RuntimeRestoreRadius79*RuntimeRestoreRadius79;
+        static float RestoreColumnDistance79(int x,int z,Vector3 position)
+        {
+            float dx=Mathf.Max(0f,Mathf.Max(x-position.x,position.x-x-16f));
+            float dz=Mathf.Max(0f,Mathf.Max(z-position.z,position.z-z-16f));
+            return dx*dx+dz*dz;
+        }
+
+        static bool NearbyRoute79(UndergroundCaveWorld.SurfaceRoute route,Vector3 position)
+        {
+            if(route==null||!route.RootAlive||!route.Current)return false;
+            // A route is an atomic transaction. Only a live route whose actual
+            // 3-D bands approach the player may request distant dependencies.
+            foreach(var entry in route.bands)
+            {
+                float horizontal=RestoreColumnDistance79(entry.Key.x,entry.Key.y,position);
+                if(horizontal>RuntimeRestoreRadiusSquared79)continue;
+                foreach(int y in entry.Value)
+                {
+                    float dy=Mathf.Max(0f,Mathf.Max(y-position.y,position.y-y-16f));
+                    if(horizontal+dy*dy<=RuntimeRestoreRadiusSquared79)return true;
+                }
+            }
+            return false;
+        }
+
+        // BuildRoute refuses to publish while any of its saved members are
+        // pending. Do not strand a nearby entrance at the streaming boundary.
+        // Only called once there are no ready ordinary local columns.
+        SavedPatch NearbyRouteDependency79(Vector3 position,Terrain[] terrains)
+        {
+            SavedPatch selected=null;
+            float best=float.PositiveInfinity;
+            void Consider(UndergroundCaveWorld.SurfaceRoute route)
+            {
+                if(!NearbyRoute79(route,position))return;
+                foreach(var address in route.bands.Keys)
+                {
+                    if(!pending.TryGetValue(address,out var candidate))continue;
+                    float distance=RestoreColumnDistance79(candidate.x,candidate.z,position);
+                    if(distance<=RuntimeRestoreRadiusSquared79||distance>=best)continue;
+                    if(restoreRetry.TryGetValue(address,out float retry)&&Time.unscaledTime<retry)continue;
+                    if(!TileReady(candidate,terrains))continue;
+                    selected=candidate;best=distance;
+                }
+            }
+            // Complete the already-preparing route before servicing another.
+            Consider(processingRoute);
+            if(selected!=null)return selected;
+            foreach(var route in routeQueue.Values)Consider(route);
+            return selected;
+        }
+
+        // STEP81: a movement request promotes a staged restore instead of
+        // destroying its prepared geometry and rebuilding it synchronously.
+        // Keep a single urgent transaction latched near the player, so two
+        // pending columns at a corner cannot repeatedly restart each other.
+        SavedPatch urgentRestore81;
+        const float UrgentRetainRadius81=12f;
+        void RestoreMovementPriority81(SavedPatch priority,Vector3 focus,bool haveFocus)
+        {
+            Unlimited.DigTiming.Count("81.urgentRequested",1);
+            if(restoreWork70==null||!ReferenceEquals(restoreTarget70,urgentRestore81))
+                urgentRestore81=null;
+            if(restoreWork70!=null)
+            {
+                if(ReferenceEquals(restoreTarget70,priority))
+                {
+                    urgentRestore81=priority;
+                    Unlimited.DigTiming.Count("81.urgentPromoted",1);
+                    return; // The existing iterator continues at its next slice.
+                }
+                if(urgentRestore81!=null&&(!haveFocus||
+                    RestoreColumnDistance79(urgentRestore81.x,urgentRestore81.z,focus)<=
+                    UrgentRetainRadius81*UrgentRetainRadius81))
+                {
+                    // Finish the first close urgent request before selecting
+                    // another. No additional jobs or duplicate transactions.
+                    Unlimited.DigTiming.Count("81.urgentRetained",1);
+                    return;
+                }
+                // A different ordinary restore (or an urgent target the
+                // player moved away from) may yield to this movement request.
+                CancelRestore70();
+                urgentRestore81=null;
+                Unlimited.DigTiming.Count("81.urgentSwitched",1);
+            }
+            var address=new Vector2Int(priority.x,priority.z);
+            if(restoreFallback70.Contains(address))
+            {
+                // Only a real exception in the staged path earns the existing
+                // synchronous fallback. Never bypass the pending-area gate.
+                Unlimited.DigTiming.Count("70.restoreSyncFallback",1);
+                Unlimited.DigTiming.Count("81.urgentExceptionFallback",1);
+                Unlimited.DigTiming.Count("70.restoreUrgent",1);
+                if(RestoreSavedPatch(priority))restoreFallback70.Remove(address);
+                return;
+            }
+            StartRestore70(priority);
+            urgentRestore81=priority;
+            Unlimited.DigTiming.Count("81.urgentStaged",1);
+        }
+
         void LoadOne() {
             if(loadFailed || pending.Count==0 || Time.unscaledTime<nextLoad) return;
-            nextLoad=Time.unscaledTime+0.15f;
+            nextLoad=Time.unscaledTime+RestoreSelectionInterval71;
             using var timing=Unlimited.DigTiming.Measure("restoreQueue");
             SavedPatch item=null;
             // Restore the column containing the player first, then the nearest ready columns.
@@ -480,23 +764,49 @@ namespace Unlimited.HybridWorld
                (!restoreRetry.TryGetValue(movementPriority65,out float waitUntil)||Time.unscaledTime>=waitUntil) &&
                TileReady(priority)){
                 Unlimited.DigTiming.Count("65.restorePriority",1);
-                Unlimited.DigTiming.Count("70.restoreUrgent",1);
-                CancelRestore70();
-                RestoreSavedPatch(priority);
+                if(Unlimited.WorldStartupGate.Loading)
+                {
+                    // Preserve Step76's short synchronous critical startup path.
+                    Unlimited.DigTiming.Count("70.restoreUrgent",1);
+                    CancelRestore70();
+                    RestoreSavedPatch(priority);
+                }
+                else RestoreMovementPriority81(priority,position,cam!=null);
                 return;
             }
             // Only one staged restore at a time. Its iterator is pumped each
             // Update independently of the 150 ms selection interval.
             if(restoreWork70!=null)return;
+            bool startup=Unlimited.WorldStartupGate.Loading;
+            // Without a player/camera focus, do not restore arbitrary columns
+            // around world zero. Explicit movement requests are handled above.
+            if(!startup&&!cam)return;
+            Terrain[] terrains=startup?null:Terrain.activeTerrains;
+            int far=0;
             foreach(var entry in pending) {
                 if(restoreRetry.TryGetValue(entry.Key,out float retry) && Time.unscaledTime<retry) continue;
                 var candidate=entry.Value;
+                if(startup) {
+                    if(!CriticalRestore75(candidate,position))continue;
+                } else if(RestoreColumnDistance79(candidate.x,candidate.z,position)>RuntimeRestoreRadiusSquared79) {
+                    far++;
+                    continue; // Keep pending AND savedCache intact.
+                }
                 float dx=position.x-(candidate.x+8), dz=position.z-(candidate.z+8);
                 float distance=dx*dx+dz*dz;
                 if(cam && distance>=best) continue;
-                if(!TileReady(candidate)) continue;
+                if(!(startup?TileReady(candidate):TileReady(candidate,terrains))) continue;
                 item=candidate; best=distance;
                 if(!cam) break;
+            }
+            if(!startup) {
+                if(far>0)Unlimited.DigTiming.Count("79.deferredFar",far);
+                if(item!=null)Unlimited.DigTiming.Count("79.nearSelected",1);
+                else {
+                    item=NearbyRouteDependency79(position,terrains);
+                    if(item!=null)Unlimited.DigTiming.Count("79.routeDependencySelected",1);
+                    else Unlimited.DigTiming.Count("79.noNearbyRestore",1);
+                }
             }
             if(item==null) return;
             var address=new Vector2Int(item.x,item.z);
@@ -547,7 +857,7 @@ namespace Unlimited.HybridWorld
         }
         void SaveWorld(bool wait=false) {
             using var timing = Unlimited.DigTiming.Measure("saveMain");
-            if(loadFailed || string.IsNullOrEmpty(savePath)) return;
+            if(!startupIndexReady || loadFailed || string.IsNullOrEmpty(savePath)) return;
             try {
                 if(wait && saveTask!=null) { try { saveTask.GetAwaiter().GetResult(); } catch { saveDirty=true; } saveTask=null; }
                 PollSave();
@@ -582,6 +892,16 @@ namespace Unlimited.HybridWorld
         void ShutdownSave() {
             if(worker || shuttingDown) return;
             shuttingDown=true;
+            // Read-only job may finish during teardown; never wait or commit
+            // its result into a disabled/destroyed world. Observe faults.
+            if(indexTask76!=null)
+            {
+                var abandoned=indexTask76;indexTask76=null;
+                var cancellation=indexCancel76;indexCancel76=null;
+                cancellation?.Cancel();
+                _=abandoned.ContinueWith(t=>{var ignored=t.Exception;cancellation?.Dispose();},
+                    TaskScheduler.Default);
+            }
             SaveWorld(true);
         }
         void OnApplicationQuit() { ShutdownSave(); }
@@ -946,7 +1266,8 @@ namespace Unlimited.HybridWorld
         void Start()
         {
             if(worker)return;
-            CancelMining(); LoadIndex(); startupIndexReady=true;
+            using var diagnostic=Unlimited.StartupDiagnostics.Measure("HybridDensityPatchProbe.Start");
+            CancelMining(); BeginIndexLoad76();
             // Only the world coordinator owns the IMGUI callback. Density
             // workers must not register Unity's OnGUI message at all.
             var panel=GetComponent<HybridDensityGui68>();
@@ -1192,6 +1513,10 @@ namespace Unlimited.HybridWorld
         void Update()
         {
             if(worker || shuttingDown) return;
+            using var startupDiagnostic=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("HybridDensityPatchProbe.Update",false):default;
+            // Allow MapMagic and the player loop to advance while saved data is
+            // loading. Never restore/dig/save against a partial registry.
+            if(!PollIndex76())return;
             if(Keyboard.current!=null && Keyboard.current.f10Key.wasPressedThisFrame) ReportCaveZFighting();
             if(Keyboard.current!=null && Keyboard.current.f11Key.wasPressedThisFrame && !Keyboard.current.leftCtrlKey.isPressed && !Keyboard.current.rightCtrlKey.isPressed) {
                 if(Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed) RepairBakedCaveAtAim();
@@ -1542,6 +1867,7 @@ namespace Unlimited.HybridWorld
         }
         void ClearPatches() {
             CancelRestore70();
+            urgentRestore81=null;
             restoreFallback70.Clear();
             CancelUnifiedRoutes();
             foreach(var w in patches) if(w) { w.Restore(); Destroy(w.gameObject); }
@@ -2202,6 +2528,8 @@ namespace Unlimited.HybridWorld
         int safetyFrames;
         void LateUpdate()
         {
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("HybridDensityPatchProbe.LateUpdate",false):default;
+
             if(worker || safetyFrames <= 0) return;
             safetyFrames--;
             LiftPlayerAboveBuild(lastBuildBrush);
@@ -3168,11 +3496,19 @@ namespace Unlimited.HybridWorld
                 JobHandle.ScheduleBatchedJobs();
                 Unlimited.DigTiming.Count("66.bakeScheduled",1);
             }
-            public void PumpCompleted()
+            public void PumpCompleted(bool waitForOne74=false)
             {
                 for(int i=entries.Count-1;i>=0;i--) {
                     var e=entries[i];
-                    if(!e.handle.IsCompleted)continue;
+                    if(!e.handle.IsCompleted)
+                    {
+                        // Only the startup caller opts in; the regular path
+                        // remains non-blocking. Finish at most one unfinished
+                        // bake in this call, and only before the budget expires.
+                        if(!waitForOne74 || !StartupBudgetAvailable74())continue;
+                        waitForOne74=false;
+                        startupBakeWaits74++;
+                    }
                     using var timing=Unlimited.DigTiming.Measure("66.bakeAssign");
                     e.handle.Complete();
                     e.collider.sharedMesh=e.mesh;
@@ -3254,9 +3590,15 @@ namespace Unlimited.HybridWorld
             using(var bakes=budgeted?new PendingColliderBakes66():null) {
             using(var pipeline=new DensityMeshPipeline(field,localSections:true))
             foreach(int worldY in SortedBands(meshBands)) {
+                if(budgeted)StartupBudgetAvailable74(); // establish shared frame deadline
                 if(bakes!=null) {
                     bakes.PumpCompleted();
                     while(bakes.Count>=2) {
+                        // Free one slot rather than waiting for another rendered
+                        // frame while the player is behind the loading screen.
+                        if(StartupBudgetAvailable74())bakes.PumpCompleted(true);
+                        if(bakes.Count<2)break;
+                        if(Unlimited.WorldStartupGate.Loading)startupBakeYields74++;
                         Unlimited.DigTiming.Count("66.bakeYield",1);yield return null;
                         bakes.PumpCompleted();
                     }
@@ -3272,6 +3614,11 @@ namespace Unlimited.HybridWorld
                     if(budgeted) {
                         Unlimited.DigTiming.Count("61.scheduled",1);
                         while(!request.IsCompleted){
+                            // Finish() below completes the scheduled request
+                            // itself (as on the synchronous path). During normal
+                            // gameplay we still yield until it is ready.
+                            if(StartupBudgetAvailable74()){startupMeshWaits74++;break;}
+                            if(Unlimited.WorldStartupGate.Loading)startupJobYields74++;
                             Unlimited.DigTiming.Count("61.jobYield",1);yield return null;
                             bakes.PumpCompleted();
                         }
@@ -3281,11 +3628,21 @@ namespace Unlimited.HybridWorld
                     }
                     if(budgeted)Unlimited.DigTiming.Count("61.finished",1);
                 }
-                if(budgeted)yield return null;
+                // During gameplay preserve one section per slice. Startup can
+                // consume another section only while the shared budget remains.
+                // No collider or mesh is published early.
+                if(budgeted && !StartupBudgetAvailable74())
+                {
+                    if(Unlimited.WorldStartupGate.Loading)startupBudgetYields74++;
+                    yield return null;
+                }
             }
             if(bakes!=null) {
                 bakes.PumpCompleted();
                 while(bakes.Count>0) {
+                    if(StartupBudgetAvailable74())bakes.PumpCompleted(true);
+                    if(bakes.Count==0)break;
+                    if(Unlimited.WorldStartupGate.Loading)startupBakeYields74++;
                     Unlimited.DigTiming.Count("66.bakeYield",1);yield return null;
                     bakes.PumpCompleted();
                 }

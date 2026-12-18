@@ -55,6 +55,7 @@ public sealed class LionGuardianFirstPersonArmsSetup : IPreprocessBuildWithRepor
     }
     static bool Ensure(bool force)
     {
+        using var diagStartup=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianFirstPersonArmsSetup.Ensure");
         if(busy)return false;
         if(!force&&Names.All(n=>AssetDatabase.LoadAssetAtPath<Mesh>(Folder+n+".asset")))return true;
         busy=true;

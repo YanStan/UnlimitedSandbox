@@ -28,6 +28,7 @@ public sealed class LionGuardianJumpSetup : IPreprocessBuildWithReport
     static void Install() { Ensure(true); }
     static bool Ensure(bool force)
     {
+        using var diagStartup=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianJumpSetup.Ensure");
         if(!LionGuardianControllerRepair.Ensure())return false;
         var controller=AssetDatabase.LoadAssetAtPath<AnimatorController>(Controller);
         if(!controller || controller.layers.Length==0)return false;

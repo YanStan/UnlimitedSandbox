@@ -38,7 +38,9 @@ public sealed class RuntimePerformance : MonoBehaviour {
     internal static bool HideFarForest {get;private set;}
     void ScanSeams(){try{gaps.Clear();HybridDensityPatchProbe.InspectSeams(new StringBuilder());}catch(Exception e){Debug.LogException(e);}}
     void RestoreRender(){foreach(var kv in hidden)if(kv.Key)kv.Key.forceRenderingOff=kv.Value;hidden.Clear();foreach(var kv in terrainHidden)if(kv.Key)kv.Key.drawHeightmap=kv.Value;terrainHidden.Clear();}
-    void LateUpdate(){if(hideTerrain)foreach(var t in Terrain.activeTerrains)if(t){if(!terrainHidden.ContainsKey(t))terrainHidden.Add(t,t.drawHeightmap);t.drawHeightmap=false;}
+    void LateUpdate(){
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("RuntimePerformance.LateUpdate",false):default;
+if(hideTerrain)foreach(var t in Terrain.activeTerrains)if(t){if(!terrainHidden.ContainsKey(t))terrainHidden.Add(t,t.drawHeightmap);t.drawHeightmap=false;}
         var list=new List<Renderer>();if(hideDensity)HybridDensityPatchProbe.DensityRenderers(list);if(hideTrees)foreach(var t in TreeDistanceLod.Active)if(t)list.AddRange(t.GetComponentsInChildren<Renderer>());foreach(var r in list)if(r){if(!hidden.ContainsKey(r))hidden.Add(r,r.forceRenderingOff);r.forceRenderingOff=true;}}
     bool benchmarking;
     string benchmarkStatus="";

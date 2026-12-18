@@ -199,6 +199,8 @@ namespace Unlimited.Mobs
         }
         void Update()
         {
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("PlayerCombat.Update",false):default;
+
             // Do not put input after the knockback/health guard: those
             // conditions are unrelated to an accepted staff cast.
             HandleDesktopStaffInput();
@@ -430,6 +432,8 @@ namespace Unlimited.Mobs
         }
         void LateUpdate()
         {
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("PlayerCombat.LateUpdate",false):default;
+
             RegenerateHealth();
             if(!cam || !player)return;
             if(Unlimited.Items.InventoryRuntime.IsOpen || Unlimited.RuntimePerformance.IsOpen || player.IsWaitingForWorld)

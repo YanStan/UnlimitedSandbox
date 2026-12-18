@@ -16,6 +16,14 @@ namespace Unlimited.HybridWorld
         SavedPatch restoreTarget70;
         int restoreFrame70 = -1;
         readonly HashSet<Vector2Int> restoreFallback70 = new();
+        // Once per startup transaction, report elapsed time versus time spent
+        // inside MoveNext. Neither count changes the scheduler or its yields.
+        long restoreStarted73, restoreSliceTicks73;
+        int restoreSlices73, restoreNeighbours73;
+        static long RestoreClock73()=>System.Diagnostics.Stopwatch.GetTimestamp();
+        static string RestoreMs73(long ticks)=>(ticks*1000.0/System.Diagnostics.Stopwatch.Frequency)
+            .ToString("F1",System.Globalization.CultureInfo.InvariantCulture);
+
 
         sealed class RestoreNeighbour70
         {
@@ -27,23 +35,37 @@ namespace Unlimited.HybridWorld
         void StartRestore70(SavedPatch item)
         {
             restoreTarget70 = item;
+            restoreStarted73=Unlimited.WorldStartupGate.Loading?RestoreClock73():0;
+            restoreSliceTicks73=0;restoreSlices73=0;restoreNeighbours73=0;
             restoreWork70 = BuildSavedPatch70(item);
             Unlimited.DigTiming.Count("70.restoreScheduled", 1);
         }
 
-        void DisposeRestore70()
+        void DisposeRestore70(string outcome)
         {
             var work = restoreWork70;
+            var item = restoreTarget70;
             restoreWork70 = null;
             restoreTarget70 = null;
-            (work as IDisposable)?.Dispose();
+            try { (work as IDisposable)?.Dispose(); }
+            finally
+            {
+                if(restoreStarted73!=0 && item!=null)
+                {
+                    Unlimited.StartupDiagnostics.LogLoop("STEP73 RESTORE x="+item.x+" z="+item.z+
+                        " result="+outcome+" wallMs="+RestoreMs73(RestoreClock73()-restoreStarted73)+
+                        " mainSliceMs="+RestoreMs73(restoreSliceTicks73)+" slices="+restoreSlices73+
+                        " neighbours="+restoreNeighbours73+" pending="+pending.Count);
+                }
+                restoreStarted73=0;
+            }
         }
 
         void CancelRestore70()
         {
             if (restoreWork70 == null) return;
             using var timing = Unlimited.DigTiming.Measure("70.restoreCancel");
-            DisposeRestore70();
+            DisposeRestore70("cancelled");
             Unlimited.DigTiming.Count("70.restoreCancelled", 1);
         }
 
@@ -55,8 +77,16 @@ namespace Unlimited.HybridWorld
             var item = restoreTarget70;
             try
             {
-                if (restoreWork70.MoveNext()) return;
-                DisposeRestore70();
+                bool more;
+                if(restoreStarted73!=0)
+                {
+                    long begin=RestoreClock73();
+                    try { more=restoreWork70.MoveNext(); }
+                    finally {restoreSlices73++;restoreSliceTicks73+=RestoreClock73()-begin;}
+                }
+                else more=restoreWork70.MoveNext();
+                if(more)return;
+                DisposeRestore70(pending.ContainsKey(new Vector2Int(item.x,item.z))?"notCommitted":"committed");
             }
             catch (Exception ex)
             {
@@ -65,7 +95,7 @@ namespace Unlimited.HybridWorld
                 var address = new Vector2Int(item.x, item.z);
                 restoreFallback70.Add(address);
                 restoreRetry[address] = Time.unscaledTime + 0.15f;
-                try { DisposeRestore70(); }
+                try { DisposeRestore70("fallback"); }
                 catch (Exception cleanup) { Debug.LogError("[HybridRestore70] Cleanup: " + cleanup); }
                 Unlimited.DigTiming.Count("70.restoreFallback", 1);
                 Unlimited.DigTiming.Note("[HybridRestore70] " + ex.GetType().Name + ": " + ex.Message.Replace('\r', ' ').Replace('\n', ' '));
@@ -117,6 +147,7 @@ namespace Unlimited.HybridWorld
                     neighbours.Add(new RestoreNeighbour70 { worker = n, previous = n.patch });
                     watchedTerrains.Add(n.terrain);
                 }
+                restoreNeighbours73=neighbours.Count;
                 var go = new GameObject("Hybrid Patch State");
                 go.transform.SetParent(transform, false);
                 staged = go.AddComponent<HybridDensityPatchProbe>();
@@ -204,9 +235,13 @@ namespace Unlimited.HybridWorld
                     restoreRetry.Remove(address);
                     restoreFallback70.Remove(address);
                     committed = true;
-                    // Leave the ordinary route scheduler its original 150 ms
-                    // selection interval before staging another saved column.
-                    nextLoad = Time.unscaledTime + 0.15f;
+                    // Preserve the ordinary route scheduler’s 150 ms selection
+                    // interval when there is route work or gameplay is live.
+                    // A completed, fully validated startup transaction can
+                    // schedule the next column without an artificial 40 ms
+                    // gap. Keep retries and route/gameplay fairness unchanged.
+                    nextLoad = Time.unscaledTime + (Unlimited.WorldStartupGate.Loading &&
+                        routeWork==null && routeQueue.Count==0 ? 0f : RestoreSelectionInterval71);
                     foreach (var entry in neighbours)
                     {
                         var n = entry.worker;

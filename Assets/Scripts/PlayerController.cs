@@ -304,6 +304,7 @@ public class PlayerController : MonoBehaviour
         using var timing66=Unlimited.DigTiming.Measure("66.playerRestoredWorld");
         if (!restoringPosition) return false;
         if (Time.unscaledTime < nextFloorCheck) return true;
+        using var startupDiagnostic=Unlimited.StartupDiagnostics.Measure("PlayerController.WaitForRestoredWorld",false);
         nextFloorCheck = Time.unscaledTime + .12f;
         using var timing = Unlimited.DigTiming.Measure("playerFloorWait");
         using (Unlimited.DigTiming.Measure("playerFloorSync")) Physics.SyncTransforms();
@@ -326,7 +327,8 @@ public class PlayerController : MonoBehaviour
                 double3.zero,out float height) && original.y >= height - 1.25f;
             // Give a genuinely underground spawn time to restore its cave
             // colliders. A new scene/above-ground spawn can recover much sooner.
-            if (visualsReady && (elapsed >= 20f || (elapsed >= 1f && (!restoredFromSave || aboveSurface))))
+            if (visualsReady && ((elapsed >= 20f && (!initialWorldGate || !restoredFromSave || aboveSurface)) ||
+                (elapsed >= 1f && (!restoredFromSave || aboveSurface))))
                 ready = TrySurfaceRecovery(original,out safeFeet,out floor,!runtimeRecovery65);
         }
         Unlimited.DigTiming.StartupState("playerFloorReady",ready?1:0);
@@ -436,6 +438,8 @@ public class PlayerController : MonoBehaviour
 
     private void LateUpdate()
     {
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("PlayerController.LateUpdate",false):default;
+
         if (Time.unscaledTime < nextPositionSave) return;
         nextPositionSave = Time.unscaledTime + Mathf.Max(1f, positionSaveInterval);
         SavePosition();
@@ -446,6 +450,7 @@ public class PlayerController : MonoBehaviour
 
     private void Start()
     {
+        using var startupDiagnostic=Unlimited.StartupDiagnostics.Measure("PlayerController.Start");
         controller = GetComponent<CharacterController>();
         if (controller == null) controller = gameObject.AddComponent<CharacterController>();
         flying = false;
@@ -490,6 +495,7 @@ public class PlayerController : MonoBehaviour
         lionVisual = GetComponent<LionGuardianPlayerVisual>();
         if (!lionVisual) lionVisual = gameObject.AddComponent<LionGuardianPlayerVisual>();
         lionVisual.Initialize(playerCamera);
+        Unlimited.StartupDiagnostics.Mark("Player visual initialized");
         homePosition=transform.position; homeRotation=transform.rotation;
         combat = GetComponent<Unlimited.Mobs.PlayerCombat>();
         if (!combat) combat=gameObject.AddComponent<Unlimited.Mobs.PlayerCombat>();
@@ -527,7 +533,8 @@ public class PlayerController : MonoBehaviour
             Unlimited.DigTiming.StartupState("66.playerFlying",flying?1:0);
             Unlimited.DigTiming.StartupState("66.playerDtMs",Mathf.RoundToInt(Time.deltaTime*1000f));
         }
-        if (!Unlimited.WorldStartupGate.Loading && Keyboard.current != null && Keyboard.current.f6Key.wasPressedThisFrame)
+        if ((!Unlimited.WorldStartupGate.Loading || (initialWorldGate && initialWorldGate.DeadlineReached75)) &&
+            Keyboard.current != null && Keyboard.current.f6Key.wasPressedThisFrame)
         {
             TeleportHome();return;
         }

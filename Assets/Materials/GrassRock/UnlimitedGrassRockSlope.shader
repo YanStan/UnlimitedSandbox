@@ -40,6 +40,9 @@ Shader "Unlimited/Grass Rock Slope Blend"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_HybridHoleTexture);
+            // STEP77: global linear albedo, shared by all terrain/density materials.
+            TEXTURE2D(_UnlimitedGrassBaked77); SAMPLER(sampler_UnlimitedGrassBaked77);
+            float _UnlimitedGrassBaked77Ready;
             TEXTURE2D(_ExcavatedSoil); SAMPLER(sampler_ExcavatedSoil);
             CBUFFER_START(UnityPerMaterial)
                 float _ExcavatedBlend;
@@ -204,6 +207,21 @@ Shader "Unlimited/Grass Rock Slope Blend"
 
                 return color;
             }
+            // Two world-aligned lookups decorrelate the repeating 2 m tile.
+            // Add only a subtle second pattern: retain primary micro-detail
+            // instead of averaging it away. Both use explicit pre-branch gradients.
+            float2 GrassRotate77(float2 q)
+            {
+                return float2(0.8*q.x+0.6*q.y,-0.6*q.x+0.8*q.y)*0.873;
+            }
+            float3 GrassBaked77(float2 worldXZ, float2 dx, float2 dy)
+            {
+                float2 uv=worldXZ*0.5;
+                float3 primary=SAMPLE_TEXTURE2D_GRAD(_UnlimitedGrassBaked77,sampler_UnlimitedGrassBaked77,uv,dx,dy).rgb;
+                float3 secondary=SAMPLE_TEXTURE2D_GRAD(_UnlimitedGrassBaked77,sampler_UnlimitedGrassBaked77,
+                    GrassRotate77(uv)+float2(0.371,0.719),GrassRotate77(dx),GrassRotate77(dy)).rgb;
+                return saturate(primary+(secondary-float3(0.1776980,0.2438300,0.0700521))*0.25);
+            }
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 P = input.worldPos;
@@ -256,7 +274,14 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 float3 rockLit = 0;
                 UNITY_BRANCH
                 if (w < 1.0) {
-                    float3 grassColor = GrassColor(P, grassFootprint);
+                    float3 grassColor;
+                    // Entire draw call uses the baked path when the imported
+                    // resource was bound. Old procedural grass is a safety fallback.
+                    UNITY_BRANCH
+                    if (_UnlimitedGrassBaked77Ready > 0.5)
+                        grassColor = GrassBaked77(P.xz,oreDx.xz,oreDy.xz);
+                    else
+                        grassColor = GrassColor(P,grassFootprint);
                     grassLit = grassColor * ((0.22+0.18*saturate(N.y)).xxx + ml.color*(diffuse*1.15)) + (pow(nh,48.0)*0.035).xxx;
                 }
                 UNITY_BRANCH

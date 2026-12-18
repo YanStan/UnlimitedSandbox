@@ -5,62 +5,30 @@ using Unlimited.HybridWorld;
 
 namespace Unlimited
 {
-    // The camera stays active behind an opaque loading screen: Unity can
-    // compile the real scene's shader variants and stream their textures.
-    // Do not stop Time.timeScale, which could stop third-party generation.
+    // Critical startup only. MapMagic, cave routes, texture streaming and
+    // noncritical saved columns continue after the player is released.
     [DisallowMultipleComponent]
     public sealed class WorldStartupGate : MonoBehaviour
     {
         public static bool Loading { get; private set; }
         GameObject screen;
         Text label;
-        float began, quietSince=-1f, nextLog;
-        int lastTerrainSignature;
-        bool terrainSeen, haveSignature, started;
+        float began, nextLog;
+        bool terrainSeen, started, targetReported75;
         string lastReason;
-        const float QuietSeconds=1.5f;
-#if UNITY_EDITOR
-        bool surfacePassesQueued;
-        readonly System.Collections.Generic.HashSet<string> warmedPasses=new();
-        void WarmMaterial(Material mat)
-        {
-            if(!mat || !mat.shader || !mat.shader.isSupported)return;
-            // Compile the actual material keyword variants, including those
-            // outside the first camera direction, before exposing gameplay.
-            // Skip Meta (lightmap baking) and editor-only selection passes.
-            string key=mat.shader.name+"|"+string.Join(",",mat.shaderKeywords);
-            for(int i=0;i<mat.passCount;i++)
-            {
-                var pass=mat.GetPassName(i)??"";
-                if(pass.IndexOf("Meta",System.StringComparison.OrdinalIgnoreCase)>=0 ||
-                   pass.IndexOf("SceneSelection",System.StringComparison.OrdinalIgnoreCase)>=0 ||
-                   pass.IndexOf("ScenePicking",System.StringComparison.OrdinalIgnoreCase)>=0)continue;
-                if(!warmedPasses.Add(key+"|"+i))continue;
-                try {
-                    if(!UnityEditor.ShaderUtil.IsPassCompiled(mat,i))
-                        UnityEditor.ShaderUtil.CompilePass(mat,i,false);
-                }catch(System.Exception e){Debug.LogWarning("[WorldStartup] Shader prewarm "+mat.name+": "+e.Message,this);}
-            }
-        }
-        void QueueSurfacePasses(Vector3 p)
-        {
-            foreach(var t in Terrain.activeTerrains)if(t && t.drawHeightmap)WarmMaterial(t.materialTemplate);
-            foreach(var world in FindObjectsByType<UndergroundCaveWorld>(FindObjectsSortMode.None))
-                if(world && world.isActiveAndEnabled)WarmMaterial(world.material);
-            // Active renderers in the playable starting area. Use shared
-            // materials so this never creates duplicate material instances.
-            foreach(var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
-                if(r && r.enabled && r.bounds.SqrDistance(p)<200f*200f)
-                    foreach(var mat in r.sharedMaterials)WarmMaterial(mat);
-            surfacePassesQueued=true;
-        }
-#endif
+        string diagnosticDetail;
+        internal const float CriticalRadius75=2f;
+        internal const float TargetSeconds75=20f;
+        float Elapsed75=>StartupDiagnostics.ElapsedSeconds75;
+        internal bool DeadlineReached75=>Elapsed75>=TargetSeconds75;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState(){Loading=false;}
 
         internal void Begin()
         {
             started=true;Loading=true;began=Time.unscaledTime;nextLog=began;
+            targetReported75=false;
+            StartupDiagnostics.Mark("WorldStartupGate.Begin STEP75 criticalRadius=2m target=20s; no unsafe timeout");
             screen=new GameObject("Unlimited - world loading",typeof(RectTransform),
                 typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             var canvas=screen.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
@@ -77,9 +45,9 @@ namespace Unlimited
             background.GetComponent<Image>().color=new Color(.035f,.055f,.075f,1f);
             MakeText(background.transform,"UNLIMITED",52,new Vector2(0,85),new Color(.88f,.94f,1f),true);
             label=MakeText(background.transform,"Loading world...",26,new Vector2(0,-5),Color.white,false);
-            MakeText(background.transform,"Preparing geometry and textures. Please wait.",21,new Vector2(0,-66),
+            MakeText(background.transform,"Preparing a safe starting point...",21,new Vector2(0,-66),
                 new Color(.65f,.74f,.82f),false);
-            Debug.Log("[WorldStartup] Waiting for initial geometry and textures; gameplay locked.",this);
+            Debug.Log("[WorldStartup] Waiting only for a safe starting point; other content streams later.",this);
         }
         Text MakeText(Transform parent,string value,int size,Vector2 center,Color color,bool bold)
         {
@@ -96,108 +64,78 @@ namespace Unlimited
 
         bool Wait(string reason)
         {
-            quietSince=-1f;
-#if UNITY_EDITOR
-            if(reason!="Streaming textures" && reason!="Compiling scene shaders")surfacePassesQueued=false;
-#endif
             Report(reason);
             return false;
         }
         void Report(string reason)
         {
-            if(label)label.text=reason+"  ·  "+Mathf.FloorToInt(Time.unscaledTime-began)+" s";
+            StartupDiagnostics.Reason(reason,diagnosticDetail);
+            float elapsed=Elapsed75;
+            if(elapsed>=TargetSeconds75 && !targetReported75)
+            {
+                targetReported75=true;
+                StartupDiagnostics.Mark("STEP75 TARGET MISSED; still waiting for safety: "+reason);
+            }
+            if(label)label.text=reason+"  ·  "+Mathf.FloorToInt(elapsed)+" s"+
+                (DeadlineReached75 && !Application.isMobilePlatform ? "\nF6: return to home spawn (optional)" : "");
             if(reason!=lastReason || Time.unscaledTime>=nextLog)
             {
                 Debug.Log("[WorldStartup] "+reason,this);lastReason=reason;nextLog=Time.unscaledTime+5f;
             }
         }
 
-        // Validate the initial set of active terrain tiles, including drafts
-        // around the player rather than only the one directly below the feet.
-        // A finite scene is not required to generate nonexistent neighbours.
-        bool TerrainReady(Vector3 p,out int signature,out string reason)
+        // Only the actual terrain footprint under the spawn can block
+        // entry. A nearby draft or distant missing tile is not a blocker.
+        // Prefer a valid full tile when MapMagic has overlapping draft/main.
+        bool TerrainReady(Vector3 p,out string reason)
         {
-            signature=0;reason=null;
+            reason=null;
             var tiles=Terrain.activeTerrains;
             if(tiles.Length>0)terrainSeen=true;
             var cave=FindFirstObjectByType<UndergroundCaveWorld>();
             bool needTerrain=terrainSeen || (cave && cave.isActiveAndEnabled);
-            bool underPlayer=false;
+            string blocked=null;
             foreach(var tile in tiles)
             {
-                if(!tile || !tile.isActiveAndEnabled)continue;
+                if(!tile || !tile.isActiveAndEnabled || !tile.drawHeightmap || !tile.terrainData)continue;
                 var d=tile.terrainData;
-                if(!d){reason="Generating terrain data";return false;}
                 var o=tile.GetPosition();var size=d.size;
-                bool contains=p.x>=o.x && p.x<=o.x+size.x && p.z>=o.z && p.z<=o.z+size.z;
-                float dx=Mathf.Max(0f,Mathf.Max(o.x-p.x,p.x-o.x-size.x));
-                float dz=Mathf.Max(0f,Mathf.Max(o.z-p.z,p.z-o.z-size.z));
-                // MapMagic deliberately uses distant draft terrain for LOD.
-                // It must not make initial loading wait forever for a main
-                // detail tile outside the nearby detail streaming range.
-                if(dx*dx+dz*dz>200f*200f)continue;
-                if(!tile.drawHeightmap)
+                if(p.x<o.x || p.x>o.x+size.x || p.z<o.z || p.z>o.z+size.z)continue;
+                if(Mathf.Approximately(size.x,1024f) && Mathf.Approximately(size.z,1024f) &&
+                    d.heightmapResolution<1025)
                 {
-                    // Disabled tiles are sometimes kept as MapMagic's cache.
-                    // They are not part of the initial rendered world.
+                    blocked="Generating terrain beneath player";
+                    diagnosticDetail=$"tile={tile.name} height={d.heightmapResolution} required=1025";
                     continue;
                 }
-                if(Mathf.Approximately(size.x,1024f)&&Mathf.Approximately(size.z,1024f)&&d.heightmapResolution<1025)
-                {reason="Generating full-resolution terrain";return false;}
-                var collider=tile.GetComponent<TerrainCollider>();
-                if(!collider || !collider.enabled || collider.terrainData!=d)
-                {reason="Preparing terrain collision";return false;}
+                var c=tile.GetComponent<TerrainCollider>();
+                if(!c || !c.enabled || c.terrainData!=d){blocked="Preparing starting terrain collision";continue;}
                 if(tile.materialTemplate && (!tile.materialTemplate.shader || !tile.materialTemplate.shader.isSupported))
-                {reason="Waiting for terrain shader";return false;}
-                if(contains)underPlayer=true;
-                // Commutative hash: terrain array order may change every frame.
-                unchecked {
-                    int h=tile.GetHashCode();h=h*31+d.GetHashCode();h=h*31+o.GetHashCode();
-                    h=h*31+d.heightmapResolution;h=h*31+d.alphamapResolution;
-                    h=h*31+(tile.materialTemplate?tile.materialTemplate.GetHashCode():0);
-                    signature+=h;
-                }
+                {blocked="Waiting for starting terrain shader";continue;}
+                diagnosticDetail=null;
+                return true;
             }
-            if(needTerrain && !underPlayer){reason="Loading terrain around player";return false;}
-            return true;
+            if(!needTerrain)return true;
+            reason=blocked??"Loading terrain beneath player";return false;
         }
 
         internal bool Ready(Vector3 p)
         {
-            if(!Materials.RuntimeSurfaceCache.Initialized)return Wait("Preparing surface textures");
-            if(!TerrainReady(p,out int signature,out string reason))return Wait(reason);
-            if(!haveSignature||lastTerrainSignature!=signature)
-            {
-                haveSignature=true;lastTerrainSignature=signature;quietSince=-1f;
-#if UNITY_EDITOR
-                surfacePassesQueued=false;
-#endif
-            }
+            using var diagnostic=StartupDiagnostics.Measure("WorldStartupGate.Ready",false);
+            StartupDiagnostics.Snapshot(p);diagnosticDetail=null;
+            if(!Materials.RuntimeSurfaceCache.Initialized)return Wait("Preparing essential surface textures");
+            if(!TerrainReady(p,out string reason))return Wait(reason);
+            if(!HybridDensityPatchProbe.CriticalStartupReady75(p,out reason))return Wait(reason);
             foreach(var cave in FindObjectsByType<UndergroundCaveWorld>(FindObjectsSortMode.None))
-                if(cave && cave.isActiveAndEnabled && !cave.InitialSurfacesReady(out reason))return Wait(reason);
-            if(!HybridDensityPatchProbe.InitialSurfacesReady(out reason))return Wait(reason);
-            // Keep rendering behind the opaque screen until the renderer has
-            // completed pending texture uploads and Editor shader compilation.
-            if(Texture.streamingTexturePendingLoadCount>0 || Texture.streamingTextureLoadingCount>0)
-                return Wait("Streaming textures");
-#if UNITY_EDITOR
-            if(!surfacePassesQueued)
-            {
-                Report("Precompiling surface shaders");
-                QueueSurfacePasses(p);quietSince=-1f;
-            }
-            if(UnityEditor.ShaderUtil.anythingCompiling)return Wait("Compiling scene shaders");
-#endif
-            if(quietSince<0f)quietSince=Time.unscaledTime;
-            Report("Finalizing world surfaces");
-            return Time.unscaledTime-quietSince>=QuietSeconds;
+                if(cave && cave.isActiveAndEnabled && !cave.CriticalSpawnReady75(p,out reason))return Wait(reason);
+            // No global texture count, shader warmup, distant terrain check or
+            // complete cave/route queue check here. PlayerController still
+            // verifies a real, stable floor and a clear capsule before release.
+            Report("Checking safe starting point");
+            return true;
         }
 
-        internal void Recenter(){quietSince=-1f;haveSignature=false;
-#if UNITY_EDITOR
-            surfacePassesQueued=false;
-#endif
-        }
+        internal void Recenter(){diagnosticDetail=null;}
         internal void WaitingForFloor(){Report("Waiting for a stable player floor");}
 
         internal void Complete()
@@ -205,7 +143,9 @@ namespace Unlimited
             if(!started)return;
             started=false;Loading=false;
             if(screen){screen.SetActive(false);Destroy(screen);}
-            Debug.Log("[WorldStartup] Ready after "+(Time.unscaledTime-began).ToString("F1")+" seconds.",this);
+            Debug.Log("[WorldStartup] Ready after "+Elapsed75.ToString("F1")+" seconds.",this);
+            StartupDiagnostics.Mark("STEP75 critical startup completed elapsed="+Elapsed75.ToString("F1")+"s target="+TargetSeconds75+"s");
+            StartupDiagnostics.Complete();
             Destroy(this);
         }
         void OnDestroy()

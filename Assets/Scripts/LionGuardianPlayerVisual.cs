@@ -565,6 +565,7 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
 
     public void Initialize(Camera camera)
     {
+        using var startupDiagnostic=Unlimited.StartupDiagnostics.Measure("LionGuardianPlayerVisual.Initialize");
         if (avatar || !camera) return;
         foreach (var other in GetComponents<LionGuardianPlayerVisual>())
             if (other != this && other.avatar) { enabled = false; return; }
@@ -824,6 +825,8 @@ public sealed class LionGuardianPlayerVisual : MonoBehaviour
 
     private void LateUpdate()
     {
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("LionGuardianPlayerVisual.LateUpdate",false):default;
+
         if (Time.unscaledTime >= nextReport)
         {
             nextReport = Time.unscaledTime + 2f;

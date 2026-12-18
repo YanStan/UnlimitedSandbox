@@ -19,6 +19,8 @@ public sealed class FarForest : MonoBehaviour {
  public void Dirty(Vector2Int k){if(owner){var tile=Key(k.x*owner.GridStep,k.y*owner.GridStep);if(chunks.ContainsKey(tile))dirty.Add(tile);}}
  Vector3 Middle(Vector2Int k)=>new Vector3((k.x+.5f)*Tile,0,(k.y+.5f)*Tile);
  void LateUpdate(){
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("FarForest.LateUpdate",false):default;
+
  using var profile53 = Unlimited.DigTiming.Measure("FarForest.LateUpdate");if(Unlimited.RuntimePerformance.HideFarForest)return;if(!owner||!owner.SpeciesReady||materials==null||materials.Length!=owner.Species.Count||!owner.PlayerTransform||!owner.SpawnClearingReady)return;var p=owner.PlayerTransform.position; p.y=0;float radius=Mathf.Min(farRadius,owner.radius);
  if(!ForestBenchmark.Running){if(terrains==null || Time.unscaledTime>=nextScan || (p-previous).sqrMagnitude>32*32){nextScan=Time.unscaledTime+.25f;var delta=p-previous;if(delta.sqrMagnitude>1)direction=delta.normalized;previous=p;terrains=Terrain.activeTerrains;int sig=0;unchecked{foreach(var t in terrains)if(t&&t.terrainData)sig+=t.GetEntityId().GetHashCode()*31+t.terrainData.GetEntityId().GetHashCode()+t.terrainData.heightmapResolution+(t.drawHeightmap?1:0);}if(sig!=signature){signature=sig;terrainVersion++;}
  queue.Clear();remove.Clear();foreach(var kv in chunks)if((Middle(kv.Key)-p).sqrMagnitude>(radius+96)*(radius+96))remove.Add(kv.Key);foreach(var k in remove){Destroy(chunks[k].mesh);chunks.Remove(k);dirty.Remove(k);}

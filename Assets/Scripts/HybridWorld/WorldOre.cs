@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Unlimited.Items;
 
 namespace Unlimited.HybridWorld
@@ -17,11 +18,44 @@ namespace Unlimited.HybridWorld
         static int worldSeed=12345;
         static readonly Material[] dropMaterials=new Material[4];
         static bool texturesReady;
+        // Step84 diagnostic only: the ore overlay has its own shader uniform.
+        // Keep texturesReady and every CPU geology/depth query intact.
+        static bool visualsOff84;
+        static int inputFrame84=-1;
+
+        static void HandleVisualTest84()
+        {
+            if(inputFrame84==Time.frameCount)return;
+            inputFrame84=Time.frameCount;
+            var kb=Keyboard.current;
+            if(kb==null || !kb.oKey.wasPressedThisFrame ||
+               !(kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed) ||
+               !(kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))return;
+            if(!texturesReady || Unlimited.WorldStartupGate.Loading)
+            {
+                InventoryRuntime.BuildMessage("Ore test: wait for world to load");
+                return;
+            }
+            using var timing=Unlimited.DigTiming.Measure("84.oreToggle");
+            visualsOff84=!visualsOff84;
+            // WorldOre.hlsl (latest Ironore2 patch):
+            // UNITY_BRANCH if (_UnlimitedOreReady<0.5 || mode<-.5) return baseColor;
+            // This bypasses all ore overlay math, including natural ore lookup
+            // and the procedural reference texture in the pixel shader.
+            // CPU queries, ore assets and the height atlas remain untouched.
+            Shader.SetGlobalFloat("_UnlimitedOreReady",visualsOff84?0f:1f);
+            string msg=(visualsOff84?"ORE SHADER OFF":"ORE SHADER ON")+
+                " | shaderReady="+Shader.GetGlobalFloat("_UnlimitedOreReady");
+            Unlimited.DigTiming.Count("84.oreSwitch",1);
+            Unlimited.DigTiming.Note("[OreAB84] "+msg);
+            Debug.Log("[OreAB84] "+msg);
+            InventoryRuntime.BuildMessage(msg);
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
-            worldSeed=12345; texturesReady=false; nextGround=0; groundDirty=false;
+            worldSeed=12345; texturesReady=false; visualsOff84=false; inputFrame84=-1; nextGround=0; groundDirty=false;
             if(ground)Object.Destroy(ground);
             ground=null; groundCount=0; lastDepthState=-1; groundFormatWarning=false;
             System.Array.Clear(groundTiles,0,groundTiles.Length);
@@ -49,7 +83,7 @@ namespace Unlimited.HybridWorld
             if(copper)Shader.SetGlobalTexture("_UnlimitedCopperOre",copper);
             if(tin)Shader.SetGlobalTexture("_UnlimitedTinOre",tin);
             texturesReady=true;
-            Shader.SetGlobalFloat("_UnlimitedOreReady",1f);
+            Shader.SetGlobalFloat("_UnlimitedOreReady",visualsOff84?0f:1f);
         }
         static int FloorDiv(int a,int b)=>a>=0?a/b:-(-(a+1)/b)-1;
 
@@ -136,7 +170,14 @@ namespace Unlimited.HybridWorld
                 if(groundTiles[i]==tile)groundRefresh[i]=true;
         }
         internal static void UpdateGround(Vector3 position) {
+            // Existing caller runs every frame. Handle input even on frames
+            // on which the regular 0.5s depth atlas refresh is throttled.
+            HandleVisualTest84();
+            Unlimited.DigTiming.StartupState("84.oreVisualsOff",visualsOff84?1:0);
+            Unlimited.DigTiming.StartupState("84.oreShaderReady",texturesReady && !visualsOff84?1:0);
+            Unlimited.DigTiming.StartupState("84.oreAtlasTiles",groundCount);
             if(Time.unscaledTime<nextGround)return;
+            using var timing84=Unlimited.DigTiming.Measure("84.oreGroundUpdate");
             nextGround=Time.unscaledTime+0.5f;
             if(!SystemInfo.SupportsTextureFormat(TextureFormat.RFloat)||!SystemInfo.supports2DArrayTextures) {
                 if(!groundFormatWarning) {
@@ -156,7 +197,10 @@ namespace Unlimited.HybridWorld
                 if(!ground) {ground=new Texture2DArray(129,129,9,TextureFormat.RFloat,false,true);ground.wrapMode=TextureWrapMode.Clamp;ground.filterMode=FilterMode.Bilinear;}
                 if(groundTiles[count]!=t || groundData[count]!=t.terrainData ||
                     groundBounds[count]!=bounds || groundOrigins[count]!=o || groundSizes[count]!=size || groundRefresh[count]) {
-                    for(int z=0;z<129;z++)for(int x=0;x<129;x++)groundPixels[z*129+x]=o.y+t.terrainData.GetInterpolatedHeight(x/128f,z/128f);
+                    using var tileTiming84=Unlimited.DigTiming.Measure("84.oreGroundTile");
+                    Unlimited.DigTiming.Count("84.oreGroundRefreshedTile",1);
+                    using(Unlimited.DigTiming.Measure("84.oreGroundSample"))
+                        for(int z=0;z<129;z++)for(int x=0;x<129;x++)groundPixels[z*129+x]=o.y+t.terrainData.GetInterpolatedHeight(x/128f,z/128f);
                     if(groundCache[count]==null)groundCache[count]=new float[129*129];
                     System.Array.Copy(groundPixels,groundCache[count],groundPixels.Length);
                     ground.SetPixelData(groundPixels,0,count);groundTiles[count]=t;groundBounds[count]=bounds;
@@ -168,10 +212,14 @@ namespace Unlimited.HybridWorld
             // Invalidate slots beyond the active count so recycled MapMagic
             // tiles cannot resurrect an old or already replaced heightfield.
             for(int i=count;i<groundTiles.Length;i++){groundTiles[i]=null;groundData[i]=null;}
-            if(groundDirty){ground.Apply(false,false);groundDirty=false;}
+            if(groundDirty){
+                using(Unlimited.DigTiming.Measure("84.oreGroundApply"))ground.Apply(false,false);
+                groundDirty=false;
+            }
             if(ground)Shader.SetGlobalTexture("_UnlimitedOreGround",ground);
             Shader.SetGlobalVectorArray("_UnlimitedOreGroundBounds",groundBounds);
             groundCount=count;
+            Unlimited.DigTiming.StartupState("84.oreAtlasTiles",groundCount);
             Shader.SetGlobalFloat("_UnlimitedOreGroundCount",count);
             ReportIronDepth(position);
         }

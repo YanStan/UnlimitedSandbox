@@ -31,6 +31,14 @@ namespace Unlimited.Mobs
         const int OtherMobDensityMultiplier=3;
         const int OphanimJellyfishRateDivisor=4;
         const int AttemptsPerTick = 6;
+        // Step86: rates are limited by real time, NOT by FPS or geometry
+        // revisions. Do not accumulate missed probes after a slow frame.
+        const float SurfaceProbeInterval86=.5f;
+        const float CaveProbeInterval86=.5f;
+        const float EntranceProbeInterval86=1f;
+        float nextSurfaceProbe86,nextCaveProbe86;
+        int surfaceAttemptsRemaining85;
+        int surfaceScanFrame85=-1;
         // The previous 16-mob shared cave budget gave each equally weighted
         // species about 8 slots. Foxes now have 4; trolls retain 8.
         // Spacing of foxes also increases by sqrt(2), doubling area per fox.
@@ -39,6 +47,10 @@ namespace Unlimited.Mobs
         const int FoxDensityDivisor=4;
         const int PreviousFoxDensityDivisor=2;
         const int CaveAttemptsPerScan=30;
+        // Preserve the candidate sequence and population caps, but search
+        // exactly one candidate per due probe, spread across real seconds.
+        int caveAttemptsRemaining85;
+        int caveScanFrame85=-1;
         float nextCaveScan;
         int lastCaveGeometryRevision=-1;
         Vector3 lastCaveScanPosition;
@@ -47,8 +59,8 @@ namespace Unlimited.Mobs
         struct Live
         {
             public TestMonster mob;
-            public float radius;
-            public bool bloodstone, starterSpecies, caveSpecies;
+            public float radius, loadRadiusSquared86;
+            public bool bloodstone, starterSpecies, caveSpecies, foxSpecies86;
         }
         sealed class Rule
         {
@@ -71,10 +83,65 @@ namespace Unlimited.Mobs
         bool hasLastPosition;
         float suppressedUntil,nextFailureReport;
         bool realmKnown,lastCaveRealm;
-        float nextBiomeCull,nextRealmProbe;
-        Vector3 lastRealmProbePosition;
+        float nextBiomeCull;
+        // Share the player realm query between Tick and TickCaves. Ordinary
+        // motion samples it at 4Hz; large moves invalidate the cache early.
+        const float PlayerRealmInterval86=.25f;
+        float nextPlayerRealmProbe86;
+        bool playerRealmCached86,playerUnderground86;
+        Vector3 lastPlayerRealmPosition86;
+
+        bool PlayerIsUnderground86(Vector3 origin)
+        {
+            float now=Time.unscaledTime;
+            if(!playerRealmCached86 || now>=nextPlayerRealmProbe86 ||
+                (origin-lastPlayerRealmPosition86).sqrMagnitude>25f)
+            {
+                using var timing=Unlimited.DigTiming.Measure("86.playerRealmProbe");
+                Unlimited.DigTiming.Count("86.playerRealmQueries",1);
+                playerUnderground86=IsUnderground(origin);
+                playerRealmCached86=true;
+                nextPlayerRealmProbe86=now+PlayerRealmInterval86;
+                lastPlayerRealmPosition86=origin;
+            }
+            return playerUnderground86;
+        }
 
         public int ActiveCount => active.Count;
+
+        // Step83: diagnostic-only A/B test. Preserve existing runtime mobs
+        // and their gameplay state; disable their entire GameObject hierarchy.
+        readonly HashSet<GameObject> suspended83 = new();
+        internal int SetDiagnosticSuspended83(bool suspend)
+        {
+            using var timing=Unlimited.DigTiming.Measure("83.mobToggle");
+            caveAttemptsRemaining85=0;surfaceAttemptsRemaining85=0;
+            playerRealmCached86=false;
+            if(suspend)
+            {
+                suspended83.Clear();
+                foreach(var entry in active)
+                {
+                    if(!entry.mob || !entry.mob.gameObject.activeInHierarchy)continue;
+                    var root=entry.mob.gameObject;
+                    suspended83.Add(root);
+                    root.SetActive(false);
+                }
+                return suspended83.Count;
+            }
+            // If the player moved during the test, discard distant encounters
+            // via the normal culling path BEFORE reactivating remaining mobs.
+            CullOutside();
+            int resumed=0;
+            foreach(var entry in active)
+            {
+                if(!entry.mob)continue;
+                var root=entry.mob.gameObject;
+                if(suspended83.Contains(root)){root.SetActive(true);resumed++;}
+            }
+            suspended83.Clear();
+            return resumed;
+        }
 
         public WorldMobStreaming(Transform player, Vector3 home, MobCatalog.Entry[] entries,
             Func<MobCatalog.Entry, Vector3, Quaternion, TestMonster> create)
@@ -160,13 +227,11 @@ namespace Unlimited.Mobs
 
         public void Tick(int limit,float interval,float maxSpawnSpeed)
         {
+            using var timing=Unlimited.DigTiming.Measure("83.mobWorldTick");
             if(!player){Clear();return;}
             TickCaves(limit);
             Vector3 origin=player.position;
-            bool cave=lastCaveRealm;
-            if(!realmKnown || Time.unscaledTime>=nextRealmProbe || (origin-lastRealmProbePosition).sqrMagnitude>25f) {
-                cave=IsUnderground(origin);nextRealmProbe=Time.unscaledTime+.25f;lastRealmProbePosition=origin;
-            }
+            bool cave=PlayerIsUnderground86(origin);
             // Surface encounters cannot persist underground. Cave creatures
             // are allowed to cross the entrance and burn rather than vanish.
             // The zone switch is based on the actual player position, not home altitude.
@@ -183,7 +248,7 @@ namespace Unlimited.Mobs
             }
             // A separate, geometry-driven cave path populated the local
             // underground area already. The old surface timer never gates it.
-            if(cave)return;
+            if(cave){surfaceAttemptsRemaining85=0;return;}
             // Both starter species share half the previous total population
             // budget. Other mobs keep their original budget and global cap.
             int otherLimit=Mathf.Min(16,limit);
@@ -194,7 +259,7 @@ namespace Unlimited.Mobs
             TrimPopulation(false,otherLimit,ref others);
 
             int totalFree=Mathf.Min(16,limit)-active.Count;
-            if(totalFree<=0)return;
+            if(totalFree<=0){surfaceAttemptsRemaining85=0;return;}
             float now=Time.time;
             if(hasLastPosition && maxSpawnSpeed>0f && Time.unscaledDeltaTime>0f)
             {
@@ -204,15 +269,31 @@ namespace Unlimited.Mobs
             }
             lastPosition=origin;
             hasLastPosition=true;
-            if(Time.unscaledTime<suppressedUntil || (starters>=starterLimit && others>=otherLimit) || now<nextSpawn)return;
-            // Empty worlds retry cheaply until the first valid encounter; the
-            // baseline 9x spawn interval still applies, adjusted for the selected pool.
-            nextSpawn=now+(active.Count==0?.5f:interval/OtherMobDensityMultiplier);
-            int starterFree=Mathf.Min(totalFree,starterLimit-starters),otherFree=Mathf.Min(totalFree,otherLimit-others);
-            // One successful encounter per tick. Never instantiate an entire
-            // 30m region in a single frame after a teleport.
-            for(int attempt=0;attempt<AttemptsPerTick;attempt++)
+            if(Time.unscaledTime<suppressedUntil || (starters>=starterLimit && others>=otherLimit))
+            {surfaceAttemptsRemaining85=0;return;}
+            float realNow=Time.unscaledTime;
+            if(surfaceScanFrame85==Time.frameCount || realNow<nextSurfaceProbe86)return;
+            if(surfaceAttemptsRemaining85==0)
             {
+                if(now<nextSpawn)return;
+                // Empty worlds retry cheaply until the first valid encounter;
+                // preserve the original cadence and all six attempts.
+                nextSpawn=now+(active.Count==0?.5f:interval/OtherMobDensityMultiplier);
+                surfaceAttemptsRemaining85=AttemptsPerTick;
+                Unlimited.DigTiming.Count("85.surfaceMobScanStarted",1);
+            }
+            surfaceScanFrame85=Time.frameCount;
+            nextSurfaceProbe86=realNow+SurfaceProbeInterval86;
+            int starterFree=Mathf.Min(totalFree,starterLimit-starters),otherFree=Mathf.Min(totalFree,otherLimit-others);
+            using var surfaceTiming=Unlimited.DigTiming.Measure("85.surfaceMobSpawnSlice");
+            // One candidate per 0.5s, no burst or catch-up. The single-iteration
+            // loop retains the existing early rejection/continue paths.
+            for(int performed=0;performed<1 && surfaceAttemptsRemaining85>0;performed++)
+            {
+                Unlimited.DigTiming.Count("86.surfaceSpawnProbe",1);
+                int attempt=AttemptsPerTick-surfaceAttemptsRemaining85;
+                surfaceAttemptsRemaining85--;
+                Unlimited.DigTiming.Count("85.surfaceMobSpawnAttempt",1);
                 // Put the first encounter in normal viewing range, and then
                 // expand the search if nearby colliders have not streamed in.
                 float max=(active.Count==0 && attempt<10)?25f:SpawnMax;
@@ -243,11 +324,16 @@ namespace Unlimited.Mobs
                     if(!IsBloodstone(rule.entry) || count==1 || !TryPlan(rule.entry,1,origin,center,cave))continue;
                     count=1;
                 }
-                if(Commit(rule.entry,count)){nextSpawn=now+interval*cadence;return;}
+                if(Commit(rule.entry,count))
+                {
+                    surfaceAttemptsRemaining85=0;nextSpawn=now+interval*cadence;break;
+                }
                 // A broken individual asset cannot stop all other species spawning.
                 rule.failedUntil=now+5f;
             }
-            if(active.Count==0 && now>=nextFailureReport)
+            Unlimited.DigTiming.StartupState("85.surfaceMobAttemptsRemaining",surfaceAttemptsRemaining85);
+            if(surfaceAttemptsRemaining85==0)Unlimited.DigTiming.Count("85.surfaceMobScanComplete",1);
+            if(surfaceAttemptsRemaining85==0 && active.Count==0 && now>=nextFailureReport)
             {
                 nextFailureReport=now+8f;
                 Debug.LogWarning("[WorldMobs] No valid encounter yet. Retrying; catalog="+catalog.Length+
@@ -260,10 +346,11 @@ namespace Unlimited.Mobs
         // do not wait for the surface spawn timer or player flight suppression.
         public void TickCaves(int limit)
         {
+            using var timing=Unlimited.DigTiming.Measure("83.mobCaveTick");
             if(!player){Clear();return;}
             CullOutside();
             Vector3 origin=player.position;
-            bool underground=IsUnderground(origin);
+            bool underground=PlayerIsUnderground86(origin);
             if(underground)
                 for(int i=active.Count-1;i>=0;i--)if(!active[i].caveSpecies)RemoveAt(i,"player cave realm");
             int cap=Mathf.Min(16,limit);
@@ -272,24 +359,45 @@ namespace Unlimited.Mobs
             int trollCap=baselinePerSpecies;
             int foxes=0,trolls=0;
             foreach(var m in active)if(m.caveSpecies && m.mob){
-                if(CavePower(m.mob.gameObject.name)<2f)foxes++;else trolls++;
+                if(m.foxSpecies86)foxes++;else trolls++;
             }
-            if((foxes>=foxCap && trolls>=trollCap) || active.Count>=cap)return;
+            if((foxes>=foxCap && trolls>=trollCap) || active.Count>=cap)
+            {caveAttemptsRemaining85=0;return;}
             if(!caveWorld)caveWorld=UnityEngine.Object.FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>();
             int revision=caveWorld?caveWorld.GeometryRevision:0;
             bool newGeometry=revision!=lastCaveGeometryRevision;
-            if(!underground && (!caveWorld || caveWorld.ActiveModules==0))return;
+            if(!underground && (!caveWorld || caveWorld.ActiveModules==0))
+            {caveAttemptsRemaining85=0;return;}
+            // A second caller in the same Unity frame cannot consume another slice.
             float now=Time.unscaledTime;
-            if(!newGeometry && (origin-lastCaveScanPosition).sqrMagnitude<4f && now<nextCaveScan)return;
-            lastCaveGeometryRevision=revision;lastCaveScanPosition=origin;
-            nextCaveScan=now+(underground ? .10f : .35f);
-            if(newGeometry)Physics.SyncTransforms();
-            // Rapidly fill the much smaller spatial population as soon as
-            // there is a walkable floor. At most one instantiation per frame.
-            for(int attempt=0;attempt<CaveAttemptsPerScan;attempt++)
+            if(caveScanFrame85==Time.frameCount || now<nextCaveProbe86)return;
+            if(caveAttemptsRemaining85==0)
             {
+                if(!newGeometry && (origin-lastCaveScanPosition).sqrMagnitude<4f && now<nextCaveScan)return;
+                caveAttemptsRemaining85=CaveAttemptsPerScan;
+                lastCaveScanPosition=origin;
+                nextCaveScan=now+(underground ? .10f : .35f);
+                Unlimited.DigTiming.Count("85.caveMobScanStarted",1);
+            }
+            caveScanFrame85=Time.frameCount;
+            nextCaveProbe86=now+(underground?CaveProbeInterval86:EntranceProbeInterval86);
+            lastCaveGeometryRevision=revision;
+            if(newGeometry)
+            {
+                using(Unlimited.DigTiming.Measure("85.caveMobSyncTransforms"))Physics.SyncTransforms();
+            }
+            // Continue remaining candidates only at the next due real-time
+            // probe. A new cave revision cannot bypass that rate limit.
+            // The original own-floor / adjacent-floor ratio is retained.
+            using var sliceTiming=Unlimited.DigTiming.Measure("85.caveMobSpawnSlice");
+            for(int performed=0;performed<1 && caveAttemptsRemaining85>0;performed++)
+            {
+                Unlimited.DigTiming.Count("86.caveSpawnProbe",1);
+                int attempt=CaveAttemptsPerScan-caveAttemptsRemaining85;
+                caveAttemptsRemaining85--;
+                Unlimited.DigTiming.Count("83.caveSpawnAttempt",1);
                 var rule=PickCave(foxes<foxCap,trolls<trollCap,now);
-                if(rule==null)return;
+                if(rule==null){caveAttemptsRemaining85=0;break;}
                 float radius=Mathf.Sqrt(Mathf.Lerp(49f,25f*25f,Unit()));
                 Vector3 center=origin+Polar(Unit()*Mathf.PI*2f,radius);
                 // Prioritize the player's own floor; also probe nearby lower/
@@ -301,15 +409,17 @@ namespace Unlimited.Mobs
                 bool spaced=true;
                 foreach(var other in active)if(other.caveSpecies && other.mob){
                     bool newFox=CavePower(rule.entry.name)<2f;
-                    bool otherFox=CavePower(other.mob.gameObject.name)<2f;
+                    bool otherFox=other.foxSpecies86;
                     float gap=newFox?4f*Mathf.Sqrt(FoxDensityDivisor):
                         otherFox?4f*Mathf.Sqrt(PreviousFoxDensityDivisor):4f;
                     if((other.mob.transform.position-positions[0]).sqrMagnitude<gap*gap){spaced=false;break;}
                 }
                 if(!spaced)continue;
-                if(Commit(rule.entry,1)){nextCaveScan=0f;return;}
+                if(Commit(rule.entry,1)){caveAttemptsRemaining85=0;nextCaveScan=0f;break;}
                 rule.failedUntil=now+2f;
             }
+            Unlimited.DigTiming.StartupState("85.caveMobAttemptsRemaining",caveAttemptsRemaining85);
+            if(caveAttemptsRemaining85==0)Unlimited.DigTiming.Count("85.caveMobScanComplete",1);
         }
 
         Rule PickCave(bool foxFree,bool trollFree,float now)
@@ -425,7 +535,7 @@ namespace Unlimited.Mobs
             float above=2f,below=12f;
             // The player's tile may be a modified density patch (a terrain hole).
             // Use heightfield data only to choose the ray origin, never as the floor.
-            bool surfacePlayer=TerrainHeightSource.TrySample(new double3(origin.x,0,origin.z),double3.zero,out float playerTerrain)
+            bool surfacePlayer=!cave && TerrainHeightSource.TrySample(new double3(origin.x,0,origin.z),double3.zero,out float playerTerrain)
                 && origin.y>=playerTerrain-3f;
             if(cave) {probe.y=candidate.y;above=2.5f;below=22f;}
             else if(surfacePlayer && TerrainHeightSource.TrySample(new double3(candidate.x,0,candidate.z),double3.zero,out float surface))
@@ -475,6 +585,8 @@ namespace Unlimited.Mobs
 
         bool Commit(MobCatalog.Entry entry,int count)
         {
+            using var timing=Unlimited.DigTiming.Measure("83.mobCommit");
+            Unlimited.DigTiming.Count("83.mobCommitCall",1);
             int created=0;
             float radiusSquared=LoadRadiusSquaredFor(entry.name);
             try
@@ -494,7 +606,17 @@ namespace Unlimited.Mobs
                 }
                 for(int i=0;i<created;i++)
                 {
-                    active.Add(new Live{mob=staged[i],radius=entry.radius,bloodstone=IsBloodstone(entry),starterSpecies=IsStarterSpecies(entry),caveSpecies=IsCaveSpecies(entry)});
+                    var runtimeName=staged[i].gameObject.name;
+                    bool caveSpecies=IsCaveSpecies(entry);
+                    // The streamed mob's species/name and load radius are fixed
+                    // for its lifetime. Avoid string normalization in every cull
+                    // and cave population count. The legacy lineup is separate.
+                    active.Add(new Live{
+                        mob=staged[i],radius=entry.radius,bloodstone=IsBloodstone(entry),
+                        starterSpecies=IsStarterSpecies(entry),caveSpecies=caveSpecies,
+                        loadRadiusSquared86=LoadRadiusSquaredFor(runtimeName),
+                        foxSpecies86=caveSpecies && CavePower(runtimeName)<2f
+                    });
                     staged[i]=null;
                 }
                 return true;
@@ -518,7 +640,7 @@ namespace Unlimited.Mobs
             for(int i=active.Count-1;i>=0;i--)
             {
                 var mob=active[i].mob;
-                if(!mob || (mob.transform.position-origin).sqrMagnitude>LoadRadiusSquaredFor(mob.gameObject.name))
+                if(!mob || (mob.transform.position-origin).sqrMagnitude>active[i].loadRadiusSquared86)
                     RemoveAt(i,"outside active radius");
             }
         }
@@ -560,6 +682,11 @@ namespace Unlimited.Mobs
 
         public void Clear()
         {
+            suspended83.Clear();
+            caveAttemptsRemaining85=0;surfaceAttemptsRemaining85=0;
+            caveScanFrame85=-1;surfaceScanFrame85=-1;
+            nextSurfaceProbe86=0f;nextCaveProbe86=0f;
+            playerRealmCached86=false;nextPlayerRealmProbe86=0f;
             for(int i=active.Count-1;i>=0;i--)DestroyMob(active[i].mob);
             active.Clear();
             foreach(var rule in catalog)rule.failedUntil=0;

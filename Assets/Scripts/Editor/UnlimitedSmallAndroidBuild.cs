@@ -114,6 +114,7 @@ namespace Unlimited.Editor
                 scenes = scenes, locationPathName = output, target = BuildTarget.Android,
                 options = BuildOptions.CompressWithLz4HC | BuildOptions.DetailedBuildReport
             });
+            UnlimitedCompilationDiagnostics.BuildSteps(report);
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException("Android APK build failed: " + report.summary.result);
             var sizes = report.packedAssets.SelectMany(p => p.contents)

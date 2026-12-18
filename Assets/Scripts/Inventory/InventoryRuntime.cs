@@ -111,6 +111,8 @@ namespace Unlimited.Items
         }
         void Update()
         {
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("InventoryRuntime.Update",false):default;
+
             if(instance!=this)return;
             view.CheckOrientation();
             if(open && ActiveChest!=null && (!blocks.ContainsKey(activeChestAnchor) ||
@@ -166,6 +168,8 @@ namespace Unlimited.Items
         }
         void LateUpdate()
         {
+        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("InventoryRuntime.LateUpdate",false):default;
+
             if(instance!=this)return;
             TickJumpPlacement();
             // Keep world drops independent of furnace rendering and the

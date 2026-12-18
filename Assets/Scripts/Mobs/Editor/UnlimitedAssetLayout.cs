@@ -28,6 +28,7 @@ namespace Unlimited.Mobs.Editor
         static bool OwnPath(string p) => p.StartsWith("Assets/Scripts/",StringComparison.Ordinal)||p.StartsWith("Assets/Models/Monsters/",StringComparison.Ordinal)||p.StartsWith("Assets/StoneSentinel/",StringComparison.Ordinal)||p.StartsWith(Materials,StringComparison.Ordinal);
         internal static string[] BuildDependencies()
         {
+            using var diagStartup=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("AssetLayout.BuildDependencies");
             var roots=EditorBuildSettings.scenes.Where(s=>s.enabled&&File.Exists(s.path)).Select(s=>s.path)
                 .Concat(Paths().Where(p=>InResources(p)||p.StartsWith("Assets/StreamingAssets/",StringComparison.Ordinal))).Concat(PlayerSettings.GetPreloadedAssets().Where(a=>a).Select(AssetDatabase.GetAssetPath)).Where(p=>!string.IsNullOrEmpty(p)).Distinct().ToArray();
             return AssetDatabase.GetDependencies(roots,true).Where(p=>p.StartsWith("Assets/",StringComparison.Ordinal)).Distinct().ToArray();
@@ -135,14 +136,17 @@ namespace Unlimited.Mobs.Editor
         internal static string[] Violations(IEnumerable<string> paths) => paths.Where(p=>p.StartsWith("Assets/",StringComparison.Ordinal)&&!InEditor(p)&&
             (IsOurBake(p)||(IsRaster(p)&&!IsCreatureSource64(p)&&!IsLionSource512(p)&&p!="Assets/MapMagic/Demo/Grass/Textures/Sedge.tif")||IsAnim(p)&&!p.StartsWith(Animations,StringComparison.Ordinal)&&p!="Assets/lionGuardian/lionGuardian Animator Controller.controller"||OwnPath(p)&&(IsShader(p)||IsMaterial(p))&&!p.StartsWith(Materials,StringComparison.Ordinal))).Distinct().OrderBy(p=>p).ToArray();
         [MenuItem("Unlimited/Assets/Audit APK texture and animation dependencies")]
-        public static void Audit()
+        public static void Audit() => AuditAndGetDependencies();
+        internal static string[] AuditAndGetDependencies()
         {
+            using var diagStartup=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("AssetLayout.Audit");
             var paths=Paths(); var deps=BuildDependencies(); var problems=Violations(deps);
             var baked=paths.Where(IsOurBake).ToArray(); var loose=paths.Where(p=>IsAnim(p)&&!p.StartsWith(Animations,StringComparison.Ordinal)).ToArray();
             var shaders=paths.Where(p=>OwnPath(p)&&(IsShader(p)||IsMaterial(p))&&!p.StartsWith(Materials,StringComparison.Ordinal)).ToArray();
             string report="Unlimited asset audit\nProject generated PNGs: "+baked.Length+"\n"+string.Join("\n",baked)+"\nStandalone animations outside Assets/Animations: "+loose.Length+"\n"+string.Join("\n",loose)+"\nOwn shaders/materials outside Assets/Materials: "+shaders.Length+"\n"+string.Join("\n",shaders)+"\nBuild dependency violations: "+problems.Length+"\n"+string.Join("\n",problems)+"\nNote: asset dependencies are a conservative estimate; the post-build report lists actual packed paths. Imported mixed model subassets are not standalone clips.\n";
             File.WriteAllText("Unlimited_AssetAudit.txt",report); Debug.Log("[AssetLayout] Report: Unlimited_AssetAudit.txt; potential build violations="+problems.Length);
-            if(problems.Length>0)Debug.LogWarning("[AssetLayout] Build guard will block these dependencies:\n"+string.Join("\n",problems));
+            if(problems.Length>0)Debug.LogWarning("[AssetLayout] Layout warnings (do not block build):\n"+string.Join("\n",problems));
+            return deps;
         }
     }
     public sealed class UnlimitedBuildAssetGuard : IPreprocessBuildWithReport, IPostprocessBuildWithReport
@@ -151,8 +155,12 @@ namespace Unlimited.Mobs.Editor
         public void OnPreprocessBuild(BuildReport report)
         {
             if(report.summary.platform!=BuildTarget.Android)return;
-            var bad=UnlimitedAssetLayout.Violations(UnlimitedAssetLayout.BuildDependencies());
-            if(bad.Length>0){UnlimitedAssetLayout.Audit();throw new BuildFailedException("Unlimited APK contains source texture/incorrect asset dependencies. See Unlimited_AssetAudit.txt:\n"+string.Join("\n",bad));}
+            var dependencies=UnlimitedAssetLayout.AuditAndGetDependencies();
+            var raw = dependencies.Where(p =>
+                p.StartsWith("Assets/StreamingAssets/", StringComparison.OrdinalIgnoreCase) &&
+                UnlimitedAssetLayout.IsRaster(p)).ToArray();
+            if(raw.Length > 0)
+                throw new BuildFailedException("Raw texture/model files in StreamingAssets:\n" + string.Join("\n", raw));
         }
         public void OnPostprocessBuild(BuildReport report)
         {

@@ -8,14 +8,42 @@ namespace Unlimited.Materials
     {
         const int Size = 512;
         const string Version = "surface-v1";
-        static Texture2D grass, rock;
+        static Texture2D grass, rock, grass77;
         internal static bool Initialized { get; private set; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Shader.SetGlobalFloat("_UnlimitedSurfaceBakeReady", 0); grass = rock = null; Initialized=false; }
+        static void Reset()
+        {
+            Shader.SetGlobalFloat("_UnlimitedSurfaceBakeReady",0);
+            Shader.SetGlobalFloat("_UnlimitedGrassBaked77Ready",0);
+            grass=rock=grass77=null;Initialized=false;
+        }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Initialize()
         {
+            using var diagnostic=Unlimited.StartupDiagnostics.Measure("RuntimeSurfaceCache.Initialize");
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) { Initialized=true; return; }
+            // STEP77 texture has been baked offline from GrassColor; no
+            // procedural baking or GPU readback is needed for this albedo.
+            try
+            {
+                using var bakedDiagnostic=Unlimited.StartupDiagnostics.Measure("RuntimeSurfaceCache.Grass77");
+                grass77=Resources.Load<Texture2D>("UnlimitedGrassBaked77");
+                if(grass77)
+                {
+                    Shader.SetGlobalTexture("_UnlimitedGrassBaked77",grass77);
+                    Shader.SetGlobalFloat("_UnlimitedGrassBaked77Ready",1);
+                    Unlimited.StartupDiagnostics.Mark("STEP77 GRASS BAKED READY "+grass77.width+"x"+grass77.height+
+                        " "+grass77.format+" mips="+grass77.mipmapCount);
+                }
+                else Debug.LogWarning("[Grass77] Baked albedo missing; procedural fallback.");
+            }
+            catch(Exception e)
+            {
+                Shader.SetGlobalFloat("_UnlimitedGrassBaked77Ready",0);
+                Debug.LogWarning("[Grass77] Procedural fallback: "+e.Message);
+            }
+            // Keep existing flags/textures for compatibility with any legacy
+            // materials. The updated terrain shader does not sample old grass.
             Material baker = null;
             try
             {
@@ -33,6 +61,7 @@ namespace Unlimited.Materials
         }
         static Texture2D LoadOrBake(string folder, string name, int kind, Shader shader, ref Material baker)
         {
+            using var diagnostic=Unlimited.StartupDiagnostics.Measure("RuntimeSurfaceCache "+name);
             string path = Path.Combine(folder, name + ".rgba");
             var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, true, true);
             tex.name = "Unlimited baked " + name;

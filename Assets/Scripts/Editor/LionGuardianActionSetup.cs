@@ -24,7 +24,101 @@ public sealed class LionGuardianActionSetup : IPreprocessBuildWithReport
         "Work01_Downward"
     };
     static bool busy;
-    static string validatedSignature;
+    static bool cacheRejected73;
+    const string ValidationCache73="Library/UnlimitedLionActionValidation-v73.txt";
+    const string PrefabPath73="Assets/lionGuardian/Resources/LionGuardian.prefab";
+
+    // AssetDatabase metadata only: don't load the rig, controller or the 11
+    // animation clips just to find out whether the validated bank changed.
+    static string Signature73(out HashSet<string> dependencies)
+    {
+        using var diag=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianActionSetup.Signature73");
+        var paths=new List<string>{PrefabPath73,LionGuardianControllerRepair.ControllerPath};
+        foreach(string name in Names)
+        {
+            paths.Add(SourceFolder+name+".fbx");
+            paths.Add(ClipFolder+"/"+name+".anim");
+        }
+        string[] scripts={
+            "Assets/Scripts/Editor/LionGuardianActionSetup.cs",
+            "Assets/Scripts/Editor/LionGuardianControllerRepair.cs",
+            "Assets/Scripts/Editor/LionGuardianFirstPersonArmsSetup.cs",
+            "Assets/Scripts/Editor/LionGuardianJumpSetup.cs",
+            "Assets/Scripts/PlayerActionRouting.cs",
+            "Assets/Scripts/Inventory/InventoryModel.cs"
+        };
+        var b=new System.Text.StringBuilder("lion-actions-v73|"+Application.unityVersion+"|"+EditorUserBuildSettings.activeBuildTarget);
+        foreach(string path in paths)
+        {
+            if(!System.IO.File.Exists(path)||string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(path)))
+                throw new InvalidOperationException("Missing action dependency "+path);
+            b.Append('|').Append(path).Append('|').Append(AssetDatabase.GetAssetDependencyHash(path));
+        }
+        foreach(string path in scripts)
+        {
+            if(!System.IO.File.Exists(path))throw new InvalidOperationException("Missing action validation source "+path);
+            b.Append('|').Append(path).Append('|').Append(Hash128.Compute(System.IO.File.ReadAllText(path)));
+        }
+        dependencies=new HashSet<string>(AssetDatabase.GetDependencies(paths.ToArray(),true),StringComparer.Ordinal);
+        dependencies.UnionWith(paths);
+        return Hash128.Compute(b.ToString()).ToString();
+    }
+    static bool HasDirtyDependency73(HashSet<string> dependencies)
+    {
+        // FindObjectsOfTypeAll returns already loaded objects, not assets on
+        // disk. Check persistent dirty subassets too (e.g. animator states).
+        foreach(var obj in Resources.FindObjectsOfTypeAll<Object>())
+        {
+            if(!obj || !EditorUtility.IsPersistent(obj) || !EditorUtility.IsDirty(obj))continue;
+            string path=AssetDatabase.GetAssetPath(obj);
+            if(!dependencies.Contains(path))continue;
+            Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP74 action cache dirty dependency: "+path+
+                " type="+obj.GetType().Name+" name="+obj.name);
+            return true;
+        }
+        return false;
+    }
+    static bool CacheMatches73()
+    {
+        try
+        {
+            if(cacheRejected73 || !System.IO.File.Exists(ValidationCache73))
+            {
+                Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP74 action cache absent/rejected");
+                return false;
+            }
+            string signature=Signature73(out var deps);
+            if(System.IO.File.ReadAllText(ValidationCache73)!=signature)
+            {
+                Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP74 action cache signature changed");
+                return false;
+            }
+            return !HasDirtyDependency73(deps);
+        }
+        catch(Exception e)
+        {
+            Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP74 action cache check failed: "+e.Message);
+            return false;
+        }
+    }
+    static void InvalidateCache73()
+    {
+        cacheRejected73=true;
+        try { if(System.IO.File.Exists(ValidationCache73))System.IO.File.Delete(ValidationCache73); }
+        catch(Exception e){Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP73 action cache invalidate: "+e.Message);}
+    }
+    static void RememberCache73()
+    {
+        try
+        {
+            string signature=Signature73(out var deps);
+            if(HasDirtyDependency73(deps))return;
+            System.IO.File.WriteAllText(ValidationCache73,signature);
+            cacheRejected73=false;
+            Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP73 action bank validation cached");
+        }
+        catch(Exception e){Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP73 action cache unavailable: "+e.Message);}
+    }
     static LionGuardianActionSetup()
     {
         EditorApplication.delayCall+=()=>Ensure(false);
@@ -36,7 +130,7 @@ public sealed class LionGuardianActionSetup : IPreprocessBuildWithReport
     public int callbackOrder=>-290;
     public void OnPreprocessBuild(BuildReport report)
     {
-        if(!Ensure(false))throw new BuildFailedException("LionGuardian action bank missing or incompatible.");
+        if(!Ensure(false,false))throw new BuildFailedException("LionGuardian action bank missing or incompatible.");
     }
     [MenuItem("Unlimited/Player/Install combat and work animations")]
     static void Install(){if(Ensure(true))Debug.Log("[LionGuardian] Installed and pose-tested 10 distinct combat clips and 1 work clip.");}
@@ -49,14 +143,24 @@ public sealed class LionGuardianActionSetup : IPreprocessBuildWithReport
         string parent=dir.Substring(0,cut);
         Folder(parent);AssetDatabase.CreateFolder(parent,dir.Substring(cut+1));
     }
-    static bool Ensure(bool force)
+    static bool Ensure(bool force,bool allowCache=true)
     {
+        using var diagStartup=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianActionSetup.Ensure");
         if(busy)return false;
         busy=true;
         try
         {
-            if(!LionGuardianControllerRepair.Ensure())return false;
-            var prefab=Resources.Load<GameObject>("LionGuardian");
+            if(!LionGuardianControllerRepair.Ensure()){InvalidateCache73();return false;}
+            if(!force && allowCache && CacheMatches73())
+            {
+                Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP73 LionGuardianActionSetup: VALIDATED CACHE HIT (no rig/clip load)");
+                return true;
+            }
+            InvalidateCache73();
+            Unlimited.Editor.UnlimitedCompilationDiagnostics.Write("STEP73 LionGuardianActionSetup: full action validation");
+            GameObject prefab;
+            using(Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianActionSetup.LoadPrefab"))
+                prefab=Resources.Load<GameObject>("LionGuardian");
             var animator=prefab?prefab.GetComponentInChildren<Animator>(true):null;
             if(!animator)throw new InvalidOperationException("Missing LionGuardian prefab Animator.");
             Folder(ClipFolder);
@@ -64,14 +168,12 @@ public sealed class LionGuardianActionSetup : IPreprocessBuildWithReport
             var paths=new HashSet<string>(targets.Select(t=>AnimationUtility.CalculateTransformPath(t,animator.transform)));
             var byName=targets.GroupBy(t=>t.name).Where(g=>g.Count()==1)
                 .ToDictionary(g=>g.Key,g=>AnimationUtility.CalculateTransformPath(g.First(),animator.transform));
-            foreach(string name in Names)InstallClip(name,paths,byName,force);
-            string signature=string.Join(";",Names.Select(n=>AssetDatabase.GetAssetDependencyHash(ClipFolder+"/"+n+".anim").ToString()));
-            if(force || validatedSignature!=signature)
-            {
-                VerifyRouting();
-                VerifyActualPoses(prefab);
-                validatedSignature=signature;
-            }
+            foreach(string name in Names)
+                using(Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianActionSetup.InstallClip "+name))
+                    InstallClip(name,paths,byName,force);
+            // Always run the full tests on cache miss, explicit menu or build.
+            using(Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianActionSetup.VerifyRouting")) VerifyRouting();
+            using(Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("LionGuardianActionSetup.VerifyActualPoses")) VerifyActualPoses(prefab);
             // Legacy transitions cannot launch actions while the ordinary
             // controller is driving locomotion. No new action states needed.
             RuntimeAnimatorController runtime=animator.runtimeAnimatorController;
@@ -82,9 +184,10 @@ public sealed class LionGuardianActionSetup : IPreprocessBuildWithReport
                 foreach(var layer in controller.layers)changed|=MuteActionTransitions(layer.stateMachine);
                 if(changed){EditorUtility.SetDirty(controller);AssetDatabase.SaveAssetIfDirty(controller);}
             }
+            RememberCache73();
             return true;
         }
-        catch(Exception e){Debug.LogError("[LionGuardian] Action bank: "+e);return false;}
+        catch(Exception e){InvalidateCache73();Debug.LogError("[LionGuardian] Action bank: "+e);return false;}
         finally{busy=false;}
     }
     static void VerifyRouting()

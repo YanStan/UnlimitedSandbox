@@ -25,6 +25,7 @@ namespace Unlimited.Mobs
         public static void Install(){Setup(true);}
         static void Setup(bool verbose)
         {
+        using var diagStartup=Unlimited.Editor.UnlimitedCompilationDiagnostics.Measure("CreatureRhinoSetup.Setup");
             try
             {
                 var entry=CreatureRhinoResolver.Resolve(verbose);

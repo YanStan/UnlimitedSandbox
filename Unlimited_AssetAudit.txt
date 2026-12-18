@@ -1,0 +1,70 @@
+Unlimited asset audit
+Project generated PNGs: 0
+
+Standalone animations outside Assets/Animations: 12
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat03_OriginalAttack3.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat09_Combo.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat02_OriginalAttack2.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat06_OriginalAttack6.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat04_OriginalAttack4.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat05_OriginalAttack5.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat08_Horizontal.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat07_UpwardThrust.anim
+Assets/lionGuardian/lionGuardian Animator Controller.controller
+Assets/Resources/Unlimited/LionGuardianActionsV4/Work01_Downward.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat01_OriginalAttack1.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat10_OutwardSlash.anim
+Own shaders/materials outside Assets/Materials: 0
+
+Build dependency violations: 50
+Assets/MapMagic/Demo/LandTextures/CliffBright.tif
+Assets/MapMagic/Demo/LandTextures/CliffBright_nrm.tif
+Assets/MapMagic/Demo/LandTextures/CliffDark.tif
+Assets/MapMagic/Demo/LandTextures/CliffDark_nrm.tif
+Assets/MapMagic/Demo/LandTextures/GrassGreen.tif
+Assets/MapMagic/Demo/LandTextures/GrassGreen_nrm.tif
+Assets/MapMagic/Demo/LandTextures/GrassYellow.tif
+Assets/MapMagic/Demo/LandTextures/Gravel.tif
+Assets/MapMagic/Demo/LandTextures/Gravel_nrm.tif
+Assets/Materials/Monsters/CreatureRhino/Base64.png
+Assets/Materials/Monsters/Magnetar/Base64.png
+Assets/Materials/Monsters/MoonWolf/Base64.png
+Assets/Materials/Monsters/Sandworm/Image0.png
+Assets/Materials/Monsters/Sandworm/Image1.png
+Assets/Materials/Monsters/Sandworm/Image2.png
+Assets/Materials/Monsters/Sandworm/Image3.png
+Assets/Materials/Monsters/UndeadHorse/Base64.png
+Assets/Materials/Resources/UnlimitedBloodstone/DustIcon.png
+Assets/Materials/Resources/UnlimitedBloodstone/DustPileIcon.png
+Assets/Materials/Resources/UnlimitedBloodstone/DustPileSurface.png
+Assets/Materials/Resources/UnlimitedBloodstone/DustSurface.png
+Assets/Materials/Resources/UnlimitedBuildTextures/Bark.png
+Assets/Materials/Resources/UnlimitedBuildTextures/BarkNormal.png
+Assets/Materials/Resources/UnlimitedBuildTextures/Planks.png
+Assets/Materials/Resources/UnlimitedBuildTextures/PlanksNormal.png
+Assets/Materials/Resources/UnlimitedBuildTextures/Soil.png
+Assets/Materials/Resources/UnlimitedBuildTextures/SoilNormal.png
+Assets/Materials/Resources/UnlimitedBuildTextures/StoneBrick.png
+Assets/Materials/Resources/UnlimitedBuildTextures/StoneBrickNormal.png
+Assets/Materials/Resources/UnlimitedItems/FoxPelt.png
+Assets/Materials/Resources/UnlimitedOres/Coal.png
+Assets/Materials/Resources/UnlimitedOres/Copper.png
+Assets/Materials/Resources/UnlimitedOres/Tin.png
+Assets/Models/Monsters/CrystalCrab.glb
+Assets/Models/Monsters/Magnetar.glb
+Assets/Models/Monsters/MoonWolf.glb
+Assets/Models/Monsters/UndeadHorse.glb
+Assets/Resources/FireVortex/SkullRing.glb
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat01_OriginalAttack1.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat02_OriginalAttack2.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat03_OriginalAttack3.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat04_OriginalAttack4.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat05_OriginalAttack5.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat06_OriginalAttack6.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat07_UpwardThrust.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat08_Horizontal.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat09_Combo.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Combat10_OutwardSlash.anim
+Assets/Resources/Unlimited/LionGuardianActionsV4/Work01_Downward.anim
+Assets/Resources/UnlimitedGrassBaked77.png
+Note: asset dependencies are a conservative estimate; the post-build report lists actual packed paths. Imported mixed model subassets are not standalone clips.

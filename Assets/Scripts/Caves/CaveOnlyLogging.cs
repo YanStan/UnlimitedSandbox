@@ -33,7 +33,7 @@ namespace Unlimited.Caves
                     try { message = string.Format(message, args); }
                     catch (FormatException) { }
                 }
-                if (message.IndexOf("cave", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (message.StartsWith("[StartupDiag]", StringComparison.Ordinal) || message.IndexOf("cave", StringComparison.OrdinalIgnoreCase) >= 0)
                     original.LogFormat(type, context, format, args);
             }
 
