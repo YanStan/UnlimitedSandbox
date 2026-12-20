@@ -35,7 +35,7 @@ namespace Unlimited.HybridWorld
         string savePath, legacySavePath;
         float nextScan,nextSave;
         bool scanningReady;
-        bool dirty;
+        bool dirty,saveBlocked;
         Vector3 previous;
         [Serializable] sealed class RockRecord
         {
@@ -86,8 +86,7 @@ namespace Unlimited.HybridWorld
         }
         void LateUpdate()
         {
-        using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("SurfaceDensityRockStreamer.LateUpdate",false):default;
-
+            if(Unlimited.WorldStartupGate.Loading)return;
             if(!generateRocks) { if(active.Count>0) Clear(); scanningReady=false; return; }
             if(!cameraComponent || !cameraComponent.isActiveAndEnabled)
             {
@@ -321,11 +320,17 @@ namespace Unlimited.HybridWorld
         void LoadEdits()
         {
             try {
-                bool migrate=!File.Exists(savePath);
+                bool migrate=!Unlimited.ProgressSaveFile.HasAny(savePath);
                 string path=migrate?legacySavePath:savePath;
-                if(!File.Exists(path)) return;
-                var data=JsonUtility.FromJson<RockSave>(File.ReadAllText(path));
-                if(data==null||data.version!=1||data.rocks==null) return;
+                var data=Unlimited.ProgressSaveFile.ReadValidated(path,candidate=>{
+                    string contents=File.ReadAllText(candidate);
+                    var loaded=JsonUtility.FromJson<RockSave>(contents);
+                    if(!contents.Contains("\"rocks\"")||loaded==null||loaded.version!=1||loaded.rocks==null)
+                        throw new IOException("Invalid surface rock save");
+                    return loaded;
+                },out string recoveredFrom);
+                if(data==null)return;
+                if(recoveredFrom!=null)Debug.LogWarning("[SurfaceRocks] Recovered progress from "+recoveredFrom);
                 foreach(var record in data.rocks) if(record!=null&&record.cuts!=null) {
                     if(migrate) foreach(var cut in record.cuts) {
                         cut.center*=RockScale;
@@ -339,25 +344,23 @@ namespace Unlimited.HybridWorld
                         starterRocks[new Vector2Int(reserved.x,reserved.z)]=reserved.resource;
                 // Keep the old save untouched; persist the converted cuts to the new file.
                 if(migrate) { dirty=true; nextSave=Time.unscaledTime+2f; }
-            } catch(Exception e) { Debug.LogWarning("[SurfaceRocks] Could not load edits: "+e.Message); }
+            } catch(Exception e) { saveBlocked=true;Debug.LogWarning("[SurfaceRocks] Original save protected: "+e.Message); }
         }
         void SaveEdits()
         {
-            if(!dirty||string.IsNullOrEmpty(savePath)) return;
+            if(!dirty||saveBlocked||string.IsNullOrEmpty(savePath)) return;
             nextSave=Time.unscaledTime+5;
             try {
                 Directory.CreateDirectory(Path.GetDirectoryName(savePath));
                 var data=new RockSave(); data.rocks.AddRange(edits.Values);
                 foreach(var reserved in starterRocks)
                     data.starter.Add(new StarterRock{x=reserved.Key.x,z=reserved.Key.y,resource=reserved.Value});
-                string temp=savePath+".tmp";
-                File.WriteAllText(temp,JsonUtility.ToJson(data));
-                if(File.Exists(savePath)) File.Replace(temp,savePath,savePath+".bak");
-                else File.Move(temp,savePath);
+                Unlimited.ProgressSaveFile.Write(savePath,JsonUtility.ToJson(data));
                 dirty=false;
             } catch(Exception e) { Debug.LogWarning("[SurfaceRocks] Could not save edits: "+e.Message); }
         }
         void OnApplicationPause(bool pause) { if(pause) SaveEdits(); }
+        void OnApplicationFocus(bool focused) { if(!focused&&Application.isMobilePlatform)SaveEdits(); }
         void OnApplicationQuit() => SaveEdits();
         void OnDestroy() { SaveEdits(); Clear(); if(mistMaterial)Destroy(mistMaterial); }
     }

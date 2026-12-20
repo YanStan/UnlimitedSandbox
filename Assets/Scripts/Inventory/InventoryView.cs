@@ -21,18 +21,43 @@ namespace Unlimited.Items
         readonly Font font;
         readonly Dictionary<ItemId,Sprite> icons=new Dictionary<ItemId,Sprite>();
         readonly List<InventorySlotView> views=new List<InventorySlotView>();
-        RectTransform content,hud,menuButton,modal,inventoryPanel,ghostLayer,ghost,craftingPanel,furnacePanel;
+        RectTransform content,hud,menuButton,graphicsButton,modal,inventoryPanel,ghostLayer,ghost,craftingPanel,furnacePanel;
         RectTransform normalPanel,chestPanel,chestPlayerPanel;
         readonly RectTransform[] chestSections=new RectTransform[ChestState.MaxSections];
         Text chestTitle,chestCapacity,chestHeld,chestSplit,chestDrop;
         Image ghostIcon;
         Text ghostCount,heldLabel,title,craftLabel,status,hudTitle,splitLabel,dropLabel,combatWarning;
         Text furnaceStatus,igniteLabel;
-        bool portrait, touchDragging;
+        bool portrait;
+        // One inventory gesture owns the finger until release. The held
+        // item's position is independent from inventory/model refreshes.
+        const int NoTouchPointer=int.MinValue;
+        int touchPointer=NoTouchPointer;
+        InventorySlotView touchSource;
+        bool touchDragged,touchPickedUp,touchSplit,touchQuick,touchPositionKnown;
+        bool touchStartedHeld,touchCanHold,touchHoldCommitted,touchDistribute;
+        const float TouchHoldSeconds=.35f;
+        float touchDownTime;
+        Vector2 touchPosition;
+        // A right-button-style sweep deposits only once per distinct cell.
+        readonly HashSet<InventorySlotView> touchVisited=new HashSet<InventorySlotView>();
+        bool IsMobileUI => Application.isMobilePlatform || global::MobileTouchControls.Active!=null;
+        void ResetTouchGesture()
+        {
+            touchPointer=NoTouchPointer;
+            touchSource=null;
+            touchDragged=touchPickedUp=touchSplit=touchQuick=false;
+            touchStartedHeld=touchCanHold=touchHoldCommitted=touchDistribute=false;
+            touchVisited.Clear();
+        }
         // Mouse uses one authoritative input path, independent of EventSystem's
         // click/drag threshold and pointer raycasts.
-        internal bool UsesDesktopMouse => !Application.isMobilePlatform && Mouse.current!=null;
+        internal bool UsesDesktopMouse => !IsMobileUI && Mouse.current!=null;
         InventorySlotView mousePickupSource;
+        InventorySlotView mouseCraftSource;
+        ItemId mouseCraftOutput;
+        float mouseCraftDeadline;
+        const float MouseCraftHoldSeconds=.35f;
         Vector2 mousePressPosition;
         bool mousePickup,mouseMoved,mousePressedOutside;
         int mouseReadyFrame;
@@ -40,6 +65,8 @@ namespace Unlimited.Items
         void ResetMouseGesture()
         {
             mousePickupSource=null;
+            mouseCraftSource=null;
+            mouseCraftOutput=ItemId.None;
             mousePickup=false;
             mouseMoved=false;
             mousePressedOutside=false;
@@ -118,7 +145,12 @@ namespace Unlimited.Items
             var bg=Paint(rect,ButtonColor,true);var b=rect.gameObject.AddComponent<UnityEngine.UI.Button>();b.targetGraphic=bg;
             var colors=b.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(.80f,1,.96f);
             colors.pressedColor=new Color(.60f,.88f,.80f);b.colors=colors;
-            b.onClick.AddListener(()=>{Owner.BlockTap();fn();});
+            b.onClick.AddListener(()=>{
+                // A second finger must not DROP or RETURN a stack that the
+                // first finger is still dragging across the inventory.
+                if(!UsesDesktopMouse && touchPointer!=NoTouchPointer)return;
+                Owner.BlockTap();fn();
+            });
             return Label(rect,label,17,Color.white,TextAnchor.MiddleCenter,true);
         }
         InventorySlotView Tile(Transform parent,int kind,int index,float x,float y,bool hudOnly=false,float visualSize=Slot)
@@ -140,7 +172,7 @@ namespace Unlimited.Items
         void Rebuild()
         {
             if(content){content.gameObject.SetActive(false);UnityEngine.Object.Destroy(content.gameObject);}
-            views.Clear();touchDragging=false;
+            views.Clear();ResetTouchGesture();touchPositionKnown=false;
             chestPanel=null;chestPlayerPanel=null;
             Array.Clear(chestSections,0,chestSections.Length);
             scaler.referenceResolution=portrait?new Vector2(720,1280):new Vector2(1280,720);
@@ -151,10 +183,19 @@ namespace Unlimited.Items
             Paint(hud,new Color(.035f,.06f,.07f,.82f));
             hudTitle=Caption(hud,"",12,0,hud.sizeDelta.x-24,25,13,Accent,true);
             for(int i=0;i<9;i++)Tile(hud,0,i,8+i*(Slot+Gap),26,true);
-            bool mobile=Application.isMobilePlatform||global::MobileTouchControls.Active!=null;
+            bool mobile=IsMobileUI;
             menuButton=Rect(content,"Open field pack",new Vector2(mobile?1:0,1),new Vector2(mobile?1:0,1),
                 new Vector2(125,48),new Vector2(mobile?-16:16,-12));
-            Button(menuButton,Application.isMobilePlatform||global::MobileTouchControls.Active!=null?"PACK":"PACK [E]",Owner.Toggle);
+            Button(menuButton,mobile?"PACK":"PACK [E]",Owner.Toggle);
+            graphicsButton=null;
+            if(mobile)
+            {
+                // Both buttons use identical anchors, safe spacing and Canvas
+                // scaling. No independent IMGUI HUD button can cover PACK.
+                graphicsButton=Rect(content,"Graphics button",Vector2.one,Vector2.one,
+                    new Vector2(125,48),new Vector2(-155,-12));
+                Button(graphicsButton,"GRAPHICS",Unlimited.Rendering.UnlimitedRenderScale.ToggleMenu);
+            }
 
             status=Label(Rect(content,"Pickup status",new Vector2(.5f,.74f),new Vector2(.5f,.5f),
                 new Vector2(500,44),Vector2.zero),"",19,Accent,TextAnchor.MiddleCenter,true);
@@ -212,12 +253,12 @@ namespace Unlimited.Items
             furnaceStatus=Caption(furnacePanel,"",cx,cy+279,390,48,16,Accent,true);
             Caption(furnacePanel,"Log / fox pelt: 20 s · Coal: 160 s\nBronze: 40 s · Iron: 120 s (stone furnace)\nIron furnace: 5x speed / same fuel per item",cx,cy+330,390,64,14,Muted);
             float by=portrait?999:557;
-            splitLabel=Button(At(panel,"Split",28,by,150,43),"SPLIT / 1: OFF",()=>{SplitMode=!SplitMode;Refresh();});
+            splitLabel=Button(At(panel,"Split",28,by,150,43),mobile?"HALF / 1: OFF":"SPLIT / 1: OFF",()=>{SplitMode=!SplitMode;Refresh();});
             Button(At(panel,"Return",188,by,170,43),"RETURN INPUTS",Owner.ReturnInputs);
             Button(At(craftingPanel,"All",368,by,152,43),"CRAFT ALL",()=>Owner.Craft(true));
             dropLabel=Button(At(panel,"Drop",530,by,120,43),"DROP ALL",Owner.DropButton);
             heldLabel=Caption(panel,"Held: empty",portrait?28:34,portrait?965:490,portrait?624:620,32,17,Color.white,true);
-            Caption(panel,portrait?"Tap a stack, then DROP. Split / 1 for singles.":"Q: drop 1  •  Ctrl+Q: drop stack  •  drag outside: drop stack",
+            Caption(panel,mobile?"Tap: stack  •  Hold: half / 1  •  Hold + swipe: 1 per cell":"Q: drop 1  •  Ctrl+Q: drop stack  •  drag outside: drop stack",
                 portrait?28:34,portrait?1051:523,portrait?624:620,30,14,Muted);
             
             status.rectTransform.SetAsLastSibling();combatWarning.rectTransform.SetAsLastSibling();
@@ -273,10 +314,10 @@ namespace Unlimited.Items
             for(int i=0;i<9;i++)Tile(chestPlayerPanel,0,i,sx+i*step,hotY,false,size);
             chestHeld=Caption(chestPlayerPanel,"Held: empty",sx,portrait?337:318,portrait?608:550,32,17,Color.white,true);
             float by=portrait?376:362;
-            chestSplit=Button(At(chestPlayerPanel,"Split",sx,by,150,43),"SPLIT / 1: OFF",()=>{SplitMode=!SplitMode;Refresh();});
+            chestSplit=Button(At(chestPlayerPanel,"Split",sx,by,150,43),IsMobileUI?"HALF / 1: OFF":"SPLIT / 1: OFF",()=>{SplitMode=!SplitMode;Refresh();});
             Button(At(chestPlayerPanel,"Return",sx+159,by,170,43),"RETURN HELD",Owner.ReturnInputs);
             chestDrop=Button(At(chestPlayerPanel,"Drop",sx+339,by,128,43),"DROP ALL",Owner.DropButton);
-            Caption(chestPlayerPanel,portrait?"Tap / drag to move items between both inventories.":"Shift+click: transfer  •  Right click: split  •  Q: drop 1\nCtrl+Q: drop stack  •  Esc / E: close",
+            Caption(chestPlayerPanel,IsMobileUI?"Tap: stack  •  Hold: half / 1  •  Hold + swipe: 1 per cell":"Shift+click: transfer  •  Right click: split  •  Q: drop 1\nCtrl+Q: drop stack  •  Esc / E: close",
                 sx,by+55,portrait?608:550,portrait?30:64,14,Muted);
         }
         void UpdateChestPanel(ChestRowInventory chest)
@@ -301,11 +342,17 @@ namespace Unlimited.Items
         internal void SetOpen(bool open)
         {
             ResetMouseGesture();
+            ResetTouchGesture();
+            touchPositionKnown=false;
             // Do not interpret the same mouse press that opened the pack as
             // a slot click. The next new press is handled normally.
             mouseReadyFrame=Time.frameCount+1;
             modal.gameObject.SetActive(open);hud.gameObject.SetActive(!open);menuButton.gameObject.SetActive(!open);
-            if(!open){SplitMode=false;touchDragging=false;ghost.gameObject.SetActive(false);}
+            if(graphicsButton)graphicsButton.gameObject.SetActive(!open);
+            if(open && IsMobileUI)Unlimited.Rendering.UnlimitedRenderScale.HideMenu();
+            if(!open){SplitMode=false;ghost.gameObject.SetActive(false);}
+            var controls=global::MobileTouchControls.Active;
+            if(controls)controls.SetInventoryOpen(open);
             Refresh();
         }
         internal void Refresh()
@@ -342,8 +389,13 @@ namespace Unlimited.Items
             craftLabel.text=Owner.CraftWidth==3?"WORKBENCH / 3×3":"HAND CRAFT / 2×2";
             heldLabel.text=m.held.Empty?"Held: empty":"Held: "+ItemCatalog.Name(m.held.item)+(ItemCatalog.MaxDurability(m.held.item)>0?" "+m.held.Durability.ToString():" ×"+m.held.amount);
             dropLabel.text=SplitMode?"DROP 1":"DROP ALL";
-            splitLabel.text=SplitMode?"SPLIT / 1: ON":"SPLIT / 1: OFF";
-            if(chest!=null){chestHeld.text=heldLabel.text;chestSplit.text=splitLabel.text;chestDrop.text=dropLabel.text;}
+            splitLabel.text=(IsMobileUI?"HALF / 1: ":"SPLIT / 1: ")+(SplitMode?"ON":"OFF");
+            splitLabel.color=IsMobileUI&&SplitMode?Accent:Color.white;
+            if(chest!=null){
+                chestHeld.text=heldLabel.text;
+                chestSplit.text=splitLabel.text;chestSplit.color=splitLabel.color;
+                chestDrop.text=dropLabel.text;
+            }
             RefreshHeldDisplay();
         }
         void RefreshHeldDisplay()
@@ -368,7 +420,15 @@ namespace Unlimited.Items
             ghostCount.resizeTextForBestFit=false;ghostCount.fontSize=14;
             string count=durable?stack.Durability.ToString():stack.amount==1?"":stack.amount.ToString();
             if(ghostCount.text!=count)ghostCount.text=count;
-            if(!touchDragging)ParkGhost();
+            // Never park an item in the bottom "Held" strip. Keep the last
+            // real touch point on screen, including after an idle refresh.
+            // A saved held stack with no touch yet appears near the header.
+            if(!touchPositionKnown)
+            {
+                touchPosition=new Vector2(Screen.width*.5f,Screen.height*.90f);
+                touchPositionKnown=true;
+            }
+            PositionTouchGhost();
         }
         // Called only from InventoryRuntime.OnGUI. A repaint-only overlay
         // has no input handlers and cannot consume a click or intercept a slot.
@@ -495,7 +555,9 @@ namespace Unlimited.Items
             if(combatWarning && Time.unscaledTime>combatWarningUntil)combatWarning.gameObject.SetActive(false);
             RefreshStatus();
             if(!Owner.Opened)return;
+            if(!Application.isFocused)ResetTouchGesture();
             if(UsesDesktopMouse)ProcessDesktopMouse();
+            else TryCommitTouchHold();
             // Never rely on a slot's PointerClick/OnDrag to show a held stack.
             // The model is the only source of truth, including crafting, armor,
             // quick transfers and held items loaded from a save.
@@ -519,8 +581,20 @@ namespace Unlimited.Items
                 var slot=SlotAt(pos,true);
                 if(slot)
                 {
-                    bool wasEmpty=Owner.Model.held.Empty;
+                    var before=Owner.Model.held;
+                    bool wasEmpty=before.Empty;
                     slot.Activate(SplitMode,quick);
+                    var after=Owner.Model.held;
+                    // Keep the ordinary click (exactly one recipe). Only
+                    // a successful non-shift result pickup arms the hold.
+                    // Releasing early or leaving the tile cancels the batch.
+                    if(slot.Kind==2 && !quick && !after.Empty &&
+                        (wasEmpty || (before.item==after.item && after.amount>before.amount)))
+                    {
+                        mouseCraftSource=slot;
+                        mouseCraftOutput=after.item;
+                        mouseCraftDeadline=Time.unscaledTime+MouseCraftHoldSeconds;
+                    }
                     // A new pickup is committed once, on press. A release in
                     // the same slot (even after moving) must never undo it.
                     if(wasEmpty && !quick && !Owner.Model.held.Empty)
@@ -537,6 +611,23 @@ namespace Unlimited.Items
                 var slot=SlotAt(pos,true);
                 if(slot)slot.Activate(true,quick);
                 else if(OutsidePanel(pos))Owner.DropHeld(false);
+            }
+            // Commit at most one bounded batch, not one recipe per frame.
+            // The normal release/drag path remains authoritative for moving
+            // the crafted stack to another slot.
+            if(mouseCraftSource)
+            {
+                if(!mouseCraftSource.gameObject.activeInHierarchy ||
+                    !RectTransformUtility.RectangleContainsScreenPoint((RectTransform)mouseCraftSource.transform,pos,null) ||
+                    Owner.Model.held.Empty || Owner.Model.held.item!=mouseCraftOutput ||
+                    (!mouse.leftButton.isPressed && !mouse.leftButton.wasReleasedThisFrame))
+                    mouseCraftSource=null;
+                else if(Time.unscaledTime>=mouseCraftDeadline)
+                {
+                    var output=mouseCraftOutput;
+                    mouseCraftSource=null;
+                    Owner.CraftHeldStack(output);
+                }
             }
             if(mousePickup)
             {
@@ -557,32 +648,171 @@ namespace Unlimited.Items
         }
         internal bool PointerOverHud()
         {
-            if(Owner.Opened||Application.isMobilePlatform||Cursor.lockState==CursorLockMode.Locked||Mouse.current==null)return false;
+            if(Owner.Opened||IsMobileUI||Cursor.lockState==CursorLockMode.Locked||Mouse.current==null)return false;
             Vector2 p=Mouse.current.position.ReadValue();
             return RectTransformUtility.RectangleContainsScreenPoint(hud,p,null)
                 || RectTransformUtility.RectangleContainsScreenPoint(menuButton,p,null);
         }
-        internal void MoveGhost(Vector2 screen,bool dragged=true)
+        void RememberTouchPosition(Vector2 screen)
         {
-            if(!Owner.Opened || Owner.Model.held.Empty || UsesDesktopMouse){ghost.gameObject.SetActive(false);return;}
-            if(dragged)touchDragging=true;
-            if(RectTransformUtility.ScreenPointToLocalPointInRectangle(ghostLayer,screen,null,out Vector2 p)){
-                // ghostLayer has a centered pivot; ghost has centered anchors.
-                // Position it by the actual screen coordinate, not mouse delta.
-                ghost.anchoredPosition=p;
-                ghost.gameObject.SetActive(true);
+            touchPosition=screen;
+            touchPositionKnown=true;
+            if(!Owner.Model.held.Empty)PositionTouchGhost();
+        }
+        void PositionTouchGhost()
+        {
+            if(!Owner.Opened || Owner.Model.held.Empty || UsesDesktopMouse)
+            {
+                if(ghost.gameObject.activeSelf)ghost.gameObject.SetActive(false);
+                return;
             }
+            // Overlay canvas uses bottom-left screen coordinates; RectTransformUtility
+            // converts them once into the scaled canvas's centered local space.
+            if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(ghostLayer,touchPosition,null,out Vector2 p))return;
+            // Lift the held icon just above the fingertip so the destination
+            // square, item count and recipe are not hidden by the finger.
+            // Hit tests keep using the actual finger, never this visual offset.
+            p.y+=40f;
+            var bounds=ghostLayer.rect;
+            float margin=28f;
+            p.x=Mathf.Clamp(p.x,bounds.xMin+margin,bounds.xMax-margin);
+            p.y=Mathf.Clamp(p.y,bounds.yMin+margin,bounds.yMax-margin);
+            if(ghost.anchoredPosition!=p)ghost.anchoredPosition=p;
+            if(!ghost.gameObject.activeSelf)ghost.gameObject.SetActive(true);
         }
-        internal void ParkGhost(){
-            if(Owner.Model.held.Empty){ghost.gameObject.SetActive(false);return;}
-            var label=Owner.ActiveChest!=null&&chestHeld?chestHeld:heldLabel;
-            var p=RectTransformUtility.WorldToScreenPoint(null,label.rectTransform.TransformPoint(new Vector3(label.rectTransform.rect.xMax-28,0,0)));
-            MoveGhost(p,false);
+        bool OwnsTouch(PointerEventData e) => Owner.Opened && !UsesDesktopMouse &&
+            touchPointer==e.pointerId;
+        internal void TouchDown(InventorySlotView source,PointerEventData e)
+        {
+            if(!Owner.Opened || UsesDesktopMouse || touchPointer!=NoTouchPointer ||
+                e.button==PointerEventData.InputButton.Middle)return;
+            ResetTouchGesture();
+            touchPointer=e.pointerId;
+            touchSource=source;
+            touchStartedHeld=!Owner.Model.held.Empty;
+            touchCanHold=e.button==PointerEventData.InputButton.Left;
+            touchDownTime=Time.unscaledTime;
+            touchSplit=SplitMode||e.button==PointerEventData.InputButton.Right;
+            var keyboard=Keyboard.current;
+            touchQuick=keyboard!=null&&(keyboard.leftShiftKey.isPressed||keyboard.rightShiftKey.isPressed);
+            RememberTouchPosition(e.position);
+            Owner.BlockTap();
         }
-        internal void EndDrag(){
-            touchDragging=false;
-            if(!Application.isMobilePlatform && Mouse.current!=null)MoveGhost(Mouse.current.position.ReadValue(),false);
-            else ParkGhost();
+        // A deliberate touch hold is the mobile equivalent of desktop RMB:
+        // empty hand -> take half; held stack -> place one.
+        // Trigger while the finger is still down (and on release as a fallback
+        // if a slow frame missed the threshold). Never wait for PointerClick.
+        void TryCommitTouchHold()
+        {
+            if(!Owner.Opened || UsesDesktopMouse || touchPointer==NoTouchPointer ||
+                !touchCanHold || touchDragged || touchHoldCommitted ||
+                Time.unscaledTime-touchDownTime<TouchHoldSeconds)return;
+            touchHoldCommitted=true;
+            if(touchStartedHeld)
+            {
+                touchDistribute=true;
+                PlaceTouchSingle(touchSource);
+            }
+            else if(touchSource && touchSource.gameObject.activeInHierarchy && Owner.Model.held.Empty)
+            {
+                touchSource.Activate(true,false);
+                touchPickedUp=!Owner.Model.held.Empty;
+            }
+            RefreshHeldDisplay();
+        }
+        void PlaceTouchSingle(InventorySlotView slot)
+        {
+            if(!slot || slot.Hud || !slot.gameObject.activeInHierarchy || Owner.Model.held.Empty)return;
+            // Only deposit into storage/input slots. RESULT and furnace OUTPUT
+            // can take more items into the hand; armor can swap an entire item.
+            // Those are valid for ordinary taps, not a one-per-cell sweep.
+            if(slot.Kind==2 || slot.Kind==4 ||
+                (slot.Kind==3 && slot.Index==FurnaceState.Output))return;
+            if(!touchVisited.Add(slot))return;
+            slot.Activate(true,false);
+        }
+        void DistributeTouchStroke(Vector2 from,Vector2 to)
+        {
+            if(Owner.Model.held.Empty)return;
+            // Sample the path at less than half a scaled slot width so a fast
+            // swipe visits the cells crossed between two input events as well.
+            float step=Mathf.Max(8f,Slot*rootCanvas.scaleFactor*.35f);
+            int n=Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(from,to)/step),1,64);
+            for(int i=1;i<=n && !Owner.Model.held.Empty;i++)
+                PlaceTouchSingle(SlotAt(Vector2.Lerp(from,to,(float)i/n)));
+        }
+        internal void TouchBeginDrag(PointerEventData e)
+        {
+            if(!OwnsTouch(e) || touchDragged || e.button!=PointerEventData.InputButton.Left)return;
+            TryCommitTouchHold();
+            touchDragged=true;
+            var previous=touchPosition;
+            RememberTouchPosition(e.position);
+            if(touchStartedHeld)
+            {
+                // Either hold before moving, or use the optional persistent
+                // SPLIT / 1 toggle for repeated rapid single-item sweeps.
+                if(touchSplit)touchDistribute=true;
+                if(touchDistribute)
+                {
+                    PlaceTouchSingle(touchSource);
+                    DistributeTouchStroke(previous,e.position);
+                }
+            }
+            else if(!touchHoldCommitted && Owner.Model.held.Empty &&
+                touchSource && touchSource.gameObject.activeInHierarchy)
+            {
+                touchSource.Activate(touchSplit,false);
+                touchPickedUp=!Owner.Model.held.Empty;
+            }
+            e.eligibleForClick=false;
+        }
+        internal void TouchDrag(PointerEventData e)
+        {
+            if(!OwnsTouch(e) || !touchDragged)return;
+            var previous=touchPosition;
+            RememberTouchPosition(e.position);
+            if(touchDistribute)DistributeTouchStroke(previous,e.position);
+        }
+        internal void TouchUp(PointerEventData e)
+        {
+            if(!OwnsTouch(e))return;
+            // A finger released on another slot before Unity's drag threshold
+            // callback must not activate a long hold on the initial slot.
+            if(!touchDragged && SlotAt(e.position,true)==touchSource)
+                TryCommitTouchHold();
+            var previous=touchPosition;
+            RememberTouchPosition(e.position);
+            var source=touchSource;
+            var destination=SlotAt(e.position,!touchDragged);
+            bool wasDrag=touchDragged, pickedUp=touchPickedUp, split=touchSplit, quick=touchQuick;
+            bool heldLong=touchHoldCommitted, distribute=touchDistribute;
+            if(distribute && wasDrag)DistributeTouchStroke(previous,e.position);
+            // PointerUp and EndDrag may both report the same release.
+            // Invalidate ownership before doing any ordinary slot operation.
+            ResetTouchGesture();
+            e.eligibleForClick=false;
+            if(!distribute)
+            {
+                if(wasDrag)
+                {
+                    if(!Owner.Model.held.Empty && destination &&
+                        !(pickedUp && destination==source))
+                    {
+                        // Hold-to-pickup takes half, then a drag can move that
+                        // half as a whole. A deliberate SPLIT toggle still
+                        // places one upon an ordinary drag release.
+                        destination.Activate(split&&!heldLong,false);
+                    }
+                }
+                else if(!heldLong && source && destination==source)
+                {
+                    source.Activate(split,quick);
+                }
+            }
+            // Gap, outside and invalid destinations retain the held items.
+            // Only the explicit DROP button throws a mobile inventory stack.
+            RefreshHeldDisplay();
         }
         internal InventorySlotView SlotAt(Vector2 pos,bool includeResult=false){
             foreach(var slot in views)
@@ -613,9 +843,9 @@ namespace Unlimited.Items
                 sprite=BloodstoneDustVisual.CreateIcon(id);
                 if(sprite){icons[id]=sprite;return sprite;}
             }
-            if(id==ItemId.CopperDust || id==ItemId.TinDust)
+            if(id==ItemId.CopperDust || id==ItemId.TinDust || id==ItemId.BronzeDust)
             {
-                sprite=CreateCopperPowderIcon(id==ItemId.TinDust);
+                sprite=CreateMineralPowderIcon(id);
                 icons[id]=sprite;
                 return sprite;
             }
@@ -813,12 +1043,18 @@ namespace Unlimited.Items
             return Sprite.Create(texture,new UnityEngine.Rect(0,0,texture.width,texture.height),Vector2.one*.5f,
                 100f,0,SpriteMeshType.FullRect);
         }
-        static Sprite CreateCopperPowderIcon(bool tin)
+        static Sprite CreateMineralPowderIcon(ItemId id)
         {
             const int size=96;
+            bool tin=id==ItemId.TinDust,bronze=id==ItemId.BronzeDust;
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,false)
-            {name=tin?"Unlimited tin powder":"Unlimited copper powder",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            {name=bronze?"Unlimited bronze powder":tin?"Unlimited tin powder":"Unlimited copper powder",
+                filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             var pixels=new Color32[size*size];
+            // Identical seed, silhouette, grains and lighting for all three
+            // powders; only the bronze colour palette differs from copper.
+            Color dark=tin?new Color(.30f,.31f,.33f):bronze?new Color(.22f,.125f,.045f):new Color(.25f,.095f,.038f);
+            Color lightColor=tin?new Color(.91f,.93f,.95f):bronze?new Color(.82f,.59f,.30f):new Color(.94f,.49f,.25f);
             var random=new System.Random(6719);
             // Independent irregular grains, concentrated in a low loose mound.
             for(int i=0;i<9500;i++)
@@ -832,7 +1068,7 @@ namespace Unlimited.Items
                 int py=Mathf.RoundToInt(19+y*52);
                 float tone=(float)random.NextDouble();
                 float light=0.65f+0.35f*y+0.13f*(1f-x);
-                Color grain=Color.Lerp(tin?new Color(.30f,.31f,.33f):new Color(.25f,.095f,.038f),tin?new Color(.91f,.93f,.95f):new Color(.94f,.49f,.25f),tone)*light;
+                Color grain=Color.Lerp(dark,lightColor,tone)*light;
                 grain.a=1f;
                 pixels[px+py*size]=grain;
                 if(i%9==0 && px+1<size) pixels[px+1+py*size]=grain;
@@ -855,6 +1091,9 @@ namespace Unlimited.Items
         }
         internal void Dispose()
         {
+            var controls=global::MobileTouchControls.Active;
+            if(Owner.Opened&&controls)controls.SetInventoryOpen(false);
+            ResetTouchGesture();
             if(root)UnityEngine.Object.Destroy(root);
             foreach(var icon in icons.Values)if(icon){var tex=icon.texture;UnityEngine.Object.Destroy(icon);if(tex)UnityEngine.Object.Destroy(tex);}
             icons.Clear();

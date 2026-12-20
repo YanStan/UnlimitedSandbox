@@ -20,10 +20,17 @@ namespace Unlimited.Mobs
         private global::LionGuardianPlayerVisual visual;
         private Camera cam;
         private TestMonster target;
-        // A queued swing must be issued by this frame's actual screen ray.
-        // Never revive a previous target or accept the virtual mining ray.
+        // A queued swing must be authorized by this frame's desktop aim or
+        // the consumed touch (including an explicit mobile lock).
         private TestMonster resolvedAttackTarget;
         private int resolvedAttackFrame=-1;
+        // Mobile selection and the actual action share one result. Do not run
+        // aim assist again on each frame of a timed mining tap.
+        private TestMonster mobileTapTarget;
+        private int mobileTapFrame=-1;
+        private Ray mobileTapRay;
+        private float mobileTapDistance;
+        private readonly List<Renderer> mobileAimRenderers=new List<Renderer>(24);
         private static bool DesktopInput => global::DesktopPointerAim.IsDesktop;
         // Cached per input frame so attack, projectile and selection agree.
         private TestMonster clickedMob, desktopAimTarget;
@@ -93,6 +100,12 @@ namespace Unlimited.Mobs
                 // A second ray cannot substitute another creature for it.
                 lockedMob=ResolveDesktopAim(out ray);
                 aimDistance=desktopAimDistance;
+            }
+            else if(mobileTapFrame==Time.frameCount)
+            {
+                lockedMob=IsLiveMobileTarget(mobileTapTarget)?mobileTapTarget:null;
+                ray=mobileTapRay;
+                aimDistance=mobileTapDistance;
             }
             else lockedMob=Aim(ray,150f,out aimDistance);
             if(!StaffShotReady(Time.frameCount,lastStaffAttemptFrame,Time.time,nextStaffShot))return false;
@@ -247,8 +260,13 @@ namespace Unlimited.Mobs
             return true;
         }
         TestMonster Aim(Ray ray)=>Aim(ray,150f,out _);
-        TestMonster Aim(Ray ray,float range,out float nearest)
+        TestMonster Aim(Ray ray,float range,out float nearest)=>Aim(ray,range,out nearest,out _);
+        // Also expose the closest physical obstruction from this same ray.
+        // Desktop callers discard it; mobile needs it to recognize a directly
+        // tapped mechanism before any enemy aim assist or old target fallback.
+        TestMonster Aim(Ray ray,float range,out float nearest,out Collider nearestCollider)
         {
+            nearestCollider=null;
             int n=Physics.RaycastNonAlloc(ray,aimHits,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             RaycastHit[] hits=aimHits;
             if(n==aimHits.Length){hits=Physics.RaycastAll(ray,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);n=hits.Length;}
@@ -264,10 +282,10 @@ namespace Unlimited.Mobs
                 // compared separately against the nearest solid obstruction.
                 if(candidate && (candidate.Health<=0 ||
                    InspectionGroundAnchor.UsesVisualJellyfishAim(candidate)))continue;
-                nearest=h.distance;result=candidate;
+                nearest=h.distance;result=candidate;nearestCollider=h.collider;
             }
             var jellyfish=InspectionGroundAnchor.AimJellyfish(ray,nearest,out float distance,0f,!result);
-            if(jellyfish){nearest=distance;result=jellyfish;}
+            if(jellyfish){nearest=distance;result=jellyfish;nearestCollider=null;}
             return result && result.Health>0 && result.gameObject.activeInHierarchy?result:null;
         }
         public static void ClearHeldAttackTarget()
@@ -355,13 +373,13 @@ namespace Unlimited.Mobs
         }
         public TestMonster ResolveAttackTarget(Ray worldRay,Ray screenRay,bool pressed,TestMonster direct)
         {
-            // No virtual mining ray or old held target can override the
-            // actual desktop click/centre selection or mobile tap.
+            // Desktop aim is unchanged. Mobile attacks are authorized only
+            // by a fresh consumed tap; timed mining cannot retarget itself.
             if(pressed && visual)visual.ClearQueuedMobClick();
             resolvedAttackFrame=Time.frameCount;
             resolvedAttackTarget=DesktopInput
                 ? (cam && !InventoryRuntime.BlocksWorldInput ? ResolveDesktopAim(out _):null)
-                : Aim(screenRay);
+                : (pressed && mobileTapFrame==Time.frameCount && IsLiveMobileTarget(mobileTapTarget)?mobileTapTarget:null);
             return resolvedAttackTarget;
         }
         public bool CanQueueAttackTarget(TestMonster mob)
@@ -370,19 +388,155 @@ namespace Unlimited.Mobs
             // route, without changing any brush/build code or reach values.
             return mob && mob.Health>0 && resolvedAttackFrame==Time.frameCount && resolvedAttackTarget==mob;
         }
+        bool IsLiveMobileTarget(TestMonster mob)
+        {
+            if(!mob || mob.Health<=0 || !mob.gameObject.activeInHierarchy)return false;
+            float radius=WorldMobStreaming.LoadRadiusFor(mob.gameObject.name);
+            return (mob.transform.position-transform.position).sqrMagnitude<=radius*radius;
+        }
+        // Render bounds include displaced/animated models (not just a small
+        // locomotion capsule). The reused list is populated only on a tap.
+        bool MobileAimBounds(TestMonster mob,out Bounds bounds)
+        {
+            bounds=default;
+            mobileAimRenderers.Clear();
+            mob.GetComponentsInChildren<Renderer>(false,mobileAimRenderers);
+            bool found=false;
+            foreach(var r in mobileAimRenderers)
+            {
+                if(!r || !r.enabled || r.forceRenderingOff || r.name=="TargetOutline" ||
+                   (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)))continue;
+                if(found)bounds.Encapsulate(r.bounds);
+                else {bounds=r.bounds;found=true;}
+            }
+            mobileAimRenderers.Clear();
+            if(found)return true;
+            var controller=mob.GetComponent<CharacterController>();
+            if(!controller || !controller.enabled)return false;
+            bounds=controller.bounds;
+            return true;
+        }
+        // Touch tolerance is in screen pixels and scales with resolution.
+        // Compare distance to the projected silhouette envelope, NOT to a
+        // fixed world-space sphere which misses distant, small enemies.
+        bool MobileScreenBounds(Bounds bounds,out Rect screen)
+        {
+            Vector2 lo=new Vector2(float.PositiveInfinity,float.PositiveInfinity);
+            Vector2 hi=new Vector2(float.NegativeInfinity,float.NegativeInfinity);
+            bool seen=false;
+            for(int i=0;i<8;i++)
+            {
+                Vector3 p=cam.WorldToScreenPoint(bounds.center+Vector3.Scale(bounds.extents,
+                    new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));
+                if(p.z<=cam.nearClipPlane)continue;
+                lo=Vector2.Min(lo,new Vector2(p.x,p.y));
+                hi=Vector2.Max(hi,new Vector2(p.x,p.y));
+                seen=true;
+            }
+            screen=seen?Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y):default;
+            return seen && screen.Overlaps(cam.pixelRect);
+        }
+        bool MobileVisiblePoint(TestMonster mob,Bounds bounds,Vector3 cameraOrigin,out Vector3 point)
+        {
+            point=bounds.center;
+            // Do not snap through the ground, walls, or other creatures.
+            // The exact hit path can still select a partially visible mob.
+            return cam.WorldToScreenPoint(point).z>cam.nearClipPlane &&
+                TestMonster.ClearLine(cameraOrigin,point,transform,mob.transform);
+        }
+        TestMonster AssistedMobileAim(Vector2 position,Ray ray,out Vector3 aimPoint)
+        {
+            aimPoint=default;
+            float radius=Mathf.Clamp(Mathf.Min(cam.pixelWidth,cam.pixelHeight)*.065f,24f,105f);
+            float bestGap=radius*radius, bestCenter=float.PositiveInfinity, bestDepth=float.PositiveInfinity;
+            TestMonster best=null;
+            // Active streamed monsters only. This unsorted lookup happens
+            // on a missed fresh tap, never per frame or during mining.
+            foreach(var mob in FindObjectsByType<TestMonster>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))
+            {
+                if(!IsLiveMobileTarget(mob) || !MobileAimBounds(mob,out Bounds bounds) ||
+                    !MobileScreenBounds(bounds,out Rect projected))continue;
+                Vector2 near=new Vector2(Mathf.Clamp(position.x,projected.xMin,projected.xMax),
+                    Mathf.Clamp(position.y,projected.yMin,projected.yMax));
+                float gap=(position-near).sqrMagnitude;
+                if(gap>bestGap)continue;
+                Vector3 centerProjection=cam.WorldToScreenPoint(bounds.center);
+                float centerGap=(position-new Vector2(centerProjection.x,centerProjection.y)).sqrMagnitude;
+                float depth=centerProjection.z;
+                if(best && Mathf.Approximately(gap,bestGap) &&
+                   (centerGap>bestCenter || (Mathf.Approximately(centerGap,bestCenter) && depth>=bestDepth)))continue;
+                if(!MobileVisiblePoint(mob,bounds,ray.origin,out Vector3 point))continue;
+                best=mob;bestGap=gap;bestCenter=centerGap;bestDepth=depth;aimPoint=point;
+            }
+            return best;
+        }
+        public InventoryPlacedBlock PrepareMobileTap(Ray screenRay,Vector2 position,bool allowLockedFallback=true)
+        {
+            mobileTapFrame=Time.frameCount;
+            mobileTapRay=screenRay;
+            mobileTapTarget=null;
+            mobileTapDistance=150f;
+            if(!cam || DesktopInput || InventoryRuntime.BlocksWorldInput || Unlimited.RuntimePerformance.IsOpen)return null;
+            if(visual)visual.ClearQueuedMobClick();
+            // A real hit wins over assist, regardless of the previous lock.
+            TestMonster mob=Aim(screenRay,150f,out mobileTapDistance,out Collider nearestCollider);
+            // An exact visible mechanism beats approximate aim and the old
+            // lock. A living mob in front of it still wins the real ray.
+            if(!mob && nearestCollider)
+            {
+                var mechanism=nearestCollider.GetComponentInParent<InventoryPlacedBlock>();
+                if(InventoryRuntime.IsInteractiveMechanism(mechanism))return mechanism;
+            }
+            Vector3 aimPoint=screenRay.GetPoint(mobileTapDistance);
+            if(!IsLiveMobileTarget(mob))
+                mob=AssistedMobileAim(position,screenRay,out aimPoint);
+
+            if(!mob && allowLockedFallback)
+            {
+                // Empty sword/staff taps continue to use the highlighted
+                // target if it is still on-screen and accessible. Other
+                // tools remain free to mine exactly where the user tapped.
+                var item=InventoryRuntime.SelectedItem;
+                bool sword=global::PlayerActionRouting.IsSword(item),staff=ItemCatalog.IsStaff(item);
+                if((sword||staff) && IsLiveMobileTarget(target) &&
+                    MobileAimBounds(target,out Bounds bounds) && MobileScreenBounds(bounds,out _) &&
+                    MobileVisiblePoint(target,bounds,screenRay.origin,out Vector3 lockedPoint) &&
+                    (sword?ReachableCombatTarget(target):
+                        (lockedPoint-transform.position).sqrMagnitude<=StaffRange*StaffRange))
+                {
+                    mob=target;
+                    aimPoint=lockedPoint;
+                }
+            }
+            if(!mob)return null; // keep the visible selection, not an attack authorization
+            mobileTapTarget=mob;
+            Vector3 direction=aimPoint-screenRay.origin;
+            if(direction.sqrMagnitude>.000001f)
+            {
+                mobileTapDistance=direction.magnitude;
+                mobileTapRay=new Ray(screenRay.origin,direction/mobileTapDistance);
+            }
+            Select(mob);
+            return null;
+        }
+        // Kept for legacy mobile callers. The current input route prepares
+        // the tap directly when it is consumed, not on pointer-up as well.
         public static bool SelectMobileTap(Vector2 position)
         {
-            if(!active || !active.cam || Unlimited.Items.InventoryRuntime.IsOpen || Unlimited.RuntimePerformance.IsOpen)return false;
-            var mob=active.Aim(active.cam.ScreenPointToRay(position));
-            active.Select(mob);
-            if(!mob)return false;
-            // QueueTap already submits the same touch to HybridDensityPatchProbe.
-            // Selection only here, otherwise the touch applies damage twice.
-            return true;
+            if(!active || !active.cam || InventoryRuntime.BlocksWorldInput || Unlimited.RuntimePerformance.IsOpen)return false;
+            active.PrepareMobileTap(active.cam.ScreenPointToRay(position),position);
+            return active.mobileTapTarget;
+        }
+        public static void ClearMobileLock()
+        {
+            if(!active || DesktopInput)return;
+            if(active.visual)active.visual.ClearQueuedMobClick();
+            active.ClearTarget();
         }
         public void ClearTarget()
         {
             resolvedAttackTarget=null;resolvedAttackFrame=-1;
+            mobileTapTarget=null;mobileTapFrame=-1;
             clickedMob=null;desktopAimTarget=null;desktopAimFrame=-1;
             Select(null);
         }
@@ -439,6 +593,7 @@ namespace Unlimited.Mobs
             if(Unlimited.Items.InventoryRuntime.IsOpen || Unlimited.RuntimePerformance.IsOpen || player.IsWaitingForWorld)
             {ClearTarget();return;}
             if(target && (target.Health<=0 || !target.gameObject.activeInHierarchy || Vector3.Distance(transform.position,target.transform.position)>WorldMobStreaming.LoadRadiusFor(target.gameObject.name)))ClearTarget();
+            if(!DesktopInput && !target && outlined.Count>0)ClearTarget();
             if(DesktopInput)
             {
                 // One resolution per input frame: exactly the same selection
@@ -489,7 +644,21 @@ namespace Unlimited.Mobs
             if(position.z<=0 || position.x<0 || position.x>Screen.width || position.y<0 || position.y>Screen.height)return;
             int max=target.MaxHitPoints;
             string name=target is HumanoidGolemTest?"Bloodstone golem":target.DisplayName;
-            DrawBar(new Rect(position.x-bw*.5f,Screen.height-position.y-bh,bw,bh),target.Health,max,name,scale);
+            var targetBar=new Rect(position.x-bw*.5f,Screen.height-position.y-bh,bw,bh);
+            DrawBar(targetBar,target.Health,max,name,scale);
+            if(!DesktopInput)
+            {
+                // Clear lock feedback even on a small screen or if the
+                // outline shader is unavailable on the Android GPU.
+                Color old=GUI.color;
+                GUI.color=new Color(1f,.12f,.12f,1f);
+                float t=Mathf.Max(2f,2f*scale);
+                GUI.DrawTexture(new Rect(targetBar.x-t,targetBar.y-t,targetBar.width+2*t,t),Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(targetBar.x-t,targetBar.yMax,targetBar.width+2*t,t),Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(targetBar.x-t,targetBar.y,t,targetBar.height),Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(targetBar.xMax,targetBar.y,t,targetBar.height),Texture2D.whiteTexture);
+                GUI.color=old;
+            }
         }
         void DrawRangedCrosshair(float scale)
         {

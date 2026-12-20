@@ -65,6 +65,8 @@ public class PlayerController : MonoBehaviour
     public bool savePlayerPosition = true;
     [Min(1f)] public float positionSaveInterval = 5f;
     private string positionKey;
+    private string positionFile, lastPositionFileJson;
+    private bool positionFileBlocked;
     private float nextPositionSave, restoreStarted, nextFloorCheck;
     private bool restoringPosition, positionInitialized, restoredFromSave, runtimeRecovery65;
     private Unlimited.WorldStartupGate initialWorldGate;
@@ -161,11 +163,38 @@ public class PlayerController : MonoBehaviour
         if (FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>())
             positionKey += "." + Unlimited.Caves.UndergroundCaveWorld.ConnectedTopologyVersion;
         positionInitialized = true;
-        if (!savePlayerPosition || !PlayerPrefs.HasKey(positionKey)) return;
+        if (!savePlayerPosition) return;
+        if (Application.isMobilePlatform)
+        {
+            string fileKey=positionKey.Replace('/','_').Replace('\\','_');
+            foreach(char c in System.IO.Path.GetInvalidFileNameChars())fileKey=fileKey.Replace(c,'_');
+            positionFile=System.IO.Path.Combine(Application.persistentDataPath,"HybridWorld",fileKey+".json");
+        }
         try
         {
-            var state = JsonUtility.FromJson<PositionSnapshot>(PlayerPrefs.GetString(positionKey));
-            if (state == null || !Finite(state.position.x) || !Finite(state.position.y) || !Finite(state.position.z) || !Finite(state.yaw) || !Finite(state.pitch)) return;
+            PositionSnapshot state=null;
+            if(!string.IsNullOrEmpty(positionFile))
+            {
+                try
+                {
+                    state=Unlimited.ProgressSaveFile.ReadValidated(positionFile,candidate=>{
+                        string contents=System.IO.File.ReadAllText(candidate);
+                        var loaded=JsonUtility.FromJson<PositionSnapshot>(contents);
+                        if(!contents.Contains("\"position\"") || !ValidPosition(loaded))
+                            throw new System.IO.IOException("Invalid player position");
+                        return loaded;
+                    },out string recoveredFrom);
+                    if(recoveredFrom!=null)Debug.LogWarning("[PlayerPosition] Recovered progress from "+recoveredFrom);
+                }
+                catch(System.Exception e)
+                {
+                    positionFileBlocked=true; // preserve the unreadable original
+                    Debug.LogWarning("[PlayerPosition] File protected; trying existing PlayerPrefs: "+e.Message);
+                }
+            }
+            if(state==null && PlayerPrefs.HasKey(positionKey))
+                state=JsonUtility.FromJson<PositionSnapshot>(PlayerPrefs.GetString(positionKey));
+            if(!ValidPosition(state))return;
             controller.enabled = false;
             transform.SetPositionAndRotation(state.position, Quaternion.Euler(0f, state.yaw, 0f));
             cameraRotationX = Mathf.Clamp(state.pitch, -85f, 85f);
@@ -177,6 +206,9 @@ public class PlayerController : MonoBehaviour
         catch (System.Exception e) { Debug.LogWarning("[PlayerPosition] Restore failed: " + e.Message); controller.enabled = true; }
     }
 
+    private static bool ValidPosition(PositionSnapshot state) => state!=null &&
+        Finite(state.position.x) && Finite(state.position.y) && Finite(state.position.z) &&
+        Finite(state.yaw) && Finite(state.pitch);
     private static bool Finite(float x) => !float.IsNaN(x) && !float.IsInfinity(x);
 
     private void BeginStartupWait(bool runtimeRecovery=false)
@@ -430,9 +462,17 @@ public class PlayerController : MonoBehaviour
         if (!flying && (!controller || !controller.enabled || !controller.isGrounded)) return;
         var p = transform.position;
         if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) return;
-        PlayerPrefs.SetString(positionKey, JsonUtility.ToJson(new PositionSnapshot {
+        string json=JsonUtility.ToJson(new PositionSnapshot {
             position = p, yaw = transform.eulerAngles.y, pitch = cameraRotationX, flying = flying
-        }));
+        });
+        // Keep the legacy preference as well as a portable copy next to the inventory.
+        // Retry a failed file write on the next save rather than erasing the old pose.
+        if(!positionFileBlocked && !string.IsNullOrEmpty(positionFile) && json!=lastPositionFileJson)
+        {
+            try { Unlimited.ProgressSaveFile.Write(positionFile,json);lastPositionFileJson=json; }
+            catch(System.Exception e){Debug.LogWarning("[PlayerPosition] File save: "+e.Message);}
+        }
+        PlayerPrefs.SetString(positionKey,json);
         PlayerPrefs.Save();
     }
 
@@ -445,6 +485,7 @@ public class PlayerController : MonoBehaviour
         SavePosition();
     }
     private void OnApplicationPause(bool paused) { if (paused) SavePosition(); }
+    private void OnApplicationFocus(bool focused) { if(!focused && Application.isMobilePlatform) SavePosition(); }
     private void OnApplicationQuit() { SavePosition(); }
     private void OnDisable() { SavePosition(); }
 

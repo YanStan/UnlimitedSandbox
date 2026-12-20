@@ -448,6 +448,24 @@ namespace Unlimited.Items
             if(changed)Changed();
             else view.Message("No matching recipe or no room");
         }
+        // Holding LMB on a successful craft result fills only the stack
+        // attached to the mouse. CraftOne checks recipe and complete output
+        // capacity before consuming any ingredient; no partial batch loss.
+        internal void CraftHeldStack(ItemId output)
+        {
+            if(!open || ActiveFurnace!=null || ActiveChest!=null ||
+                Model.held.Empty || Model.held.item!=output)return;
+            BlockTap();
+            bool changed=false;
+            int limit=ItemCatalog.StackLimit(output);
+            for(int i=0;i<limit && Model.held.amount<limit;i++)
+            {
+                if(!Model.CraftOne(CraftWidth,false))break;
+                changed=true;
+            }
+            // Refresh/save once per hold, including a full stack of 64.
+            if(changed)Changed();
+        }
         internal void ReturnInputs() {if(open){Model.ReturnInputs();Changed();}}
         void Changed()
         {
@@ -745,6 +763,20 @@ namespace Unlimited.Items
             output.Add(new DropRecord{position=point+dir*.17f,item=stack.item,amount=stack.amount,
                 durability=stack.Durability,velocity=dir*(1.2f+.05f*output.Count)+Vector3.up*1.25f,
                 pickupAfter=Time.unscaledTime+1.25f});
+        }
+        // Mobile taps reserve interactive blocks before either terrain mode.
+        // The existing Open methods continue to own reach and inventory rules.
+        public static bool IsInteractiveMechanism(InventoryPlacedBlock block)
+        {
+            return block && (block.Item==ItemId.WoodenChest ||
+                block.Item==ItemId.Workbench || ItemCatalog.IsFurnace(block.Item));
+        }
+        public static void OpenInteractiveMechanism(InventoryPlacedBlock block)
+        {
+            if(!block)return;
+            if(block.Item==ItemId.WoodenChest)OpenChest(block);
+            else if(block.Item==ItemId.Workbench)OpenWorkbench(block);
+            else if(ItemCatalog.IsFurnace(block.Item))OpenFurnace(block);
         }
         public static bool OpenChest(InventoryPlacedBlock block)
         {
@@ -1142,10 +1174,14 @@ namespace Unlimited.Items
         void Load()
         {
             try {
-                if(!File.Exists(savePath))return;
-                var s=JsonUtility.FromJson<SaveData>(File.ReadAllText(savePath));
-                if(s==null||s.version!=1||s.slots==null||s.slots.Length!=36||s.craft==null||s.craft.Length!=9)
-                    throw new IOException("Invalid inventory save");
+                var s=Unlimited.ProgressSaveFile.ReadValidated(savePath,candidate=>{
+                    var data=JsonUtility.FromJson<SaveData>(File.ReadAllText(candidate));
+                    if(data==null||data.version!=1||data.slots==null||data.slots.Length!=36||data.craft==null||data.craft.Length!=9)
+                        throw new IOException("Invalid inventory save");
+                    return data;
+                },out string recoveredFrom);
+                if(s==null)return;
+                if(recoveredFrom!=null)Debug.LogWarning("[Inventory] Recovered progress from "+recoveredFrom);
                 if(s.armor!=null && s.armor.Length==4)Model.armor=s.armor;
                 Model.slots=s.slots;Model.craft=s.craft;Model.held=s.held;
                 RepairCarriedEquipment();
@@ -1182,13 +1218,12 @@ namespace Unlimited.Items
                 Directory.CreateDirectory(Path.GetDirectoryName(savePath));
                 var s=new SaveData{slots=Model.slots,craft=Model.craft,armor=Model.armor,held=Model.held,selected=Model.selected,
                     blocks=new List<BlockRecord>(blocks.Values),drops=drops,flintNext=flintNext,mistStoneNext=mistStoneNext,foxDeathsSincePelt=foxDeathsSincePelt};
-                string temp=savePath+".tmp";
-                File.WriteAllText(temp,JsonUtility.ToJson(s));
-                if(File.Exists(savePath))File.Replace(temp,savePath,savePath+".bak");else File.Move(temp,savePath);
+                Unlimited.ProgressSaveFile.Write(savePath,JsonUtility.ToJson(s));
                 dirty=false;
             }catch(Exception e){Debug.LogWarning("[Inventory] Save: "+e.Message);}
         }
-        void OnApplicationPause(bool pause){if(pause)Save();}
+        void OnApplicationPause(bool pause){if(pause&&instance==this)Save();}
+        void OnApplicationFocus(bool focused){if(!focused&&Application.isMobilePlatform&&instance==this)Save();}
         void OnApplicationQuit(){Save();}
         void OnDestroy(){
             if(instance!=this)return;

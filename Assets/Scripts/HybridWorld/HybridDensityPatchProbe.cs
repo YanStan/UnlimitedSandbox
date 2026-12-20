@@ -140,8 +140,8 @@ namespace Unlimited.HybridWorld
                 var address=new Vector2Int(x*16,z*16);
                 // Pending saved edits or a recycled lease still require protection.
                 if(root.pending.ContainsKey(address)){
-                    // A requested saved column blocks movement until its
-                    // complete collision/ownership transaction is published.
+                    // Spawn/rejoin is urgent too: retain the old direct
+                    // restore for any saved column holding the player.
                     root.movementPriority65=address;
                     root.movementPriorityUntil65=Time.unscaledTime+.5f;
                     reason="saved-column";return false;
@@ -483,6 +483,7 @@ namespace Unlimited.HybridWorld
             internal List<SavedStrike> operations=new List<SavedStrike>();
             internal List<PaintedCell> paint=new List<PaintedCell>();
             internal long bytes;
+            internal string recoveredFrom;
             internal double readMs,parseMs,decodeMs,validateMs;
         }
         Task<IndexLoad76> indexTask76;
@@ -497,9 +498,17 @@ namespace Unlimited.HybridWorld
         static IndexLoad76 ReadIndex76(string path,string scene,System.Threading.CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            var result=new IndexLoad76();
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            if(!File.Exists(path))return result;
+            var result=Unlimited.ProgressSaveFile.ReadValidated(path,
+                candidate=>ReadIndexCandidate(candidate,scene,token),out string recoveredFrom);
+            if(result==null)return new IndexLoad76();
+            result.recoveredFrom=recoveredFrom;
+            return result;
+        }
+        static IndexLoad76 ReadIndexCandidate(string path,string scene,System.Threading.CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var result=new IndexLoad76();
             result.bytes=new FileInfo(path).Length;
             long tick=System.Diagnostics.Stopwatch.GetTimestamp();
             string json=File.ReadAllText(path);result.readMs=IndexElapsed76(tick);
@@ -523,6 +532,23 @@ namespace Unlimited.HybridWorld
                 if(saved.version<6){ValidateBands(item);DecodeColumns(item);}
             }
             // Preserve exact JSON content and old validation semantics.
+            // Validate what the main-thread publication would reject, before
+            // deciding that a primary or backup save is usable.
+            foreach(var op in saved.operations)
+            {
+                token.ThrowIfCancellationRequested();
+                if(op==null || !Enum.TryParse<DensityBrushShape>(op.shape,out _))throw new Exception("Invalid saved brush");
+            }
+            if(saved.paintedCells!=null)
+            {
+                var cells=new HashSet<Vector3Int>();
+                foreach(var cell in saved.paintedCells)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if(cell==null || !ItemCatalog.Placeable(cell.item) || !cells.Add(cell.position))
+                        throw new Exception("Invalid painted density cell");
+                }
+            }
             result.operations=saved.operations;
             result.paint=saved.paintedCells;
             result.validateMs=IndexElapsed76(tick);
@@ -563,6 +589,7 @@ namespace Unlimited.HybridWorld
             try
             {
                 var data=indexTask76.GetAwaiter().GetResult(); // already completed
+                if(data.recoveredFrom!=null)Debug.LogWarning("[HybridLoad] Recovered progress from "+data.recoveredFrom);
                 Unlimited.StartupDiagnostics.Mark("STEP76 background index bytes="+data.bytes+
                     " readMs="+data.readMs.ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+
                     " parseMs="+data.parseMs.ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+
@@ -698,56 +725,6 @@ namespace Unlimited.HybridWorld
             return selected;
         }
 
-        // STEP81: a movement request promotes a staged restore instead of
-        // destroying its prepared geometry and rebuilding it synchronously.
-        // Keep a single urgent transaction latched near the player, so two
-        // pending columns at a corner cannot repeatedly restart each other.
-        SavedPatch urgentRestore81;
-        const float UrgentRetainRadius81=12f;
-        void RestoreMovementPriority81(SavedPatch priority,Vector3 focus,bool haveFocus)
-        {
-            Unlimited.DigTiming.Count("81.urgentRequested",1);
-            if(restoreWork70==null||!ReferenceEquals(restoreTarget70,urgentRestore81))
-                urgentRestore81=null;
-            if(restoreWork70!=null)
-            {
-                if(ReferenceEquals(restoreTarget70,priority))
-                {
-                    urgentRestore81=priority;
-                    Unlimited.DigTiming.Count("81.urgentPromoted",1);
-                    return; // The existing iterator continues at its next slice.
-                }
-                if(urgentRestore81!=null&&(!haveFocus||
-                    RestoreColumnDistance79(urgentRestore81.x,urgentRestore81.z,focus)<=
-                    UrgentRetainRadius81*UrgentRetainRadius81))
-                {
-                    // Finish the first close urgent request before selecting
-                    // another. No additional jobs or duplicate transactions.
-                    Unlimited.DigTiming.Count("81.urgentRetained",1);
-                    return;
-                }
-                // A different ordinary restore (or an urgent target the
-                // player moved away from) may yield to this movement request.
-                CancelRestore70();
-                urgentRestore81=null;
-                Unlimited.DigTiming.Count("81.urgentSwitched",1);
-            }
-            var address=new Vector2Int(priority.x,priority.z);
-            if(restoreFallback70.Contains(address))
-            {
-                // Only a real exception in the staged path earns the existing
-                // synchronous fallback. Never bypass the pending-area gate.
-                Unlimited.DigTiming.Count("70.restoreSyncFallback",1);
-                Unlimited.DigTiming.Count("81.urgentExceptionFallback",1);
-                Unlimited.DigTiming.Count("70.restoreUrgent",1);
-                if(RestoreSavedPatch(priority))restoreFallback70.Remove(address);
-                return;
-            }
-            StartRestore70(priority);
-            urgentRestore81=priority;
-            Unlimited.DigTiming.Count("81.urgentStaged",1);
-        }
-
         void LoadOne() {
             if(loadFailed || pending.Count==0 || Time.unscaledTime<nextLoad) return;
             nextLoad=Time.unscaledTime+RestoreSelectionInterval71;
@@ -764,14 +741,9 @@ namespace Unlimited.HybridWorld
                (!restoreRetry.TryGetValue(movementPriority65,out float waitUntil)||Time.unscaledTime>=waitUntil) &&
                TileReady(priority)){
                 Unlimited.DigTiming.Count("65.restorePriority",1);
-                if(Unlimited.WorldStartupGate.Loading)
-                {
-                    // Preserve Step76's short synchronous critical startup path.
-                    Unlimited.DigTiming.Count("70.restoreUrgent",1);
-                    CancelRestore70();
-                    RestoreSavedPatch(priority);
-                }
-                else RestoreMovementPriority81(priority,position,cam!=null);
+                Unlimited.DigTiming.Count("70.restoreUrgent",1);
+                CancelRestore70();
+                RestoreSavedPatch(priority);
                 return;
             }
             // Only one staged restore at a time. Its iterator is pumped each
@@ -779,7 +751,7 @@ namespace Unlimited.HybridWorld
             if(restoreWork70!=null)return;
             bool startup=Unlimited.WorldStartupGate.Loading;
             // Without a player/camera focus, do not restore arbitrary columns
-            // around world zero. Explicit movement requests are handled above.
+            // around world zero. The urgent path above remains unchanged.
             if(!startup&&!cam)return;
             Terrain[] terrains=startup?null:Terrain.activeTerrains;
             int far=0;
@@ -878,13 +850,11 @@ namespace Unlimited.HybridWorld
                     var snapshot=EncodeCubicSnapshot(scene,frozen);
                     snapshot.operations=operations; snapshot.paintedCells=paint;
                     // Verify the migrated payload before replacing the previous file.
-                    string temp=path+".tmp";
                     string json=JsonUtility.ToJson(snapshot);
                     var roundtrip=JsonUtility.FromJson<SavedWorld>(json);
                     if(roundtrip==null || roundtrip.version!=6 || roundtrip.scene!=scene || roundtrip.operations==null || roundtrip.operations.Count!=operations.Count || roundtrip.cubes==null || roundtrip.cubes.Count!=snapshot.cubes.Count || roundtrip.paintedCells==null || roundtrip.paintedCells.Count!=paint.Count) throw new Exception("v6 serialization verification failed");
                     DecodeCubicSnapshot(roundtrip);
-                    File.WriteAllText(temp,json);
-                    if(File.Exists(path)) File.Replace(temp,path,path+".bak"); else File.Move(temp,path);
+                    Unlimited.ProgressSaveFile.Write(path,json);
                 });
                 if(wait) { saveTask.GetAwaiter().GetResult(); PollSave(); }
             } catch(Exception e) { saveDirty=true; Debug.LogError("[HybridSave] Save failed: "+e); }
@@ -906,6 +876,7 @@ namespace Unlimited.HybridWorld
         }
         void OnApplicationQuit() { ShutdownSave(); }
         void OnApplicationPause(bool paused) { if(paused && !worker) SaveWorld(true); }
+        void OnApplicationFocus(bool focused) { if(!focused && Application.isMobilePlatform && !worker) SaveWorld(true); }
         bool worker;
         HybridDensityPatchProbe owner;
         readonly List<Vector3> strikes = new List<Vector3>();
@@ -1580,8 +1551,20 @@ namespace Unlimited.HybridWorld
                     case 3: brushShape=DensityBrushShape.SharpCube; break;
                 }
             }
+            if(mobileControls!=null && mobileControls.ConsumeActionModeChanged())
+            {
+                CancelMining();
+                combatGesture=false;
+            }
             if(mobileInput && request && digPosition.HasValue) {
                 CancelMining(); miningTap=digPosition;
+            }
+            // Mode buttons only select the action. Switching to BUILD must
+            // also stop a previous tap's timed mining, even without a new tap.
+            if(mobileControls!=null && mobileControls.BuildMode)
+            {
+                if(miningTap.HasValue || miningActive)CancelMining();
+                request=false;
             }
             bool dig=request || (mobileInput?miningTap.HasValue || (mobileControls!=null && mobileControls.DigHeld):
                 mouse!=null && mouse.leftButton.isPressed && !GridBrush.BlocksDesktopClick());
@@ -1608,6 +1591,38 @@ namespace Unlimited.HybridWorld
             var visual=cam.GetComponentInParent<global::LionGuardianPlayerVisual>();
             Ray ray=BrushAimRay(cam,actionPosition);
             var selected=InventoryRuntime.SelectedItem;
+            // Every fresh mobile tap first resolves the object on the actual
+            // screen ray, irrespective of the selected terrain tool/mode.
+            // The same prepared result drives outline, attack and interaction.
+            if(mobileInput && actionPosition.HasValue && (request || build))
+            {
+                var tapCombat=cam.GetComponentInParent<Unlimited.Mobs.PlayerCombat>();
+                if(tapCombat)
+                {
+                    Ray tapRay=cam.ScreenPointToRay(actionPosition.Value);
+                    // BUILD never redirects an empty terrain tap to an old
+                    // lock, but a newly tapped mob (or near miss) still attacks.
+                    var mechanism=tapCombat.PrepareMobileTap(tapRay,actionPosition.Value,request);
+                    if(mechanism)
+                    {
+                        CancelMining();combatGesture=false;
+                        InventoryRuntime.OpenInteractiveMechanism(mechanism);
+                        IdleWorld();return;
+                    }
+                    var enemy=tapCombat.ResolveAttackTarget(ray,tapRay,true,null);
+                    if(enemy)
+                    {
+                        CancelMining();combatGesture=false;
+                        if(ItemCatalog.IsStaff(selected))
+                        {
+                            if(tapCombat.TryFireStaff(tapRay) && visual)visual.RequestAttack("Ophanim staff");
+                        }
+                        else if(visual)visual.QueueMobAttack(enemy,true);
+                        else Unlimited.Mobs.PlayerCombat.RequireWeapon();
+                        IdleWorld();return;
+                    }
+                }
+            }
             if(selected==ItemId.HealSlice && (build || (mobileInput && request)))
             {
                 InventoryRuntime.TryEatHealSlice();
@@ -1664,14 +1679,16 @@ namespace Unlimited.HybridWorld
                 // No direct damage fallback: combat hits must come from an animated swing.
                 CancelMining();return;
             }
+            // Mobile mechanisms have already been handled by the exact
+            // interaction ray. Never let a timed mine or a secondary brush
+            // hit break/place against one instead (e.g. an occluded click).
+            if(mobileInput && InventoryRuntime.IsInteractiveMechanism(placed))
+            {
+                CancelMining();IdleWorld();return;
+            }
             if(build && placed && placed.Item==ItemId.WoodenChest){
                 bool shiftBuild=keyboard!=null&&(keyboard.leftShiftKey.isPressed||keyboard.rightShiftKey.isPressed);
-                // On touch, a selected chest on a side face is explicit
-                // placement; tapping its lid/front with empty hand opens it.
-                var chestFace=GridBrush.Face(hit.normal);
-                var side=placed.transform.right;
-                bool touchPlace=mobileInput&&selected==ItemId.WoodenChest&&Mathf.Abs(Vector3.Dot(chestFace,side))>.5f;
-                if(!shiftBuild&&!touchPlace){InventoryRuntime.OpenChest(placed);return;}
+                if(!shiftBuild){InventoryRuntime.OpenChest(placed);return;}
             }
             if(build && placed && ItemCatalog.IsFurnace(placed.Item)) { InventoryRuntime.OpenFurnace(placed); return; }
             if(build && placed && placed.Item==ItemId.Workbench) { InventoryRuntime.OpenWorkbench(placed); return; }
@@ -1867,7 +1884,6 @@ namespace Unlimited.HybridWorld
         }
         void ClearPatches() {
             CancelRestore70();
-            urgentRestore81=null;
             restoreFallback70.Clear();
             CancelUnifiedRoutes();
             foreach(var w in patches) if(w) { w.Restore(); Destroy(w.gameObject); }

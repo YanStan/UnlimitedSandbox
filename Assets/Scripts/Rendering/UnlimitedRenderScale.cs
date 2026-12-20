@@ -128,9 +128,24 @@ namespace Unlimited.Rendering
         {
             return $"{Names[mode]} | {scale:P0} | ~{Mathf.RoundToInt(Screen.width * scale)}x{Mathf.RoundToInt(Screen.height * scale)} | {fps:F1} FPS | {filterName}";
         }
+        // The mobile HUD owns the Graphics button now. F11/F12 still work
+        // on desktop. Never draw a second unscaled IMGUI button over PACK.
+        internal static void ToggleMenu()
+        {
+            if(instance)instance.menu=!instance.menu;
+        }
+        internal static void HideMenu()
+        {
+            if(instance)instance.menu=false;
+        }
         void OnGUI()
         {
-            if (Application.isMobilePlatform && GUI.Button(new Rect(Screen.width - 110, 8, 102, 38), "Graphics")) menu = !menu;
+            if ((Application.isMobilePlatform || global::MobileTouchControls.Active!=null) &&
+                Unlimited.Items.InventoryRuntime.IsOpen)
+            {
+                menu=false;
+                return;
+            }
             if (!menu)
             {
                 if (Time.realtimeSinceStartup < showUntil) GUI.Box(new Rect(8, 55, Mathf.Min(570, Screen.width - 16), 32), Status());
