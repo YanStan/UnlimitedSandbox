@@ -1,0 +1,6 @@
+20m chamber (all known): samples 113 -> 81; cuts 22 -> 1; identical
+open surface entrance: samples 81 -> 54; cuts 56 -> 1; identical
+extension entirely above solid: samples 65 -> 0; cuts 64 -> 0; identical
+disjoint solids, missing samples: samples 81 -> 51; cuts 76 -> 3; identical
+touching intervals at exactly zero: samples 9 -> 9; cuts 7 -> 2; identical
+PASS: 30,000 randomized cases + 5 specific cases; preserved endpoints and metadata.

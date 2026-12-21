@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 634452a8ff4d99d41aea4d22f8824d45, type: 3}
+  m_Name: MobSurfacePrefabCatalog101
+  m_EditorClassIdentifier: Assembly-CSharp::Unlimited.Mobs.MobSurfacePrefabCatalog101
+  entries:
+  - species: Ursa Cub
+    animationModelName: Visual
+    sourceDependencyHash: 34bed368b3e73aaf6ddf6eb272550dee
+    source: {fileID: 8128668236925612103, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    prepared: {fileID: 6804265508909207529, guid: d399eebe6aa325e4b875687c0684d9dd, type: 3}
+    material: {fileID: 2100000, guid: f77d707a9cd34f2f8e1cb2024f74ade5, type: 2}
+    surfaces: []
+    staticPreview: 0
+    simpleAnimations: 0
+  - species: Ursa Major
+    animationModelName: Visual
+    sourceDependencyHash: 34bed368b3e73aaf6ddf6eb272550dee
+    source: {fileID: 8128668236925612103, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    prepared: {fileID: 8960181927650736049, guid: e69f4c58ea34f1e419f8b4e61ce400d7, type: 3}
+    material: {fileID: 2100000, guid: f77d707a9cd34f2f8e1cb2024f74ade5, type: 2}
+    surfaces: []
+    staticPreview: 0
+    simpleAnimations: 0
+  - species: Ophanim
+    animationModelName: Visual
+    sourceDependencyHash: 92c0210ada6f119f57ad327767c37019
+    source: {fileID: -1136003797138896542, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    prepared: {fileID: 4776898657420437550, guid: 9e6fc7e4f3773d146a7fd2ecd30ed202, type: 3}
+    material: {fileID: 2100000, guid: 05908cac97234a168f78a97b7ee71fd6, type: 2}
+    surfaces:
+    - {fileID: 2100000, guid: 3fa4c988d1f5468383fa23086d18fba9, type: 2}
+    - {fileID: 2100000, guid: 05908cac97234a168f78a97b7ee71fd6, type: 2}
+    - {fileID: 2100000, guid: 44a885d5f64b493985bd7de4641c5a73, type: 2}
+    - {fileID: 2100000, guid: 7b15bba7f80f43e089ec33a9dbaa64d9, type: 2}
+    - {fileID: 2100000, guid: 77092842c3784964a2084398d745985c, type: 2}
+    - {fileID: 2100000, guid: e572b4fb141c4a0f9881ce1017407fca, type: 2}
+    staticPreview: 0
+    simpleAnimations: 1
+  - species: Blade Mantis
+    animationModelName: Visual
+    sourceDependencyHash: 2949f6728f4ddbf5e571d421cb42c734
+    source: {fileID: 8771091787928289351, guid: 337a7a8947fa46749b90f88830b0dca4, type: 3}
+    prepared: {fileID: 7832031763881792968, guid: 0cd19cf47499d7745a58104638b3aec3, type: 3}
+    material: {fileID: 2100000, guid: 9dd97e94a7004638b0c934e98ff7285f, type: 2}
+    surfaces: []
+    staticPreview: 0
+    simpleAnimations: 1

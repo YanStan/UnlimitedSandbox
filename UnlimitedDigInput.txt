@@ -1,0 +1,70 @@
+11:43:56 Blocked by performance menu
+11:44:04 Blocked by performance menu
+11:44:14 Blocked by performance menu
+11:44:24 Blocked by performance menu
+11:44:29 Blocked by performance menu
+11:44:32 Blocked by performance menu
+11:44:33 Blocked by performance menu
+11:44:34 Blocked by performance menu
+11:44:36 Blocked by performance menu
+11:58:19 Blocked by performance menu
+12:33:40 Blocked by inventory/HUD
+12:33:47 Blocked by inventory/HUD
+12:33:49 Blocked by inventory/HUD
+12:33:54 Blocked by inventory/HUD
+12:33:57 Blocked by inventory/HUD
+12:33:58 Blocked by inventory/HUD
+12:33:59 Blocked by inventory/HUD
+12:33:59 Blocked by inventory/HUD
+12:34:18 Mining Soil with CrabPickaxe elapsed=0,0/2s
+12:34:19 Mining Soil with CrabPickaxe elapsed=0,7/2s
+12:34:20 Mining Soil with CrabPickaxe elapsed=1,5/2s
+12:34:20 Mining complete: Soil
+12:34:21 Mining Soil with CrabPickaxe elapsed=0,4/2s
+12:34:24 Mining Soil with CrabPickaxe elapsed=0,0/2s
+12:34:25 Mining Soil with CrabPickaxe elapsed=0,7/2s
+12:34:26 Mining Soil with CrabPickaxe elapsed=1,4/2s
+12:34:26 Mining complete: Soil
+12:34:27 Mining Soil with CrabPickaxe elapsed=0,6/2s
+12:34:28 Mining Soil with CrabPickaxe elapsed=1,3/2s
+12:34:28 Mining complete: Soil
+12:34:29 Mining Stone with CrabPickaxe elapsed=0,6/2s
+12:34:30 Mining Stone with CrabPickaxe elapsed=1,3/2s
+12:34:30 Mining complete: Stone
+12:34:31 Mining Stone with CrabPickaxe elapsed=0,6/2s
+12:34:32 Mining Stone with CrabPickaxe elapsed=1,3/2s
+12:34:33 Mining complete: Stone
+12:34:33 Mining Stone with CrabPickaxe elapsed=0,6/2s
+12:34:34 Mining Stone with CrabPickaxe elapsed=1,3/2s
+12:34:35 Mining complete: Stone
+12:34:35 Mining Stone with CrabPickaxe elapsed=0,6/2s
+12:34:36 Mining Stone with CrabPickaxe elapsed=1,3/2s
+12:34:37 Mining complete: Stone
+12:34:38 Mining Stone with CrabPickaxe elapsed=0,6/2s
+12:34:38 Mining Stone with CrabPickaxe elapsed=1,4/2s
+12:34:39 Mining complete: Stone
+12:34:40 Mining Stone with CrabPickaxe elapsed=0,6/2s
+12:34:40 Mining Stone with CrabPickaxe elapsed=1,3/2s
+12:34:41 Mining complete: Stone
+12:34:42 Mining Stone with CrabPickaxe elapsed=0,6/2s
+12:34:42 Mining Stone with CrabPickaxe elapsed=1,4/2s
+12:34:43 Mining complete: Stone
+12:34:44 Mining Stone with CrabPickaxe elapsed=0,7/2s
+12:34:45 Mining Stone with CrabPickaxe elapsed=1,4/2s
+12:34:45 Mining complete: Stone
+12:34:46 Mining Stone with CrabPickaxe elapsed=0,6/2s
+12:34:47 Mining Stone with CrabPickaxe elapsed=1,3/2s
+12:34:47 Mining Stone with CrabPickaxe elapsed=2,0/2s
+12:34:47 Mining complete: Stone
+12:34:57 Mining Stone with CrabPickaxe elapsed=0,0/2s
+12:35:08 Blocked by inventory/HUD
+12:35:09 Blocked by inventory/HUD
+12:35:10 Blocked by inventory/HUD
+12:35:27 Blocked by inventory/HUD
+12:35:28 Blocked by inventory/HUD
+12:35:29 Blocked by inventory/HUD
+12:37:47 Blocked by inventory/HUD
+13:24:12 Blocked by inventory/HUD
+13:32:04 Blocked by inventory/HUD
+13:32:07 Blocked by inventory/HUD
+13:32:10 Blocked by inventory/HUD

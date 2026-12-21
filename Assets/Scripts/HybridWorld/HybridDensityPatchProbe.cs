@@ -3172,9 +3172,9 @@ namespace Unlimited.HybridWorld
             var origin=WorldCoordinates.DensityOrigin(key);
             var heights=new float[side,side];
             float low=float.PositiveInfinity, high=float.NegativeInfinity;
+            var a=terrain.GetPosition(); var size=data.size;
             for(int x=0;x<side;x++) for(int z=0;z<side;z++)
             {
-                var a=terrain.GetPosition(); var size=data.size;
                 float u=(float)((origin.x+x-pad-a.x)/size.x), v=(float)((origin.z+z-pad-a.z)/size.z);
                 float h;
                 if(u>=0 && u<=1 && v>=0 && v<=1) h=data.GetInterpolatedHeight(u,v)+a.y;
@@ -3266,27 +3266,77 @@ namespace Unlimited.HybridWorld
             Unlimited.DigTiming.Count("importMetres",length);
             var densities=new float[length];
             var statuses=new Unlimited.Caves.UndergroundCaveWorld.DensityStatus[length];
-            int runs=0;
+            int runs=0,cuts=0,samples=0,skippedSamples=0,fastColumns=0,fallbackColumns=0;
             for(int x=0;x<24;x++) for(int z=0;z<24;z++) {
                 var column=field.surfaceCache[field.IDX(x,z)];
                 if(column==null || column.Count<2) continue;
+                // Only clean, strictly ordered solid pairs can take the fast
+                // path. Saved/player columns with wall cuts or unusual points
+                // keep the exact previous import, including their full range.
+                int first=0,last=length-1;
+                bool fast=TryImportBounds102(column,baseY,fromY,length,out first,out last);
+                if(fast)fastColumns++;else fallbackColumns++;
+                int count=last>first?last-first+1:0;
+                skippedSamples+=length-count;
+                if(count==0)continue;
                 float wx=field.GridToWorldX(x), wz=field.GridToWorldZ(z);
-                world.FillWorldDensityColumn((float)origin.x+8+wx,(float)origin.z+8+wz,fromY,densities,statuses);
-                Unlimited.DigTiming.Count("importSamples",length);
-                // Use the same known-air interval subtraction as the successful Step46 repair.
-                // A missing sample elsewhere in the column must not discard known cave air.
-                for(int j=0;j<length-1;j++) {
-                    if(statuses[j]!=UndergroundCaveWorld.DensityStatus.Known ||
-                       statuses[j+1]!=UndergroundCaveWorld.DensityStatus.Known) continue;
-                    float a=densities[j], b=densities[j+1];
-                    if(a>=0f && b>=0f) continue;
-                    float lo=fromY+j-baseY, hi=lo+1f;
-                    if(a>=0f) lo+=Mathf.Clamp01(a/(a-b));
-                    if(b>=0f) hi=fromY+j-baseY+Mathf.Clamp01(a/(a-b));
-                    if(hi>lo) { SubtractVirginVoid(column,lo,hi,wx,wz); runs++; }
-                }
+                int sampleFrom=fromY+first;
+                world.FillWorldDensityColumn((float)origin.x+8+wx,(float)origin.z+8+wz,sampleFrom,densities,statuses,count);
+                samples+=count;
+                // Only merge touching known-air intervals. Never bridge a
+                // missing sample or a positive-density gap. Existing edited
+                // columns with special points use the old per-interval cuts.
+                ApplyImportedDensity102(column,baseY,sampleFrom,densities,statuses,count,wx,wz,fast,ref runs,ref cuts);
             }
-            if(runs>0) Debug.Log($"[CaveDensity] live import origin={origin}; range={fromY}..{toY}; voidRuns={runs}");
+            Unlimited.DigTiming.Count("importSamples",samples);
+            Unlimited.DigTiming.Count("102.importSamplesSkipped",skippedSamples);
+            Unlimited.DigTiming.Count("102.importCuts",cuts);
+            Unlimited.DigTiming.Count("102.importCutsMerged",runs-cuts);
+            Unlimited.DigTiming.Count("102.importFastColumns",fastColumns);
+            Unlimited.DigTiming.Count("102.importFallbackColumns",fallbackColumns);
+            if(runs>0) Debug.Log($"[CaveDensity] live import origin={origin}; range={fromY}..{toY}; voidRuns={runs}; cuts={cuts}");
+        }
+        // The legacy operation subtracts intervals only from existing solid
+        // pairs. Anything entirely beyond that solid extent cannot change a
+        // canonical column. Retain the sample on either side of its bounds so
+        // zero crossings at the surface retain exactly the same interpolation.
+        static bool TryImportBounds102(List<SurfacePoint> column,int baseY,int fromY,int length,out int first,out int last) {
+            first=0;last=length-1;
+            if(column.Count<2 || (column.Count&1)!=0)return false;
+            long localFrom=(long)fromY-baseY,localTo=localFrom+length-1L;
+            // Exact integer float coordinates in the usual world range.
+            if(localFrom < -1000000 || localTo > 1000000)return false;
+            float previous=float.NegativeInfinity;
+            for(int i=0;i<column.Count;i++) {
+                var p=column[i];
+                if(p.kind!=((i&1)==0?SurfaceKind.Ceiling:SurfaceKind.Top) ||
+                   !(p.y>previous) || float.IsInfinity(p.y) || Mathf.Abs(p.y)>1000000f)return false;
+                previous=p.y;
+            }
+            first=Mathf.Max(0,Mathf.FloorToInt(column[0].y)-(int)localFrom);
+            last=Mathf.Min(length-1,Mathf.CeilToInt(column[column.Count-1].y)-(int)localFrom);
+            return true;
+        }
+        static void ApplyImportedDensity102(List<SurfacePoint> column,int baseY,int fromY,float[] densities,
+                Unlimited.Caves.UndergroundCaveWorld.DensityStatus[] statuses,int length,float wx,float wz,bool merge,
+                ref int runs,ref int cuts) {
+            bool pending=false;float start=0f,end=0f;
+            for(int j=0;j<length-1;j++) {
+                if(statuses[j]!=UndergroundCaveWorld.DensityStatus.Known ||
+                   statuses[j+1]!=UndergroundCaveWorld.DensityStatus.Known) continue;
+                float a=densities[j], b=densities[j+1];
+                if(a>=0f && b>=0f) continue;
+                float lo=fromY+j-baseY, hi=lo+1f;
+                if(a>=0f) lo+=Mathf.Clamp01(a/(a-b));
+                if(b>=0f) hi=fromY+j-baseY+Mathf.Clamp01(a/(a-b));
+                if(!(hi>lo))continue;
+                runs++;
+                if(!merge) { SubtractVirginVoid(column,lo,hi,wx,wz); cuts++; continue; }
+                if(pending && lo<=end) { end=Mathf.Max(end,hi); continue; }
+                if(pending) { SubtractVirginVoid(column,start,end,wx,wz); cuts++; }
+                pending=true;start=lo;end=hi;
+            }
+            if(pending) { SubtractVirginVoid(column,start,end,wx,wz); cuts++; }
         }
         bool PrepareLocalDensity(Vector3 p,float extent) {
             var center=patch.transform.position;

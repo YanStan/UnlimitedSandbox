@@ -196,11 +196,18 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  // only when a vertical lattice segment enters/leaves a 50 m module face.
  struct ColumnDensitySource { public Mesh mesh; public Quaternion inverse; public Vector3 center; }
  public void FillWorldDensityColumn(float x,float z,int fromY,float[] values,DensityStatus[] states) {
+  FillWorldDensityColumn(x,z,fromY,values,states,values==null?0:values.Length);
+ }
+ // Step102: reuse the existing full-size buffers, reading only the requested
+ // prefix. Original callers keep the identical full-column behaviour.
+ public void FillWorldDensityColumn(float x,float z,int fromY,float[] values,DensityStatus[] states,int sampleCount) {
   if(values==null || states==null || values.Length!=states.Length) throw new System.ArgumentException("Density column buffers must match");
+  if(sampleCount<0 || sampleCount>values.Length) throw new System.ArgumentOutOfRangeException(nameof(sampleCount));
+  if(sampleCount==0)return;
   CandidateAxis(x,out int x0,out int x1); CandidateAxis(z,out int z0,out int z1);
   var sources=new ColumnDensitySource[8];
   int lastLo=int.MinValue,lastHi=int.MinValue,count=0; bool missing=false;
-  for(int i=0;i<values.Length;i++) {
+  for(int i=0;i<sampleCount;i++) {
    float wy=fromY+i; CandidateAxis(wy,out int y0,out int y1);
    if(y0!=lastLo || y1!=lastHi) {
     lastLo=y0;lastHi=y1;count=0;missing=false;

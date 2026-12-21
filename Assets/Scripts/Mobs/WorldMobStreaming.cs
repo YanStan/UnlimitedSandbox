@@ -34,14 +34,20 @@ namespace Unlimited.Mobs
         // Keep the Step86 per-realm cadence; a shared gap prevents two
         // physics-heavy probes on the same or adjacent frame.
         const float SurfaceProbeInterval=.5f;
-        const float CaveProbeInterval=.5f;
-        const float EntranceProbeInterval=1f;
+        // Step98: the old weighted fox/troll lottery is preserved.
+        // 1.30x cave cadence increases fox probes by 30%. The troll
+        // acceptance below adds the remaining 1.60 / 1.30 factor.
+        const float CaveFrequencyMultiplier98=1.30f;
+        const float CaveProbeInterval=.5f/CaveFrequencyMultiplier98;
+        const float EntranceProbeInterval=1f/CaveFrequencyMultiplier98;
         const float MinimumProbeGap=.25f;
         const float MaintenanceInterval=.5f;
         const float BiomeProbeInterval=.5f;
         const int FoxDensityDivisor=4;
         const int PreviousFoxDensityDivisor=2;
-        const int TrollSpawnDivisor=3;
+        const int TrollSpawnDivisor=3; // unchanged concurrent population cap
+        const int TrollAcceptNumerator98=16;
+        const int TrollAcceptDenominator98=39;
         float nextSurfaceProbe,nextCaveProbe,nextProbe,nextMaintenance,nextBiomeProbe,nextCaveLookup;
         int caveProbeOrdinal,biomeCursor;
         int lastLimit=-1;
@@ -280,8 +286,8 @@ namespace Unlimited.Mobs
             }
             int baselinePerSpecies=cap>0?Mathf.Max(1,cap/2):0;
             int foxCap=baselinePerSpecies>0?Mathf.Max(1,baselinePerSpecies/FoxDensityDivisor):0;
-            // Previous default: eight trolls. Now at most three, with the
-            // additional 1-in-3 gate on each selected troll probe below.
+            // Keep the Step88 concurrent cap (default: at most three
+            // trolls). Step98 changes encounter frequency, not population.
             int trollCap=(baselinePerSpecies+TrollSpawnDivisor-1)/TrollSpawnDivisor;
             bool caveFree=foxes<foxCap||trolls<trollCap;
             bool caveAvailable=lastCaveRealm||(caveWorld && caveWorld.ActiveModules>0);
@@ -405,10 +411,11 @@ namespace Unlimited.Mobs
             using var timing=Unlimited.DigTiming.Measure("85.caveMobSpawnSlice");
             var rule=PickCave(foxFree,trollFree,now);
             if(rule==null)return;
-            // Retain the old weighted lottery (fox 1, troll 4). Reject two
-            // thirds of its troll selections, rather than rerolling foxes.
-            // This is an exact 1/3 acceptance rate before any floor probes.
-            if(!rule.fox && random.Next(TrollSpawnDivisor)!=0)
+            // Keep the old weighted lottery (fox 1, troll 4), including
+            // when either species is at its cap. With the 1.30x cadence,
+            // raising troll acceptance from 1/3 to 16/39 gives an exact
+            // nominal factor 1.30 * (16/39) / (1/3) = 1.60.
+            if(!rule.fox && random.Next(TrollAcceptDenominator98)>=TrollAcceptNumerator98)
             {
                 Unlimited.DigTiming.Count("88.trollProbeSkipped",1);
                 return;
@@ -672,8 +679,9 @@ namespace Unlimited.Mobs
                     // Keep local transforms identical to Instantiate(model,pivot,false).
                     // Catalog prefab assets are not modified by this runtime.
                     // Scene objects keep Unity's defensive synchronous snapshot.
-                    bool immutableAsset=!entry.model.scene.IsValid();
-                    pendingClone87=UnityEngine.Object.InstantiateAsync(entry.model,
+                    var visualAsset101=MobSurfacePrefabCatalog101.Resolve(entry);
+                    bool immutableAsset=!visualAsset101.scene.IsValid();
+                    pendingClone87=UnityEngine.Object.InstantiateAsync(visualAsset101,
                         new InstantiateParameters{
                             parent=stagingRoot87.transform,worldSpace=false,
                             originalImmutable=immutableAsset

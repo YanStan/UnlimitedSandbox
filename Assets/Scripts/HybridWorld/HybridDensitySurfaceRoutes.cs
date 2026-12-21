@@ -298,29 +298,175 @@ namespace Unlimited.HybridWorld
             routeWork=null;processingRoute=null;routeQueue.Clear();unifiedRoutes.Clear();
         }
 
+        // Step97: observe the first existing guard that prevented an
+        // unload. No extra scan, retry, allocation or change to the guard.
+        static bool UnloadBlocked97(string reason)
+        {
+            if(Unlimited.DigTiming.Recording)Unlimited.DigTiming.Count(reason,1);
+            return false;
+        }
+
         bool CanUnloadRoute(UndergroundCaveWorld.SurfaceRoute route,Vector3 focus)
         {
-            if(route.RootAlive)return false;
+            if(route.RootAlive)return UnloadBlocked97("97.unloadRootAlive");
             bool any=false;
             foreach(var a in route.bands.Keys) {
                 var w=FindPatch(new double3(a.x,0,a.y));
                 if(!w)continue;
                 any=true;
-                if(!w.virginEntrance)return false;
+                if(!w.virginEntrance)return UnloadBlocked97("97.unloadEditedColumn");
                 // Keep a complete walkable entrance while the player is nearby.
                 float dx=Mathf.Max(0,Mathf.Max(a.x-focus.x,focus.x-a.x-16));
                 float dz=Mathf.Max(0,Mathf.Max(a.y-focus.z,focus.z-a.y-16));
-                if(dx*dx+dz*dz<=50f*50f)return false;
+                if(dx*dx+dz*dz<=50f*50f)return UnloadBlocked97("97.unloadPlayerNear");
                 foreach(var other in unifiedRoutes.Values)
-                    if(other!=route&&other.bands.ContainsKey(a))return false;
+                    if(other!=route&&other.bands.ContainsKey(a))return UnloadBlocked97("97.unloadSharedRoute");
                 for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++) {
                     var neighbour=a+new Vector2Int(x*16,z*16);
                     if(route.bands.ContainsKey(neighbour))continue;
-                    if(FindPatch(new double3(neighbour.x,0,neighbour.y)))return false;
-                    if(pending.ContainsKey(neighbour))return false;
+                    if(FindPatch(new double3(neighbour.x,0,neighbour.y)))return UnloadBlocked97("97.unloadLiveNeighbour");
+                    if(pending.ContainsKey(neighbour))return UnloadBlocked97("97.unloadSavedNeighbour");
                 }
             }
             return !any||!route.RootAlive;
+        }
+
+        // Step99: a second, conservative eviction path for completely
+        // distant routes that contain ALREADY SAVED edits or an inactive
+        // saved neighbour. Keep the ordinary virgin-route unload unchanged.
+        // Do not create a new snapshot, write to disk, or delete a save.
+        const float SavedRouteOffloadRadius99=100f;
+        const float SavedRouteOffloadRadiusSquared99=SavedRouteOffloadRadius99*SavedRouteOffloadRadius99;
+        float nextSavedRouteOffload99;
+        readonly List<(Vector2Int address,HybridDensityPatchProbe worker,SavedPatch snapshot)> offloadMembers99=new();
+
+        static bool OffloadBlocked99(string reason)
+        {
+            if(Unlimited.DigTiming.Recording)Unlimited.DigTiming.Count(reason,1);
+            return false;
+        }
+
+        bool SavedDependencyReady99(Vector2Int address,SavedPatch item)
+        {
+            // A pending snapshot must still belong to the ordinary save index.
+            return item!=null&&item.x==address.x&&item.z==address.y&&
+                savedCache.TryGetValue(address,out var cached)&&ReferenceEquals(cached,item);
+        }
+
+        bool CollectOffloadRoute99(UndergroundCaveWorld.SurfaceRoute route,Vector3 focus)
+        {
+            offloadMembers99.Clear();
+            if(route==null||route.RootAlive||!route.world)return false;
+            bool reasonForFallback=false;
+            // Check the entire route footprint, including already absent
+            // members, before retiring any member of this transaction.
+            foreach(var a in route.bands.Keys) {
+                if(RestoreColumnDistance79(a.x,a.y,focus)<=SavedRouteOffloadRadiusSquared99)
+                    return OffloadBlocked99("99.offloadNear");
+                var w=FindPatch(new double3(a.x,0,a.y));
+                if(!w) {
+                    if(pending.TryGetValue(a,out var absent)&&!SavedDependencyReady99(a,absent))
+                        return OffloadBlocked99("99.offloadUncached");
+                    continue;
+                }
+                if(!w.ValidTileLease()||w.activeField==null||!w.patch||!w.worker||w.owner!=this||
+                    pending.ContainsKey(a))
+                    return OffloadBlocked99("99.offloadInvalidOwner");
+                if(dirtyPatches.Contains(w))return OffloadBlocked99("99.offloadDirty");
+                SavedPatch snapshot=null;
+                if(!w.virginEntrance) {
+                    if(!savedCache.TryGetValue(a,out snapshot)||snapshot==null||
+                        snapshot.x!=a.x||snapshot.z!=a.y)
+                        return OffloadBlocked99("99.offloadUncached");
+                    reasonForFallback=true;
+                }
+                // Never disassemble a shared live route or touch a column
+                // required by a queued route transaction.
+                foreach(var other in unifiedRoutes.Values)
+                    if(other!=route&&(other.bands.ContainsKey(a)||other.affected.ContainsKey(a)))
+                        return OffloadBlocked99("99.offloadShared");
+                foreach(var queued in routeQueue.Values)
+                    if(queued.RootAlive&&queued.Current&&(queued.bands.ContainsKey(a)||queued.affected.ContainsKey(a)))
+                        return OffloadBlocked99("99.offloadQueued");
+                for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++) {
+                    var neighbour=a+new Vector2Int(x*16,z*16);
+                    if(route.bands.ContainsKey(neighbour))continue;
+                    // The original live-neighbour guard is preserved.
+                    if(FindPatch(new double3(neighbour.x,0,neighbour.y)))
+                        return OffloadBlocked99("99.offloadLiveNeighbour");
+                    if(pending.TryGetValue(neighbour,out var item)) {
+                        // An already-unloaded saved neighbour has no live
+                        // geometry. It may remain pending only when far and
+                        // safely indexed; never remove or modify its snapshot.
+                        if(RestoreColumnDistance79(neighbour.x,neighbour.y,focus)<=RuntimeRestoreRadiusSquared79)
+                            return OffloadBlocked99("99.offloadNearSaved");
+                        if(!SavedDependencyReady99(neighbour,item))
+                            return OffloadBlocked99("99.offloadUncached");
+                        reasonForFallback=true;
+                    }
+                }
+                offloadMembers99.Add((a,w,snapshot));
+            }
+            return reasonForFallback&&offloadMembers99.Count>0;
+        }
+
+        void TryOffloadSavedRoute99(Camera cam)
+        {
+            // At most one extra unload attempt every two seconds, only when
+            // no normal unload was possible and no other transaction is active.
+            if(Time.unscaledTime<nextSavedRouteOffload99||unifiedRoutes.Count==0)return;
+            nextSavedRouteOffload99=Time.unscaledTime+2f;
+            if(Unlimited.WorldStartupGate.Loading||!cam||routeWork!=null||restoreWork70!=null)return;
+            // PollSave/SaveWorld own the durable save lifecycle. A completely
+            // clean index and no write in flight are required for this path.
+            if(loadFailed||saveDirty||saveTask!=null||dirtyPatches.Count!=0||string.IsNullOrEmpty(savePath)) {
+                OffloadBlocked99("99.offloadWaitSave");return;
+            }
+            var player=cam.GetComponentInParent<global::PlayerController>();
+            if(!player)player=FindFirstObjectByType<global::PlayerController>();
+            if(!player)return;
+            Vector3 focus=player.transform.position;
+            if(Unlimited.DigTiming.Recording)Unlimited.DigTiming.Count("99.offloadSweep",1);
+            UndergroundCaveWorld.SurfaceRoute selected=null;
+            foreach(var r in unifiedRoutes.Values)
+                if(CollectOffloadRoute99(r,focus)){selected=r;break;}
+            if(selected==null){
+                offloadMembers99.Clear();OffloadBlocked99("99.offloadNoCandidate");return;
+            }
+            int saved=0,virgin=0;
+            using var timing=Unlimited.DigTiming.Measure("99.offloadRoute");
+            try {
+                // All members have been validated in this same frame. Reuse
+                // the exact detached snapshots already present in savedCache.
+                // The ordinary runtime restore queue will rebuild them when
+                // the player returns; virgin geometry will be regenerated.
+                foreach(var member in offloadMembers99) {
+                    var w=member.worker;
+                    if(member.snapshot!=null) {
+                        pending[member.address]=member.snapshot;
+                        restoreRetry.Remove(member.address);
+                        restoreFallback70.Remove(member.address);
+                        saved++;
+                    }else virgin++;
+                    patches.Remove(w);
+                    try {w.Restore();}finally{Destroy(w.gameObject);}
+                }
+                unifiedRoutes.Remove(selected.root);
+                Unlimited.DigTiming.Count("64.routeUnloaded",1);
+                Unlimited.DigTiming.Count("99.routeOffloaded",1);
+            }catch(Exception e){
+                // If a Unity render/terrain call fails, keep the route
+                // registered for normal recovery. Saved snapshots already
+                // queued above remain intact and unprocessed workers remain live.
+                Unlimited.DigTiming.Count("99.offloadException",1);
+                Debug.LogWarning("[SavedRoute99] offload interrupted: "+e);
+            }finally{
+                offloadMembers99.Clear();
+                Unlimited.DigTiming.Count("99.savedColumnsQueued",saved);
+                Unlimited.DigTiming.Count("99.virginColumnsRetired",virgin);
+                Physics.SyncTransforms();
+                if(selected.world)selected.world.NotifyUnifiedDensityCommitted();
+            }
         }
 
         // Step94: test exactly the saved-column dependency that BuildRoute
@@ -388,7 +534,8 @@ namespace Unlimited.HybridWorld
             }
             if(Time.unscaledTime<nextRouteUnload)return;
             nextRouteUnload=Time.unscaledTime+.5f;
-            var pos=WorldFocus(FindPlayerCamera());
+            var unloadCamera99=FindPlayerCamera();
+            var pos=WorldFocus(unloadCamera99);
             foreach(var r in unifiedRoutes.Values)
                 if(r.RootAlive&&!RouteComplete(this,r)&&!routeQueue.ContainsKey(r.root)){
                     if(r.world)r.world.RetryUnifiedSurfaceRoute(r.module,r.root);
@@ -396,8 +543,15 @@ namespace Unlimited.HybridWorld
                     nextRouteUnload=Time.unscaledTime+2f;return;
                 }
             UndergroundCaveWorld.SurfaceRoute remove=null;
+            if(Unlimited.DigTiming.Recording)Unlimited.DigTiming.Count("97.unloadSweep",1);
             foreach(var r in unifiedRoutes.Values)if(CanUnloadRoute(r,pos)){remove=r;break;}
-            if(remove==null)return;
+            if(remove==null){
+                if(unifiedRoutes.Count>0&&Unlimited.DigTiming.Recording)
+                    Unlimited.DigTiming.Count("97.unloadNoCandidate",1);
+                TryOffloadSavedRoute99(unloadCamera99);
+                return;
+            }
+            if(Unlimited.DigTiming.Recording)Unlimited.DigTiming.Count("97.unloadEligible",1);
             foreach(var a in remove.bands.Keys) {
                 var w=FindPatch(new double3(a.x,0,a.y));
                 if(!w||!w.virginEntrance)continue;

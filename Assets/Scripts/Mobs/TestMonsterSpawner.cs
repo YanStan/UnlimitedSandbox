@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Collections;
+using System.Collections.Generic;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -274,6 +275,11 @@ namespace Unlimited.Mobs
                     e.humanoid=false;e.staticPreview=false;e.simpleAnimations=false;e.hoverHeight=0f;e.directSampling=true;
                 }
             }
+            // Optional visual-prefab asset generated in Edit Mode, not at spawn.
+            // A missing/stale entry automatically selects the original model.
+            var visualPrefabRequest101=Resources.LoadAsync<MobSurfacePrefabCatalog101>("Unlimited/MobSurfacePrefabCatalog101");
+            yield return visualPrefabRequest101;
+            MobSurfacePrefabCatalog101.Use(visualPrefabRequest101.asset as MobSurfacePrefabCatalog101);
             spawnEnabled=true;
             inspectionLineup = false; // Restore streamed gameplay, not the obsolete test row.
             if (!inspectionLineup)
@@ -625,41 +631,103 @@ namespace Unlimited.Mobs
             int result=name[at+prefix.Length]-'0';
             return result>=0 && result<6 ? result : -1;
         }
-        static void AssignSurfaces(Renderer r,MobCatalog.Entry e,Transform model)
+        // Step101: preserve the old material routing rules exactly. One
+        // caller-owned list per mob; no per-renderer sharedMaterials arrays.
+        // Only request a native material-array update when a slot changes.
+        // The dry-run path also verifies the edit-time prefab is idempotent.
+        internal static bool AssignSurfaces101(Renderer r,MobCatalog.Entry e,Transform model,List<Material> mats,bool dryRun=false)
         {
-            var mats=r.sharedMaterials;
-            if(e.name=="Troglodyte" && e.surfaceMaterials!=null && e.surfaceMaterials.Length>=2)
+            mats.Clear();
+            using(Unlimited.DigTiming.Measure("101.materialRead"))r.GetSharedMaterials(mats);
+            bool changed=false;
+            Material single=null;
+            using(Unlimited.DigTiming.Measure("101.materialResolve"))
             {
-                string n=r.name.ToLowerInvariant();
-                int slot=n.Contains("tooth")||n.Contains("teeth")||n.Contains("eye")?1:0;
-                var mat=e.surfaceMaterials[slot];
-                if(mat){if(mats.Length==0){r.sharedMaterial=mat;return;}for(int i=0;i<mats.Length;i++)mats[i]=mat;r.sharedMaterials=mats;return;}
-            }
-            if(e.name=="Troll" && e.surfaceMaterials!=null && e.surfaceMaterials.Length>=2)
-            {
-                bool sword=r.name.IndexOf("weapon",StringComparison.OrdinalIgnoreCase)>=0 || r.name.IndexOf("sword",StringComparison.OrdinalIgnoreCase)>=0;
-                var chosen=e.surfaceMaterials[sword?1:0];
-                if(chosen){if(mats.Length==0){r.sharedMaterial=chosen;return;}for(int i=0;i<mats.Length;i++)mats[i]=chosen;r.sharedMaterials=mats;return;}
-            }
-            if((e.staticPreview || e.name=="Troglodyte" || e.name=="Troll") && e.material && mats.Length==0){r.sharedMaterial=e.material;return;}
-            for(int i=0;i<mats.Length;i++)
-            {
-                if(e.surfaceMaterials!=null && e.surfaceMaterials.Length>0)
+                Material special=null;
+                if(e.name=="Troglodyte" && e.surfaceMaterials!=null && e.surfaceMaterials.Length>=2)
                 {
-                    // Model stores both material and mesh-node slot markers.
-                    int slot=mats[i] ? SurfaceSlot(mats[i].name) : -1;
-                    for(Transform t=r.transform;slot<0 && t;t=t.parent)
-                    {
-                        slot=SurfaceSlot(t.name);
-                        if(t==model)break;
-                    }
-                    if(slot<0 && (e.name=="Velociraptor" || e.name=="Sandworm")) slot=Mathf.Min(i,e.surfaceMaterials.Length-1);
-                    if(slot>=0 && slot<e.surfaceMaterials.Length && e.surfaceMaterials[slot])mats[i]=e.surfaceMaterials[slot];
-                    // Otherwise preserve the imported material rather than clobbering all slots.
+                    string n=r.name.ToLowerInvariant();
+                    int slot=n.Contains("tooth")||n.Contains("teeth")||n.Contains("eye")?1:0;
+                    special=e.surfaceMaterials[slot];
                 }
-                else if(e.material && !(e.name=="Undead Cat" && mats[i] && mats[i].name.IndexOf("Eye",StringComparison.OrdinalIgnoreCase)>=0))mats[i]=e.material;
+                if(e.name=="Troll" && e.surfaceMaterials!=null && e.surfaceMaterials.Length>=2)
+                {
+                    bool sword=r.name.IndexOf("weapon",StringComparison.OrdinalIgnoreCase)>=0 || r.name.IndexOf("sword",StringComparison.OrdinalIgnoreCase)>=0;
+                    special=e.surfaceMaterials[sword?1:0];
+                }
+                if(special)
+                {
+                    if(mats.Count==0)single=special;
+                    else for(int i=0;i<mats.Count;i++)ReplaceSlot(i,special);
+                }
+                else if((e.staticPreview || e.name=="Troglodyte" || e.name=="Troll") && e.material && mats.Count==0)
+                    single=e.material;
+                else for(int i=0;i<mats.Count;i++)
+                {
+                    if(e.surfaceMaterials!=null && e.surfaceMaterials.Length>0)
+                    {
+                        int slot=mats[i] ? SurfaceSlot(mats[i].name) : -1;
+                        for(Transform t=r.transform;slot<0 && t;t=t.parent)
+                        {
+                            slot=SurfaceSlot(t.name);
+                            if(t==model)break;
+                        }
+                        if(slot<0 && (e.name=="Velociraptor" || e.name=="Sandworm")) slot=Mathf.Min(i,e.surfaceMaterials.Length-1);
+                        if(slot>=0 && slot<e.surfaceMaterials.Length && e.surfaceMaterials[slot])ReplaceSlot(i,e.surfaceMaterials[slot]);
+                    }
+                    else if(e.material && !(e.name=="Undead Cat" && mats[i] && mats[i].name.IndexOf("Eye",StringComparison.OrdinalIgnoreCase)>=0))ReplaceSlot(i,e.material);
+                }
+                if(single)changed=true;
             }
-            r.sharedMaterials=mats;
+            if(dryRun)return changed;
+            if(!changed){Unlimited.DigTiming.Count("101.materialUnchanged",1);return false;}
+            using(Unlimited.DigTiming.Measure("101.materialWrite"))
+            {
+                if(single)r.sharedMaterial=single;
+                else r.SetSharedMaterials(mats);
+            }
+            Unlimited.DigTiming.Count("101.materialWrites",1);
+            return true;
+            void ReplaceSlot(int i,Material value)
+            {
+                if(mats[i]==value)return;
+                mats[i]=value;changed=true;
+            }
+        }
+
+        internal static bool ConfigureRenderer101(Renderer r,MobCatalog.Entry e,Transform pivot,bool hierarchy)
+        {
+            bool changed=false;
+            using(Unlimited.DigTiming.Measure("101.renderFlags"))
+            {
+                if(e.simpleAnimations || e.name=="Troglodyte" || e.name=="Creature Rhinoceros")
+                {
+                    if(!r.enabled){r.enabled=true;changed=true;}
+                    if(r.forceRenderingOff){r.forceRenderingOff=false;changed=true;}
+                }
+                if(hierarchy && e.name=="Troglodyte")
+                    for(var t=r.transform;t && t!=pivot;t=t.parent)
+                        if(!t.gameObject.activeSelf)t.gameObject.SetActive(true);
+            }
+            using(Unlimited.DigTiming.Measure("101.skinFlags"))
+            {
+                if(r is SkinnedMeshRenderer skin)
+                {
+                    // Retain the same animation/grounding guarantees. No
+                    // animation quality or offscreen-behaviour reduction.
+                    if(!skin.updateWhenOffscreen)
+                    {
+                        skin.updateWhenOffscreen=true;changed=true;
+                        Unlimited.DigTiming.Count("101.skinOffscreenWrites",1);
+                    }
+                    if((e.name=="Troglodyte" || e.name=="Troll")&&skin.quality!=SkinQuality.Bone4)
+                    {
+                        skin.quality=SkinQuality.Bone4;changed=true;
+                        Unlimited.DigTiming.Count("101.skinQualityWrites",1);
+                    }
+                }
+            }
+            return changed;
         }
         static bool TroglodyteBounds(Transform pivot,out Bounds bounds)
         {
@@ -753,7 +821,7 @@ namespace Unlimited.Mobs
                         model=preparedModel;
                         model.transform.SetParent(pivot,false);
                     }
-                    else model=Instantiate(e.model,pivot,false); // inspection only
+                    else model=Instantiate(MobSurfacePrefabCatalog101.Resolve(e),pivot,false); // inspection only
                 }
                 if(e.name!="Troglodyte")model.name=string.IsNullOrEmpty(e.animationModelName)?"Visual":e.animationModelName;if(e.name!="Troglodyte"){model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;model.transform.localScale=Vector3.one;}
                 model.SetActive(true);
@@ -786,17 +854,15 @@ namespace Unlimited.Mobs
                 animator.avatar=e.avatar;animator.runtimeAnimatorController=e.controller;animator.applyRootMotion=false;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;animator.enabled=!e.simpleAnimations&&!e.staticPreview;
                 if(!e.material&&!e.simpleAnimations&&e.name!="Troglodyte")throw new InvalidOperationException("[Mobs] Material missing: "+e.name);
                 using(Unlimited.DigTiming.Measure("87.factorySurfaces"))
-                foreach(var r in model.GetComponentsInChildren<Renderer>(true))
                 {
-                    if(!(r is MeshRenderer)&&!(r is SkinnedMeshRenderer))continue;
-                    AssignSurfaces(r,e,model.transform);
-                    if(e.simpleAnimations || e.name=="Troglodyte" || e.name=="Creature Rhinoceros"){r.enabled=true;r.forceRenderingOff=false;}
-                    if(e.name=="Troglodyte")
-                        for(var t=r.transform;t && t!=pivot;t=t.parent)t.gameObject.SetActive(true);
-                    if(r is SkinnedMeshRenderer skin)
+                    Renderer[] renderers;
+                    using(Unlimited.DigTiming.Measure("101.rendererCollect"))renderers=model.GetComponentsInChildren<Renderer>(true);
+                    var materialScratch101=new List<Material>(8);
+                    foreach(var r in renderers)
                     {
-                        skin.updateWhenOffscreen=true;
-                        if(e.name=="Troglodyte" || e.name=="Troll")skin.quality=SkinQuality.Bone4;
+                        if(!(r is MeshRenderer)&&!(r is SkinnedMeshRenderer))continue;
+                        AssignSurfaces101(r,e,model.transform,materialScratch101);
+                        ConfigureRenderer101(r,e,pivot,true);
                     }
                 }
                 var body=root.AddComponent<CharacterController>();body.height=e.height;body.radius=e.radius;body.center=Vector3.up*(e.height*.5f+e.hoverHeight);body.stepOffset=Mathf.Min(.35f,Mathf.Max(0f,body.height-.02f));body.slopeLimit=55;body.skinWidth=.035f;body.minMoveDistance=0;
@@ -811,6 +877,8 @@ namespace Unlimited.Mobs
                 mob.ConfigureCave(WorldMobStreaming.CavePower(e.name));
                 if(e.morphMotion)mob.raptorMorph=new RaptorMorphPlayer(e.morphMotion,model.transform);
                 using(Unlimited.DigTiming.Measure("87.factoryActivate"))root.SetActive(true);
+                using(Unlimited.DigTiming.Measure("101.factoryNormalize"))
+                {
                 if(e.name=="Troglodyte")
                 {
                     try {NormalizeTroglodyte(pivot,e);}
@@ -834,6 +902,7 @@ namespace Unlimited.Mobs
                     }
                     catch(Exception ex){Debug.LogWarning("[Creature Rhinoceros] Pose bounds: "+ex.Message);}
                 }
+                }
                 using(Unlimited.DigTiming.Measure("87.factoryInitialize"))mob.Initialize(player);
                 if(WorldMobStreaming.IsCaveSpecies(e)){
                     // The visible model and attackable capsule share the gameplay root.
@@ -843,6 +912,8 @@ namespace Unlimited.Mobs
                         " capsule="+body.height+"m; clips="+(e.clips?.Length??0),mob);
                 }
                 
+                using(Unlimited.DigTiming.Measure("101.factoryGround"))
+                {
                 if(!WorldMobStreaming.IsCaveSpecies(e) && (standStill || e.staticPreview || e.name=="Creature Rhinoceros" || e.name=="Fire Vortex" || e.name=="Magnetar" || e.name=="Troglodyte" || e.name=="Jellyfish" || e.name=="Necromancer"))
                 {
                     var ground=root.AddComponent<InspectionGroundAnchor>();
@@ -861,8 +932,12 @@ namespace Unlimited.Mobs
                     }
                     else ground.Setup(pivot,body,player,p.y-.10f,e.hoverHeight);
                 }
-                if(e.name=="Magnetar") MagnetarRings.Attach(pivot,model.transform,e.material);
-                if(e.name=="Fire Vortex") FireVortexSkullRing.Attach(root.transform, model.transform, e.material);
+                }
+                using(Unlimited.DigTiming.Measure("101.factoryEffects"))
+                {
+                    if(e.name=="Magnetar") MagnetarRings.Attach(pivot,model.transform,e.material);
+                    if(e.name=="Fire Vortex") FireVortexSkullRing.Attach(root.transform, model.transform, e.material);
+                }
                 return mob;
             }
             catch {root.SetActive(false);Destroy(root);throw;}

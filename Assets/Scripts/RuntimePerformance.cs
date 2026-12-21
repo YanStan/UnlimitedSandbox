@@ -11,12 +11,19 @@ namespace Unlimited {
 [DefaultExecutionOrder(-10000)]
 public sealed class RuntimePerformance : MonoBehaviour {
     static double densityMs; static int densityCalls;
+    static bool densityCapture95;
+    bool collecting95;
+
+    // With domain reload disabled, never carry an old profiling session
+    // into a new Play run.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCapture95(){densityCapture95=false;densityMs=0;densityCalls=0;}
     internal struct DensityScope : IDisposable {
         readonly long start;
         internal DensityScope(long ticks){start=ticks;}
-        public void Dispose(){densityMs+=(System.Diagnostics.Stopwatch.GetTimestamp()-start)*1000.0/System.Diagnostics.Stopwatch.Frequency; densityCalls++;}
+        public void Dispose(){if(start==0)return;densityMs+=(System.Diagnostics.Stopwatch.GetTimestamp()-start)*1000.0/System.Diagnostics.Stopwatch.Frequency; densityCalls++;}
     }
-    internal static DensityScope MeasureDensity()=>new DensityScope(System.Diagnostics.Stopwatch.GetTimestamp());
+    internal static DensityScope MeasureDensity()=>densityCapture95?new DensityScope(System.Diagnostics.Stopwatch.GetTimestamp()):default;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Install(){if(FindFirstObjectByType<RuntimePerformance>())return; var go=new GameObject("Unlimited Runtime Profiler"); DontDestroyOnLoad(go);go.AddComponent<RuntimePerformance>();}
     static readonly string[] names={"Main Thread","Render Thread","Draw Calls Count","Batches Count","SetPass Calls Count","Triangles Count","Vertices Count","GC Allocated In Frame","Total Used Memory","GC Used Memory","Physics.Simulate"};
@@ -28,7 +35,25 @@ public sealed class RuntimePerformance : MonoBehaviour {
     CursorLockMode oldLock; bool oldCursor;
     void SetVisible(bool value){ if(value==visible)return; visible=value; IsOpen=value; if(value){oldLock=Cursor.lockState;oldCursor=Cursor.visible;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}else{if(!benchmarking){RestoreRender();hideTerrain=false;hideDensity=false;hideTrees=false;HideFarForest=false;if(hideShadows){QualitySettings.shadows=previousShadows;hideShadows=false;}}Cursor.lockState=oldLock;Cursor.visible=oldCursor;} }
     int n; double sum,gpu; int gpuN; float elapsed; bool visible, recording; string report="Collecting...", path=""; StreamWriter writer; Vector2 scroll;
-    void Awake(){for(int i=0;i<rec.Length;i++)try{rec[i]=ProfilerRecorder.StartNew(cats[i],names[i],1);}catch(Exception){} ToggleRecording(); }
+    // RuntimePerformance is a developer tool, not a permanent recorder.
+    // F4, F7 and Start export retain their old functionality. Freeze70
+    // has its own recording pipeline; startup diagnostics still collect.
+    void ResetWindow95(){
+        n=0;sum=0;elapsed=0;gpu=0;gpuN=0;densityMs=0;densityCalls=0;
+        Array.Clear(sums,0,sums.Length);Array.Clear(counts,0,counts.Length);
+    }
+    void StartCollection95(){
+        if(collecting95)return;
+        ResetWindow95();report="Collecting...";
+        for(int i=0;i<rec.Length;i++)try{rec[i]=ProfilerRecorder.StartNew(cats[i],names[i],1);}catch(Exception){rec[i]=default;}
+        collecting95=true;densityCapture95=true;
+    }
+    void StopCollection95(){
+        if(!collecting95)return;
+        densityCapture95=false;
+        for(int i=0;i<rec.Length;i++){if(rec[i].Valid)rec[i].Dispose();rec[i]=default;}
+        collecting95=false;ResetWindow95();
+    }
     static readonly List<Vector3> gaps=new List<Vector3>();
     internal static void MarkGap(Vector3 a,Vector3 b){if(gaps.Count<2000)gaps.Add(a);}
     bool hideTerrain,hideDensity,hideTrees,hideShadows;
@@ -38,10 +63,18 @@ public sealed class RuntimePerformance : MonoBehaviour {
     internal static bool HideFarForest {get;private set;}
     void ScanSeams(){try{gaps.Clear();HybridDensityPatchProbe.InspectSeams(new StringBuilder());}catch(Exception e){Debug.LogException(e);}}
     void RestoreRender(){foreach(var kv in hidden)if(kv.Key)kv.Key.forceRenderingOff=kv.Value;hidden.Clear();foreach(var kv in terrainHidden)if(kv.Key)kv.Key.drawHeightmap=kv.Value;terrainHidden.Clear();}
+    readonly List<Renderer> hideRenderers95=new List<Renderer>();
     void LateUpdate(){
         using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("RuntimePerformance.LateUpdate",false):default;
-if(hideTerrain)foreach(var t in Terrain.activeTerrains)if(t){if(!terrainHidden.ContainsKey(t))terrainHidden.Add(t,t.drawHeightmap);t.drawHeightmap=false;}
-        var list=new List<Renderer>();if(hideDensity)HybridDensityPatchProbe.DensityRenderers(list);if(hideTrees)foreach(var t in TreeDistanceLod.Active)if(t)list.AddRange(t.GetComponentsInChildren<Renderer>());foreach(var r in list)if(r){if(!hidden.ContainsKey(r))hidden.Add(r,r.forceRenderingOff);r.forceRenderingOff=true;}}
+        // No renderer enumeration/temporary list in normal gameplay.
+        if(!hideTerrain&&!hideDensity&&!hideTrees)return;
+        if(hideTerrain)foreach(var t in Terrain.activeTerrains)if(t){if(!terrainHidden.ContainsKey(t))terrainHidden.Add(t,t.drawHeightmap);t.drawHeightmap=false;}
+        hideRenderers95.Clear();
+        if(hideDensity)HybridDensityPatchProbe.DensityRenderers(hideRenderers95);
+        if(hideTrees)foreach(var t in TreeDistanceLod.Active)if(t)hideRenderers95.AddRange(t.GetComponentsInChildren<Renderer>());
+        foreach(var r in hideRenderers95)if(r){if(!hidden.ContainsKey(r))hidden.Add(r,r.forceRenderingOff);r.forceRenderingOff=true;}
+        hideRenderers95.Clear();
+    }
     bool benchmarking;
     string benchmarkStatus="";
     void StartBenchmark(){if(!benchmarking)StartCoroutine(Benchmark());}
@@ -69,6 +102,21 @@ if(hideTerrain)foreach(var t in Terrain.activeTerrains)if(t){if(!terrainHidden.C
     }
     void Update(){if(!benchmarking&&Keyboard.current!=null&&Keyboard.current.f4Key.wasPressedThisFrame)SetVisible(!visible);if(Keyboard.current!=null&&Keyboard.current.f8Key.wasPressedThisFrame)ScanSeams();if(visible&&Keyboard.current!=null&&Keyboard.current.f7Key.wasPressedThisFrame)StartBenchmark();
         if(visible){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
+        // Only sample GPU/CPU and format reports while the profiler is
+        // requested, a benchmark/export runs, or the world is starting.
+        bool requested95=visible||recording||benchmarking||Unlimited.WorldStartupGate.Loading;
+        if(DigTiming.Recording){
+            DigTiming.StartupState("95.runtimeProfilerActive",requested95?1:0);
+            DigTiming.StartupState("95.runtimeProfilerExport",recording?1:0);
+        }
+        if(!requested95){
+            StopCollection95();
+            // Preserve frame timing availability in Freeze70 even when
+            // the separate RuntimePerformance window/export is off.
+            if(DigTiming.Recording)FrameTimingManager.CaptureFrameTimings();
+            return;
+        }
+        StartCollection95();
         float dt=Time.unscaledDeltaTime; elapsed+=dt; if(n<frames.Length){frames[n++]=dt*1000;sum+=dt*1000;}
         for(int i=0;i<rec.Length;i++)if(rec[i].Valid&&rec[i].Count>0){sums[i]+=rec[i].LastValue;counts[i]++;}
         FrameTimingManager.CaptureFrameTimings(); if(FrameTimingManager.GetLatestTimings(1,timings)>0&&timings[0].gpuFrameTime>0){gpu+=timings[0].gpuFrameTime;gpuN++;}
@@ -98,13 +146,13 @@ if(hideTerrain)foreach(var t in Terrain.activeTerrains)if(t){if(!terrainHidden.C
     void OnGUI(){if(benchmarking){GUI.Box(new Rect(10,10,Mathf.Min(650,Screen.width-20),45),benchmarkStatus);return;} if(gaps.Count>0 && Camera.main){foreach(var q in gaps){var v=Camera.main.WorldToScreenPoint(q);if(v.z>0){var old=GUI.color;GUI.color=Color.red;GUI.DrawTexture(new Rect(v.x-3,Screen.height-v.y-3,6,6),Texture2D.whiteTexture);GUI.color=old;}}}if(!visible)return;
         GUILayout.BeginArea(new Rect(8,55,Mathf.Min(650,Screen.width-16),Mathf.Max(100,Screen.height-65)),GUI.skin.box);
         GUILayout.BeginHorizontal();if(GUILayout.Button(recording?"Stop export":"Start export"))ToggleRecording();if(GUILayout.Button("Close"))SetVisible(false);GUILayout.EndHorizontal();
-        GUILayout.Label("Log: "+path); if(GUILayout.Button("Copy path")) GUIUtility.systemCopyBuffer=path; if(!Application.isMobilePlatform && GUILayout.Button("Open log folder")) Application.OpenURL(new Uri(LogDirectory()+Path.DirectorySeparatorChar).AbsoluteUri);
+        GUILayout.Label("Log: "+(string.IsNullOrEmpty(path)?"Not exporting":path)); if(GUILayout.Button("Copy path")) GUIUtility.systemCopyBuffer=path; if(!Application.isMobilePlatform && GUILayout.Button("Open log folder")) Application.OpenURL(new Uri(LogDirectory()+Path.DirectorySeparatorChar).AbsoluteUri);
         if(GUILayout.Button("Automatic benchmark (F7)"))StartBenchmark();if(GUILayout.Button("Scan seams (F8)"))ScanSeams();if(GUILayout.Button("Clear seam markers"))gaps.Clear();
         bool a=GUILayout.Toggle(hideTerrain,"Hide Terrain (test only)"),b=GUILayout.Toggle(hideDensity,"Hide Density"),c=GUILayout.Toggle(hideTrees,"Hide trees"),d=GUILayout.Toggle(hideShadows,"Disable shadows");
         if(a!=hideTerrain||b!=hideDensity||c!=hideTrees){RestoreRender();hideTerrain=a;hideDensity=b;hideTrees=c;HideFarForest=c;}
         if(d!=hideShadows){if(d){previousShadows=QualitySettings.shadows;QualitySettings.shadows=ShadowQuality.Disable;}else QualitySettings.shadows=previousShadows;hideShadows=d;}
         scroll=GUILayout.BeginScrollView(scroll);GUILayout.Label(report);GUILayout.EndScrollView();GUILayout.EndArea();}
     void OnApplicationPause(bool pause){if(pause&&writer!=null)writer.Flush();}
-    void OnDestroy(){RestoreRender();HideFarForest=false;if(hideShadows)QualitySettings.shadows=previousShadows;if(visible)SetVisible(false);StopRecording();for(int i=0;i<rec.Length;i++)if(rec[i].Valid)rec[i].Dispose();}
+    void OnDestroy(){RestoreRender();HideFarForest=false;if(hideShadows)QualitySettings.shadows=previousShadows;if(visible)SetVisible(false);StopRecording();StopCollection95();}
 }
 }

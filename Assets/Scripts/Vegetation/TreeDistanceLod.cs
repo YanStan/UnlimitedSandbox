@@ -15,15 +15,41 @@ namespace Unlimited.Vegetation
   MaterialPropertyBlock block;
   MeshRenderer[] renderers; ShadowCastingMode[] shadows;
   internal static readonly List<TreeDistanceLod> Active=new List<TreeDistanceLod>();
+  // Determine the existing rendering quality once per quality-level change,
+  // not once per tree or LOD tick.
+  static int cachedQuality96=-1;
+  static bool mobileQuality96;
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-  static void ResetRegistry(){Active.Clear();}
+  static void ResetRegistry(){Active.Clear();cachedQuality96=-1;mobileQuality96=false;}
+  static bool FastForestQuality96(){
+   if(Application.isMobilePlatform)return true;
+   int quality=QualitySettings.GetQualityLevel();
+   if(quality!=cachedQuality96){
+    cachedQuality96=quality;
+    var names=QualitySettings.names;
+    mobileQuality96=quality>=0&&quality<names.Length&&
+     string.Equals(names[quality],"Mobile",System.StringComparison.OrdinalIgnoreCase);
+   }
+   return mobileQuality96;
+  }
   void Awake(){damage=GetComponent<TreeDamagePreview>(); if(impostor)impostor.enabled=false;
    renderers=new MeshRenderer[parts==null?0:parts.Length]; shadows=new ShadowCastingMode[renderers.Length];
    for(int i=0;i<renderers.Length;i++){if(parts[i].filter)renderers[i]=parts[i].filter.GetComponent<MeshRenderer>();if(renderers[i])shadows[i]=renderers[i].shadowCastingMode;}
   }
   void OnEnable(){Active.Add(this);TreeLodManager.Ensure();}
   void OnDisable(){Active.Remove(this);}
-  public void ConfigureForest(){lod1Distance=50;lod2Distance=100;lod3Distance=160;impostorDistance=240;hysteresis=8;}
+  public void ConfigureForest(){
+   // Step96: preserve close detail, the 3D forest population and its
+   // visibility range. Use the existing lower-poly meshes earlier only on
+   // the Mobile quality profile or an actual mobile player.
+   if(FastForestQuality96()){
+    lod1Distance=25;lod2Distance=60;lod3Distance=105;hysteresis=5;
+   }else{
+    lod1Distance=50;lod2Distance=100;lod3Distance=160;hysteresis=8;
+   }
+   // ForestPreview still decides whether impostors/culling are enabled.
+   impostorDistance=240;
+  }
   internal void Tick(Camera cam){
    if(locked||!cam)return;
    if(damage && damage.State>=2){RestoreAndLock();return;}

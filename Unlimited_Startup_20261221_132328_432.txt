@@ -1,0 +1,1211 @@
+﻿0.000s START platform=WindowsEditor app=com.UnityTechnologies.com.unity.template.urpblank unity=6000.6.10f1 RAM_MB=8073 graphics=Direct3D11 graphicsRAM_MB=462 cpuCount=8 path=C:\Unlimited Sandbox\Unlimited_Startup_20261221_132328_432.txt
+0.001s BEGIN RuntimeSurfaceCache.Initialize
+0.002s BEGIN RuntimeSurfaceCache.Grass77
+0.002s STEP77 GRASS BAKED READY 1024x1024 ASTC_6x6 mips=11
+0.003s END RuntimeSurfaceCache.Grass77 ms=1.0
+0.004s BEGIN RuntimeSurfaceCache grass
+0.016s END RuntimeSurfaceCache grass ms=11.7
+0.017s BEGIN RuntimeSurfaceCache rock
+0.031s END RuntimeSurfaceCache rock ms=13.9
+0.032s END RuntimeSurfaceCache.Initialize ms=30.1
+0.038s BEGIN UndergroundCaveWorld.Awake
+0.038s BEGIN Caves.ResolveMaterial76
+0.039s END Caves.ResolveMaterial76 ms=0.6
+0.040s BEGIN Caves.LoadBakedDensity76
+0.045s END Caves.LoadBakedDensity76 ms=5.0
+0.049s END UndergroundCaveWorld.Awake ms=11.3
+0.103s BEGIN HybridDensityPatchProbe.Install STEP76
+0.112s BEGIN HybridDensityPatchProbe.BeginIndexLoad76
+0.113s STEP76 background index dispatched
+0.114s END HybridDensityPatchProbe.BeginIndexLoad76 ms=2.1
+0.115s STEP74 startup mesh scheduling: shared 16 ms soft budget; ordinary gameplay unchanged
+0.116s END HybridDensityPatchProbe.Install STEP76 ms=13.0
+0.119s STEP72 PLAYERLOOP installed phases=145 originalOrderVerified=1
+0.251s BEGIN PlayerController.Start
+0.255s BEGIN LionGuardianPlayerVisual.Initialize
+0.293s END LionGuardianPlayerVisual.Initialize ms=38.3
+0.294s Player visual initialized
+0.295s WorldStartupGate.Begin STEP75 criticalRadius=2m target=20s; no unsafe timeout
+0.480s END PlayerController.Start ms=229.2
+0.481s BEGIN HybridDensityPatchProbe.Start
+0.481s END HybridDensityPatchProbe.Start ms=0.5
+0.484s BEGIN TestMonsterSpawner.Start
+0.485s STEP75 mob catalog deferred until after safe spawn
+0.485s END TestMonsterSpawner.Start ms=1.1
+0.995s LOOP SLOW frame=1 phase=Update/ScriptRunBehaviourUpdate ms=508.1
+0.996s LOOP SLOW frame=1 phase=Update ms=508.6
+1.334s LOOP BETWEEN frame=1 ms=311.5
+1.340s SNAPSHOT frame=2 player=(-224.99, 58.90, 1214.40) tiles=7 unityAllocMB=1336 unityReservedMB=3431 managedMB=148 texturePending=0 textureLoading=0
+ TILE name=Draft Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=33 holes=32 alpha=512 colliderOK=True blocks1025Gate=True
+ TILE name=Draft Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=33 holes=32 alpha=512 colliderOK=True blocks1025Gate=True
+ SUMMARY nearby=2 distant=5 blockers1025=2
+ CAVE Waiting for saved density index active=0 pending=0
+ DENSITY indexReady=False pending=0 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+1.343s GATE Generating terrain beneath player | tile=Draft Terrain height=33 required=1025
+2.005s HEARTBEAT mainAgeMs=58 active=InventoryRuntime.LateUpdate lastCompleted=RuntimePerformance.LateUpdate frame=2 nearby=2 blockers1025=2 loopTrace=on loopFrame=16 loopAgeMs=58 loopActive=PreLateUpdate/ScriptRunBehaviourLateUpdate loopLast=PreLateUpdate/PhysicsLateUpdate winMemLoadPct=87 winAvailPhysMB=979 winAvailCommitMB=16088 winCommitLimitMB=28455
+2.980s LOOP SLOW frame=33 phase=Update/ScriptRunBehaviourUpdate ms=594.5
+2.980s LOOP SLOW frame=33 phase=Update ms=595.3
+3.209s END InventoryRuntime.Update ms=116.4
+3.415s SNAPSHOT frame=40 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1448 unityReservedMB=3431 managedMB=316 texturePending=0 textureLoading=0
+ TILE name=Draft Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=33 holes=32 alpha=512 colliderOK=True blocks1025Gate=True
+ TILE name=Draft Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=33 holes=32 alpha=512 colliderOK=True blocks1025Gate=True
+ SUMMARY nearby=2 distant=23 blockers1025=2
+ CAVE Waiting for saved density index active=0 pending=0
+ DENSITY indexReady=False pending=0 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+3.916s BEGIN HybridDensityPatchProbe.PublishIndex76
+3.917s STEP76 background index bytes=20793309 readMs=2045.7 parseMs=1614.6 decodeMs=130.4 validateMs=0.6
+3.918s END HybridDensityPatchProbe.PublishIndex76 ms=2.0
+4.001s HEARTBEAT mainAgeMs=6 active=initializing lastCompleted=InventoryRuntime.Update frame=40 nearby=2 blockers1025=2 loopTrace=on loopFrame=54 loopAgeMs=6 loopActive=Update/ScriptRunBehaviourUpdate loopLast=PreUpdate winMemLoadPct=87 winAvailPhysMB=970 winAvailCommitMB=16091 winCommitLimitMB=28455
+4.149s GATE Checking safe starting point
+4.151s GATE Waiting for a stable player floor
+4.277s GATE Checking safe starting point
+4.278s GATE Waiting for a stable player floor
+4.407s GATE Checking safe starting point
+4.408s GATE Waiting for a stable player floor
+4.552s GATE Checking safe starting point
+4.553s GATE Waiting for a stable player floor
+4.686s GATE Checking safe starting point
+4.687s GATE Waiting for a stable player floor
+4.818s GATE Checking safe starting point
+4.819s GATE Waiting for a stable player floor
+4.994s GATE Checking safe starting point
+4.995s GATE Waiting for a stable player floor
+5.085s GATE Checking safe starting point
+5.087s GATE Waiting for a stable player floor
+5.211s GATE Checking safe starting point
+5.212s GATE Waiting for a stable player floor
+5.356s GATE Checking safe starting point
+5.357s GATE Waiting for a stable player floor
+5.488s SNAPSHOT frame=109 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1360 unityReservedMB=3431 managedMB=143 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+5.491s GATE Checking safe starting point
+5.493s GATE Waiting for a stable player floor
+5.635s GATE Checking safe starting point
+5.636s GATE Waiting for a stable player floor
+5.757s GATE Checking safe starting point
+5.758s GATE Waiting for a stable player floor
+5.897s GATE Checking safe starting point
+5.898s GATE Waiting for a stable player floor
+5.991s GATE Checking safe starting point
+5.992s GATE Waiting for a stable player floor
+6.001s HEARTBEAT mainAgeMs=8 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=109 nearby=2 blockers1025=0 loopTrace=on loopFrame=134 loopAgeMs=8 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1020 winAvailCommitMB=16044 winCommitLimitMB=28455
+6.122s GATE Checking safe starting point
+6.123s GATE Waiting for a stable player floor
+6.250s GATE Checking safe starting point
+6.251s GATE Waiting for a stable player floor
+6.376s GATE Checking safe starting point
+6.377s GATE Waiting for a stable player floor
+6.504s GATE Checking safe starting point
+6.505s GATE Waiting for a stable player floor
+6.633s GATE Checking safe starting point
+6.634s GATE Waiting for a stable player floor
+6.763s GATE Checking safe starting point
+6.763s GATE Waiting for a stable player floor
+6.885s GATE Checking safe starting point
+6.886s GATE Waiting for a stable player floor
+7.013s GATE Checking safe starting point
+7.014s GATE Waiting for a stable player floor
+7.140s GATE Checking safe starting point
+7.141s GATE Waiting for a stable player floor
+7.267s GATE Checking safe starting point
+7.268s GATE Waiting for a stable player floor
+7.410s GATE Checking safe starting point
+7.411s GATE Waiting for a stable player floor
+7.542s SNAPSHOT frame=219 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=145 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+7.545s GATE Checking safe starting point
+7.545s GATE Waiting for a stable player floor
+7.670s GATE Checking safe starting point
+7.672s GATE Waiting for a stable player floor
+7.801s GATE Checking safe starting point
+7.802s GATE Waiting for a stable player floor
+7.930s GATE Checking safe starting point
+7.931s GATE Waiting for a stable player floor
+8.001s HEARTBEAT mainAgeMs=0 active=initializing lastCompleted=UndergroundCaveWorld.Update frame=219 nearby=2 blockers1025=0 loopTrace=on loopFrame=244 loopAgeMs=0 loopActive=Update/ScriptRunBehaviourUpdate loopLast=PreUpdate winMemLoadPct=87 winAvailPhysMB=1023 winAvailCommitMB=16046 winCommitLimitMB=28455
+8.056s GATE Checking safe starting point
+8.057s GATE Waiting for a stable player floor
+8.185s GATE Checking safe starting point
+8.186s GATE Waiting for a stable player floor
+8.310s GATE Checking safe starting point
+8.311s GATE Waiting for a stable player floor
+8.438s GATE Checking safe starting point
+8.439s GATE Waiting for a stable player floor
+8.563s GATE Checking safe starting point
+8.564s GATE Waiting for a stable player floor
+8.687s GATE Checking safe starting point
+8.687s GATE Waiting for a stable player floor
+8.823s GATE Checking safe starting point
+8.824s GATE Waiting for a stable player floor
+8.954s GATE Checking safe starting point
+8.955s GATE Waiting for a stable player floor
+9.087s GATE Checking safe starting point
+9.088s GATE Waiting for a stable player floor
+9.218s GATE Checking safe starting point
+9.219s GATE Waiting for a stable player floor
+9.350s GATE Checking safe starting point
+9.351s GATE Waiting for a stable player floor
+9.484s GATE Checking safe starting point
+9.485s GATE Waiting for a stable player floor
+9.613s SNAPSHOT frame=338 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=147 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+9.616s GATE Checking safe starting point
+9.617s GATE Waiting for a stable player floor
+9.746s GATE Checking safe starting point
+9.746s GATE Waiting for a stable player floor
+9.879s GATE Checking safe starting point
+9.880s GATE Waiting for a stable player floor
+10.001s HEARTBEAT mainAgeMs=7 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=338 nearby=2 blockers1025=0 loopTrace=on loopFrame=361 loopAgeMs=7 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1025 winAvailCommitMB=16045 winCommitLimitMB=28455
+10.011s GATE Checking safe starting point
+10.012s GATE Waiting for a stable player floor
+10.142s GATE Checking safe starting point
+10.143s GATE Waiting for a stable player floor
+10.274s GATE Checking safe starting point
+10.275s GATE Waiting for a stable player floor
+10.406s GATE Checking safe starting point
+10.407s GATE Waiting for a stable player floor
+10.540s GATE Checking safe starting point
+10.541s GATE Waiting for a stable player floor
+10.669s GATE Checking safe starting point
+10.670s GATE Waiting for a stable player floor
+10.801s GATE Checking safe starting point
+10.802s GATE Waiting for a stable player floor
+10.933s GATE Checking safe starting point
+10.934s GATE Waiting for a stable player floor
+11.065s GATE Checking safe starting point
+11.066s GATE Waiting for a stable player floor
+11.197s GATE Checking safe starting point
+11.198s GATE Waiting for a stable player floor
+11.330s GATE Checking safe starting point
+11.331s GATE Waiting for a stable player floor
+11.462s GATE Checking safe starting point
+11.463s GATE Waiting for a stable player floor
+11.592s GATE Checking safe starting point
+11.593s GATE Waiting for a stable player floor
+11.724s SNAPSHOT frame=466 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=150 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+11.727s GATE Checking safe starting point
+11.728s GATE Waiting for a stable player floor
+11.864s GATE Checking safe starting point
+11.867s GATE Waiting for a stable player floor
+11.989s GATE Checking safe starting point
+11.990s GATE Waiting for a stable player floor
+12.001s HEARTBEAT mainAgeMs=10 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=466 nearby=2 blockers1025=0 loopTrace=on loopFrame=482 loopAgeMs=9 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1027 winAvailCommitMB=16045 winCommitLimitMB=28455
+12.121s GATE Checking safe starting point
+12.122s GATE Waiting for a stable player floor
+12.254s GATE Checking safe starting point
+12.255s GATE Waiting for a stable player floor
+12.387s GATE Checking safe starting point
+12.388s GATE Waiting for a stable player floor
+12.517s GATE Checking safe starting point
+12.518s GATE Waiting for a stable player floor
+12.648s GATE Checking safe starting point
+12.649s GATE Waiting for a stable player floor
+12.780s GATE Checking safe starting point
+12.781s GATE Waiting for a stable player floor
+12.914s GATE Checking safe starting point
+12.915s GATE Waiting for a stable player floor
+13.045s GATE Checking safe starting point
+13.046s GATE Waiting for a stable player floor
+13.182s GATE Checking safe starting point
+13.183s GATE Waiting for a stable player floor
+13.311s GATE Checking safe starting point
+13.312s GATE Waiting for a stable player floor
+13.442s GATE Checking safe starting point
+13.443s GATE Waiting for a stable player floor
+13.574s GATE Checking safe starting point
+13.575s GATE Waiting for a stable player floor
+13.696s GATE Checking safe starting point
+13.698s GATE Waiting for a stable player floor
+13.823s SNAPSHOT frame=593 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=143 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+13.827s GATE Checking safe starting point
+13.828s GATE Waiting for a stable player floor
+13.954s GATE Checking safe starting point
+13.955s GATE Waiting for a stable player floor
+14.002s HEARTBEAT mainAgeMs=6 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=593 nearby=2 blockers1025=0 loopTrace=on loopFrame=603 loopAgeMs=5 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1028 winAvailCommitMB=16045 winCommitLimitMB=28455
+14.089s GATE Checking safe starting point
+14.090s GATE Waiting for a stable player floor
+14.219s GATE Checking safe starting point
+14.220s GATE Waiting for a stable player floor
+14.350s GATE Checking safe starting point
+14.351s GATE Waiting for a stable player floor
+14.483s GATE Checking safe starting point
+14.483s GATE Waiting for a stable player floor
+14.615s GATE Checking safe starting point
+14.616s GATE Waiting for a stable player floor
+14.746s GATE Checking safe starting point
+14.747s GATE Waiting for a stable player floor
+14.878s GATE Checking safe starting point
+14.879s GATE Waiting for a stable player floor
+15.010s GATE Checking safe starting point
+15.011s GATE Waiting for a stable player floor
+15.144s GATE Checking safe starting point
+15.145s GATE Waiting for a stable player floor
+15.273s GATE Checking safe starting point
+15.274s GATE Waiting for a stable player floor
+15.406s GATE Checking safe starting point
+15.407s GATE Waiting for a stable player floor
+15.540s GATE Checking safe starting point
+15.541s GATE Waiting for a stable player floor
+15.670s GATE Checking safe starting point
+15.671s GATE Waiting for a stable player floor
+15.802s GATE Checking safe starting point
+15.803s GATE Waiting for a stable player floor
+15.934s SNAPSHOT frame=721 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=145 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+15.937s GATE Checking safe starting point
+15.937s GATE Waiting for a stable player floor
+16.001s HEARTBEAT mainAgeMs=2 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=721 nearby=2 blockers1025=0 loopTrace=on loopFrame=725 loopAgeMs=2 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1029 winAvailCommitMB=16044 winCommitLimitMB=28455
+16.067s GATE Checking safe starting point
+16.068s GATE Waiting for a stable player floor
+16.197s GATE Checking safe starting point
+16.198s GATE Waiting for a stable player floor
+16.329s GATE Checking safe starting point
+16.330s GATE Waiting for a stable player floor
+16.461s GATE Checking safe starting point
+16.462s GATE Waiting for a stable player floor
+16.593s GATE Checking safe starting point
+16.594s GATE Waiting for a stable player floor
+16.725s GATE Checking safe starting point
+16.726s GATE Waiting for a stable player floor
+16.857s GATE Checking safe starting point
+16.858s GATE Waiting for a stable player floor
+16.990s GATE Checking safe starting point
+16.991s GATE Waiting for a stable player floor
+17.120s GATE Checking safe starting point
+17.121s GATE Waiting for a stable player floor
+17.253s GATE Checking safe starting point
+17.254s GATE Waiting for a stable player floor
+17.385s GATE Checking safe starting point
+17.386s GATE Waiting for a stable player floor
+17.521s GATE Checking safe starting point
+17.522s GATE Waiting for a stable player floor
+17.651s GATE Checking safe starting point
+17.652s GATE Waiting for a stable player floor
+17.784s GATE Checking safe starting point
+17.784s GATE Waiting for a stable player floor
+17.916s GATE Checking safe starting point
+17.917s GATE Waiting for a stable player floor
+18.001s HEARTBEAT mainAgeMs=4 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=721 nearby=2 blockers1025=0 loopTrace=on loopFrame=846 loopAgeMs=4 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1035 winAvailCommitMB=16047 winCommitLimitMB=28455
+18.046s SNAPSHOT frame=849 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=147 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+18.048s GATE Checking safe starting point
+18.049s GATE Waiting for a stable player floor
+18.177s GATE Checking safe starting point
+18.178s GATE Waiting for a stable player floor
+18.312s GATE Checking safe starting point
+18.313s GATE Waiting for a stable player floor
+18.443s GATE Checking safe starting point
+18.444s GATE Waiting for a stable player floor
+18.573s GATE Checking safe starting point
+18.574s GATE Waiting for a stable player floor
+18.705s GATE Checking safe starting point
+18.706s GATE Waiting for a stable player floor
+18.838s GATE Checking safe starting point
+18.839s GATE Waiting for a stable player floor
+18.970s GATE Checking safe starting point
+18.971s GATE Waiting for a stable player floor
+19.101s GATE Checking safe starting point
+19.102s GATE Waiting for a stable player floor
+19.233s GATE Checking safe starting point
+19.234s GATE Waiting for a stable player floor
+19.363s GATE Checking safe starting point
+19.364s GATE Waiting for a stable player floor
+19.495s GATE Checking safe starting point
+19.496s GATE Waiting for a stable player floor
+19.627s GATE Checking safe starting point
+19.628s GATE Waiting for a stable player floor
+19.762s GATE Checking safe starting point
+19.763s GATE Waiting for a stable player floor
+19.890s GATE Checking safe starting point
+19.891s GATE Waiting for a stable player floor
+20.001s HEARTBEAT mainAgeMs=11 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=849 nearby=2 blockers1025=0 loopTrace=on loopFrame=967 loopAgeMs=11 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1035 winAvailCommitMB=16047 winCommitLimitMB=28455
+20.022s GATE Checking safe starting point
+20.023s STEP75 TARGET MISSED; still waiting for safety: Checking safe starting point
+20.024s GATE Waiting for a stable player floor
+20.154s SNAPSHOT frame=976 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=150 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+20.157s GATE Checking safe starting point
+20.157s GATE Waiting for a stable player floor
+20.287s GATE Checking safe starting point
+20.288s GATE Waiting for a stable player floor
+20.408s GATE Checking safe starting point
+20.409s GATE Waiting for a stable player floor
+20.547s GATE Checking safe starting point
+20.548s GATE Waiting for a stable player floor
+20.668s GATE Checking safe starting point
+20.669s GATE Waiting for a stable player floor
+20.799s GATE Checking safe starting point
+20.800s GATE Waiting for a stable player floor
+20.930s GATE Checking safe starting point
+20.931s GATE Waiting for a stable player floor
+21.062s GATE Checking safe starting point
+21.063s GATE Waiting for a stable player floor
+21.196s GATE Checking safe starting point
+21.197s GATE Waiting for a stable player floor
+21.325s GATE Checking safe starting point
+21.326s GATE Waiting for a stable player floor
+21.457s GATE Checking safe starting point
+21.458s GATE Waiting for a stable player floor
+21.590s GATE Checking safe starting point
+21.591s GATE Waiting for a stable player floor
+21.722s GATE Checking safe starting point
+21.723s GATE Waiting for a stable player floor
+21.855s GATE Checking safe starting point
+21.856s GATE Waiting for a stable player floor
+21.990s GATE Checking safe starting point
+21.991s GATE Waiting for a stable player floor
+22.001s HEARTBEAT mainAgeMs=9 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=976 nearby=2 blockers1025=0 loopTrace=on loopFrame=1088 loopAgeMs=9 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1034 winAvailCommitMB=16046 winCommitLimitMB=28455
+22.122s GATE Checking safe starting point
+22.122s GATE Waiting for a stable player floor
+22.253s SNAPSHOT frame=1104 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=143 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+22.255s GATE Checking safe starting point
+22.256s GATE Waiting for a stable player floor
+22.385s GATE Checking safe starting point
+22.386s GATE Waiting for a stable player floor
+22.523s GATE Checking safe starting point
+22.525s GATE Waiting for a stable player floor
+22.649s GATE Checking safe starting point
+22.650s GATE Waiting for a stable player floor
+22.781s GATE Checking safe starting point
+22.782s GATE Waiting for a stable player floor
+22.913s GATE Checking safe starting point
+22.914s GATE Waiting for a stable player floor
+23.047s GATE Checking safe starting point
+23.048s GATE Waiting for a stable player floor
+23.176s GATE Checking safe starting point
+23.177s GATE Waiting for a stable player floor
+23.308s GATE Checking safe starting point
+23.309s GATE Waiting for a stable player floor
+23.440s GATE Checking safe starting point
+23.441s GATE Waiting for a stable player floor
+23.573s GATE Checking safe starting point
+23.574s GATE Waiting for a stable player floor
+23.704s GATE Checking safe starting point
+23.705s GATE Waiting for a stable player floor
+23.837s GATE Checking safe starting point
+23.838s GATE Waiting for a stable player floor
+23.969s GATE Checking safe starting point
+23.970s GATE Waiting for a stable player floor
+24.001s HEARTBEAT mainAgeMs=0 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1104 nearby=2 blockers1025=0 loopTrace=on loopFrame=1210 loopAgeMs=0 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1033 winAvailCommitMB=16046 winCommitLimitMB=28455
+24.100s GATE Checking safe starting point
+24.101s GATE Waiting for a stable player floor
+24.232s GATE Checking safe starting point
+24.233s GATE Waiting for a stable player floor
+24.365s SNAPSHOT frame=1232 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=145 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+24.368s GATE Checking safe starting point
+24.368s GATE Waiting for a stable player floor
+24.496s GATE Checking safe starting point
+24.497s GATE Waiting for a stable player floor
+24.628s GATE Checking safe starting point
+24.629s GATE Waiting for a stable player floor
+24.760s GATE Checking safe starting point
+24.761s GATE Waiting for a stable player floor
+24.892s GATE Checking safe starting point
+24.893s GATE Waiting for a stable player floor
+25.024s GATE Checking safe starting point
+25.025s GATE Waiting for a stable player floor
+25.158s GATE Checking safe starting point
+25.159s GATE Waiting for a stable player floor
+25.290s GATE Checking safe starting point
+25.291s GATE Waiting for a stable player floor
+25.425s GATE Checking safe starting point
+25.426s GATE Waiting for a stable player floor
+25.554s GATE Checking safe starting point
+25.555s GATE Waiting for a stable player floor
+25.686s GATE Checking safe starting point
+25.687s GATE Waiting for a stable player floor
+25.818s GATE Checking safe starting point
+25.819s GATE Waiting for a stable player floor
+25.950s GATE Checking safe starting point
+25.951s GATE Waiting for a stable player floor
+26.001s HEARTBEAT mainAgeMs=1 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1232 nearby=2 blockers1025=0 loopTrace=on loopFrame=1331 loopAgeMs=1 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1034 winAvailCommitMB=16046 winCommitLimitMB=28455
+26.082s GATE Checking safe starting point
+26.083s GATE Waiting for a stable player floor
+26.215s GATE Checking safe starting point
+26.216s GATE Waiting for a stable player floor
+26.350s GATE Checking safe starting point
+26.351s GATE Waiting for a stable player floor
+26.480s SNAPSHOT frame=1360 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=148 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+26.483s GATE Checking safe starting point
+26.483s GATE Waiting for a stable player floor
+26.604s GATE Checking safe starting point
+26.605s GATE Waiting for a stable player floor
+26.728s GATE Checking safe starting point
+26.729s GATE Waiting for a stable player floor
+26.862s GATE Checking safe starting point
+26.863s GATE Waiting for a stable player floor
+26.992s GATE Checking safe starting point
+26.993s GATE Waiting for a stable player floor
+27.128s GATE Checking safe starting point
+27.129s GATE Waiting for a stable player floor
+27.255s GATE Checking safe starting point
+27.256s GATE Waiting for a stable player floor
+27.387s GATE Checking safe starting point
+27.388s GATE Waiting for a stable player floor
+27.519s GATE Checking safe starting point
+27.519s GATE Waiting for a stable player floor
+27.651s GATE Checking safe starting point
+27.652s GATE Waiting for a stable player floor
+27.781s GATE Checking safe starting point
+27.782s GATE Waiting for a stable player floor
+27.915s GATE Checking safe starting point
+27.920s GATE Waiting for a stable player floor
+28.001s HEARTBEAT mainAgeMs=4 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1360 nearby=2 blockers1025=0 loopTrace=on loopFrame=1452 loopAgeMs=4 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1026 winAvailCommitMB=16039 winCommitLimitMB=28455
+28.046s GATE Checking safe starting point
+28.047s GATE Waiting for a stable player floor
+28.177s GATE Checking safe starting point
+28.178s GATE Waiting for a stable player floor
+28.308s GATE Checking safe starting point
+28.309s GATE Waiting for a stable player floor
+28.442s GATE Checking safe starting point
+28.443s GATE Waiting for a stable player floor
+28.572s SNAPSHOT frame=1487 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=150 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+28.574s GATE Checking safe starting point
+28.575s GATE Waiting for a stable player floor
+28.710s GATE Checking safe starting point
+28.712s GATE Waiting for a stable player floor
+28.840s GATE Checking safe starting point
+28.841s GATE Waiting for a stable player floor
+28.963s GATE Checking safe starting point
+28.964s GATE Waiting for a stable player floor
+29.084s GATE Checking safe starting point
+29.085s GATE Waiting for a stable player floor
+29.216s GATE Checking safe starting point
+29.217s GATE Waiting for a stable player floor
+29.348s GATE Checking safe starting point
+29.349s GATE Waiting for a stable player floor
+29.479s GATE Checking safe starting point
+29.480s GATE Waiting for a stable player floor
+29.611s GATE Checking safe starting point
+29.612s GATE Waiting for a stable player floor
+29.744s GATE Checking safe starting point
+29.745s GATE Waiting for a stable player floor
+29.878s GATE Checking safe starting point
+29.879s GATE Waiting for a stable player floor
+30.002s HEARTBEAT mainAgeMs=11 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1487 nearby=2 blockers1025=0 loopTrace=on loopFrame=1573 loopAgeMs=11 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1017 winAvailCommitMB=16034 winCommitLimitMB=28455
+30.007s GATE Checking safe starting point
+30.008s GATE Waiting for a stable player floor
+30.139s GATE Checking safe starting point
+30.140s GATE Waiting for a stable player floor
+30.271s GATE Checking safe starting point
+30.272s GATE Waiting for a stable player floor
+30.404s GATE Checking safe starting point
+30.405s GATE Waiting for a stable player floor
+30.539s GATE Checking safe starting point
+30.541s GATE Waiting for a stable player floor
+30.668s SNAPSHOT frame=1614 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1370 unityReservedMB=3431 managedMB=143 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+30.671s GATE Checking safe starting point
+30.672s GATE Waiting for a stable player floor
+30.802s GATE Checking safe starting point
+30.803s GATE Waiting for a stable player floor
+30.933s GATE Checking safe starting point
+30.934s GATE Waiting for a stable player floor
+31.064s GATE Checking safe starting point
+31.065s GATE Waiting for a stable player floor
+31.195s GATE Checking safe starting point
+31.196s GATE Waiting for a stable player floor
+31.329s GATE Checking safe starting point
+31.330s GATE Waiting for a stable player floor
+31.459s GATE Checking safe starting point
+31.460s GATE Waiting for a stable player floor
+31.591s GATE Checking safe starting point
+31.592s GATE Waiting for a stable player floor
+31.723s GATE Checking safe starting point
+31.724s GATE Waiting for a stable player floor
+31.855s GATE Checking safe starting point
+31.856s GATE Waiting for a stable player floor
+31.988s GATE Checking safe starting point
+31.989s GATE Waiting for a stable player floor
+32.002s HEARTBEAT mainAgeMs=12 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1614 nearby=2 blockers1025=0 loopTrace=on loopFrame=1694 loopAgeMs=12 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1020 winAvailCommitMB=16037 winCommitLimitMB=28455
+32.117s GATE Checking safe starting point
+32.119s GATE Waiting for a stable player floor
+32.250s GATE Checking safe starting point
+32.250s GATE Waiting for a stable player floor
+32.381s GATE Checking safe starting point
+32.382s GATE Waiting for a stable player floor
+32.513s GATE Checking safe starting point
+32.514s GATE Waiting for a stable player floor
+32.645s GATE Checking safe starting point
+32.646s GATE Waiting for a stable player floor
+32.776s SNAPSHOT frame=1742 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=145 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+32.779s GATE Checking safe starting point
+32.779s GATE Waiting for a stable player floor
+32.908s GATE Checking safe starting point
+32.909s GATE Waiting for a stable player floor
+33.030s GATE Checking safe starting point
+33.031s GATE Waiting for a stable player floor
+33.161s GATE Checking safe starting point
+33.162s GATE Waiting for a stable player floor
+33.288s GATE Checking safe starting point
+33.289s GATE Waiting for a stable player floor
+33.420s GATE Checking safe starting point
+33.421s GATE Waiting for a stable player floor
+33.553s GATE Checking safe starting point
+33.555s GATE Waiting for a stable player floor
+33.684s GATE Checking safe starting point
+33.684s GATE Waiting for a stable player floor
+33.816s GATE Checking safe starting point
+33.817s GATE Waiting for a stable player floor
+33.947s GATE Checking safe starting point
+33.948s GATE Waiting for a stable player floor
+34.002s HEARTBEAT mainAgeMs=5 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1742 nearby=2 blockers1025=0 loopTrace=on loopFrame=1816 loopAgeMs=5 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1015 winAvailCommitMB=16038 winCommitLimitMB=28455
+34.081s GATE Checking safe starting point
+34.082s GATE Waiting for a stable player floor
+34.211s GATE Checking safe starting point
+34.212s GATE Waiting for a stable player floor
+34.343s GATE Checking safe starting point
+34.344s GATE Waiting for a stable player floor
+34.476s GATE Checking safe starting point
+34.477s GATE Waiting for a stable player floor
+34.610s GATE Checking safe starting point
+34.611s GATE Waiting for a stable player floor
+34.739s GATE Checking safe starting point
+34.740s GATE Waiting for a stable player floor
+34.873s SNAPSHOT frame=1869 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=148 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+34.875s GATE Checking safe starting point
+34.876s GATE Waiting for a stable player floor
+35.008s GATE Checking safe starting point
+35.009s GATE Waiting for a stable player floor
+35.138s GATE Checking safe starting point
+35.139s GATE Waiting for a stable player floor
+35.258s GATE Checking safe starting point
+35.259s GATE Waiting for a stable player floor
+35.388s GATE Checking safe starting point
+35.388s GATE Waiting for a stable player floor
+35.520s GATE Checking safe starting point
+35.521s GATE Waiting for a stable player floor
+35.652s GATE Checking safe starting point
+35.653s GATE Waiting for a stable player floor
+35.784s GATE Checking safe starting point
+35.784s GATE Waiting for a stable player floor
+35.915s GATE Checking safe starting point
+35.916s GATE Waiting for a stable player floor
+36.002s HEARTBEAT mainAgeMs=4 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1869 nearby=2 blockers1025=0 loopTrace=on loopFrame=1937 loopAgeMs=4 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1014 winAvailCommitMB=16038 winCommitLimitMB=28455
+36.047s GATE Checking safe starting point
+36.048s GATE Waiting for a stable player floor
+36.173s GATE Checking safe starting point
+36.175s GATE Waiting for a stable player floor
+36.304s GATE Checking safe starting point
+36.306s GATE Waiting for a stable player floor
+36.427s GATE Checking safe starting point
+36.428s GATE Waiting for a stable player floor
+36.559s GATE Checking safe starting point
+36.560s GATE Waiting for a stable player floor
+36.690s GATE Checking safe starting point
+36.691s GATE Waiting for a stable player floor
+36.822s GATE Checking safe starting point
+36.823s GATE Waiting for a stable player floor
+36.954s SNAPSHOT frame=1995 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=150 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+36.956s GATE Checking safe starting point
+36.957s GATE Waiting for a stable player floor
+37.090s GATE Checking safe starting point
+37.091s GATE Waiting for a stable player floor
+37.218s GATE Checking safe starting point
+37.219s GATE Waiting for a stable player floor
+37.362s GATE Checking safe starting point
+37.363s GATE Waiting for a stable player floor
+37.484s GATE Checking safe starting point
+37.485s GATE Waiting for a stable player floor
+37.616s GATE Checking safe starting point
+37.617s GATE Waiting for a stable player floor
+37.746s GATE Checking safe starting point
+37.747s GATE Waiting for a stable player floor
+37.878s GATE Checking safe starting point
+37.879s GATE Waiting for a stable player floor
+38.002s HEARTBEAT mainAgeMs=9 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1995 nearby=2 blockers1025=0 loopTrace=on loopFrame=2058 loopAgeMs=9 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1015 winAvailCommitMB=16037 winCommitLimitMB=28455
+38.010s GATE Checking safe starting point
+38.011s GATE Waiting for a stable player floor
+38.141s GATE Checking safe starting point
+38.142s GATE Waiting for a stable player floor
+38.273s GATE Checking safe starting point
+38.274s GATE Waiting for a stable player floor
+38.405s GATE Checking safe starting point
+38.406s GATE Waiting for a stable player floor
+38.537s GATE Checking safe starting point
+38.538s GATE Waiting for a stable player floor
+38.669s GATE Checking safe starting point
+38.670s GATE Waiting for a stable player floor
+38.801s GATE Checking safe starting point
+38.802s GATE Waiting for a stable player floor
+38.935s GATE Checking safe starting point
+38.935s GATE Waiting for a stable player floor
+39.064s SNAPSHOT frame=2123 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=143 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+39.066s GATE Checking safe starting point
+39.067s GATE Waiting for a stable player floor
+39.186s GATE Checking safe starting point
+39.187s GATE Waiting for a stable player floor
+39.314s GATE Checking safe starting point
+39.315s GATE Waiting for a stable player floor
+39.446s GATE Checking safe starting point
+39.447s GATE Waiting for a stable player floor
+39.580s GATE Checking safe starting point
+39.581s GATE Waiting for a stable player floor
+39.716s GATE Checking safe starting point
+39.717s GATE Waiting for a stable player floor
+39.843s GATE Checking safe starting point
+39.844s GATE Waiting for a stable player floor
+39.975s GATE Checking safe starting point
+39.976s GATE Waiting for a stable player floor
+40.002s HEARTBEAT mainAgeMs=10 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=2123 nearby=2 blockers1025=0 loopTrace=on loopFrame=2179 loopAgeMs=10 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1015 winAvailCommitMB=16038 winCommitLimitMB=28455
+40.107s GATE Checking safe starting point
+40.108s GATE Waiting for a stable player floor
+40.239s GATE Checking safe starting point
+40.240s GATE Waiting for a stable player floor
+40.371s GATE Checking safe starting point
+40.372s GATE Waiting for a stable player floor
+40.503s GATE Checking safe starting point
+40.504s GATE Waiting for a stable player floor
+40.637s GATE Checking safe starting point
+40.638s GATE Waiting for a stable player floor
+40.767s GATE Checking safe starting point
+40.768s GATE Waiting for a stable player floor
+40.899s GATE Checking safe starting point
+40.900s GATE Waiting for a stable player floor
+41.032s GATE Checking safe starting point
+41.033s GATE Waiting for a stable player floor
+41.164s SNAPSHOT frame=2250 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=145 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+41.167s GATE Checking safe starting point
+41.168s GATE Waiting for a stable player floor
+41.286s GATE Checking safe starting point
+41.287s GATE Waiting for a stable player floor
+41.413s GATE Checking safe starting point
+41.414s GATE Waiting for a stable player floor
+41.544s GATE Checking safe starting point
+41.545s GATE Waiting for a stable player floor
+41.677s GATE Checking safe starting point
+41.678s GATE Waiting for a stable player floor
+41.808s GATE Checking safe starting point
+41.809s GATE Waiting for a stable player floor
+41.940s GATE Checking safe starting point
+41.941s GATE Waiting for a stable player floor
+42.003s HEARTBEAT mainAgeMs=13 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=2250 nearby=2 blockers1025=0 loopTrace=on loopFrame=2300 loopAgeMs=12 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1015 winAvailCommitMB=16037 winCommitLimitMB=28455
+42.072s GATE Checking safe starting point
+42.073s GATE Waiting for a stable player floor
+42.204s GATE Checking safe starting point
+42.205s GATE Waiting for a stable player floor
+42.339s GATE Checking safe starting point
+42.340s GATE Waiting for a stable player floor
+42.468s GATE Checking safe starting point
+42.469s GATE Waiting for a stable player floor
+42.600s GATE Checking safe starting point
+42.601s GATE Waiting for a stable player floor
+42.734s GATE Checking safe starting point
+42.735s GATE Waiting for a stable player floor
+42.864s GATE Checking safe starting point
+42.865s GATE Waiting for a stable player floor
+42.996s GATE Checking safe starting point
+42.997s GATE Waiting for a stable player floor
+43.127s GATE Checking safe starting point
+43.128s GATE Waiting for a stable player floor
+43.259s SNAPSHOT frame=2377 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=148 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+43.261s GATE Checking safe starting point
+43.262s GATE Waiting for a stable player floor
+43.390s GATE Checking safe starting point
+43.391s GATE Waiting for a stable player floor
+43.524s GATE Checking safe starting point
+43.525s GATE Waiting for a stable player floor
+43.657s GATE Checking safe starting point
+43.658s GATE Waiting for a stable player floor
+43.790s GATE Checking safe starting point
+43.791s GATE Waiting for a stable player floor
+43.921s GATE Checking safe starting point
+43.922s GATE Waiting for a stable player floor
+44.003s HEARTBEAT mainAgeMs=12 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=2377 nearby=2 blockers1025=0 loopTrace=on loopFrame=2421 loopAgeMs=12 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1015 winAvailCommitMB=16037 winCommitLimitMB=28455
+44.055s GATE Checking safe starting point
+44.056s GATE Waiting for a stable player floor
+44.189s GATE Checking safe starting point
+44.190s GATE Waiting for a stable player floor
+44.318s GATE Checking safe starting point
+44.319s GATE Waiting for a stable player floor
+44.451s GATE Checking safe starting point
+44.452s GATE Waiting for a stable player floor
+44.584s GATE Checking safe starting point
+44.586s GATE Waiting for a stable player floor
+44.714s GATE Checking safe starting point
+44.715s GATE Waiting for a stable player floor
+44.846s GATE Checking safe starting point
+44.847s GATE Waiting for a stable player floor
+44.978s GATE Checking safe starting point
+44.979s GATE Waiting for a stable player floor
+45.111s GATE Checking safe starting point
+45.112s GATE Waiting for a stable player floor
+45.242s GATE Checking safe starting point
+45.243s GATE Waiting for a stable player floor
+45.366s SNAPSHOT frame=2504 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=150 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+45.371s GATE Checking safe starting point
+45.372s GATE Waiting for a stable player floor
+45.495s GATE Checking safe starting point
+45.496s GATE Waiting for a stable player floor
+45.622s GATE Checking safe starting point
+45.623s GATE Waiting for a stable player floor
+45.749s GATE Checking safe starting point
+45.750s GATE Waiting for a stable player floor
+45.885s GATE Checking safe starting point
+45.886s GATE Waiting for a stable player floor
+46.003s HEARTBEAT mainAgeMs=2 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=2504 nearby=2 blockers1025=0 loopTrace=on loopFrame=2543 loopAgeMs=1 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1017 winAvailCommitMB=16038 winCommitLimitMB=28455
+46.017s GATE Checking safe starting point
+46.018s GATE Waiting for a stable player floor
+46.149s GATE Checking safe starting point
+46.150s GATE Waiting for a stable player floor
+46.273s GATE Checking safe starting point
+46.275s GATE Waiting for a stable player floor
+46.397s GATE Checking safe starting point
+46.398s GATE Waiting for a stable player floor
+46.528s GATE Checking safe starting point
+46.529s GATE Waiting for a stable player floor
+46.660s GATE Checking safe starting point
+46.661s GATE Waiting for a stable player floor
+46.792s GATE Checking safe starting point
+46.793s GATE Waiting for a stable player floor
+46.924s GATE Checking safe starting point
+46.925s GATE Waiting for a stable player floor
+47.056s GATE Checking safe starting point
+47.057s GATE Waiting for a stable player floor
+47.187s GATE Checking safe starting point
+47.188s GATE Waiting for a stable player floor
+47.319s GATE Checking safe starting point
+47.320s GATE Waiting for a stable player floor
+47.451s SNAPSHOT frame=2631 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=143 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+47.454s GATE Checking safe starting point
+47.455s GATE Waiting for a stable player floor
+47.584s GATE Checking safe starting point
+47.585s GATE Waiting for a stable player floor
+47.705s GATE Checking safe starting point
+47.706s GATE Waiting for a stable player floor
+47.832s GATE Checking safe starting point
+47.833s GATE Waiting for a stable player floor
+47.964s GATE Checking safe starting point
+47.965s GATE Waiting for a stable player floor
+48.003s HEARTBEAT mainAgeMs=5 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=2631 nearby=2 blockers1025=0 loopTrace=on loopFrame=2664 loopAgeMs=5 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1015 winAvailCommitMB=16038 winCommitLimitMB=28455
+48.100s GATE Checking safe starting point
+48.101s GATE Waiting for a stable player floor
+48.230s GATE Checking safe starting point
+48.231s GATE Waiting for a stable player floor
+48.364s GATE Checking safe starting point
+48.365s GATE Waiting for a stable player floor
+48.500s GATE Checking safe starting point
+48.501s GATE Waiting for a stable player floor
+48.628s GATE Checking safe starting point
+48.629s GATE Waiting for a stable player floor
+48.760s GATE Checking safe starting point
+48.761s GATE Waiting for a stable player floor
+48.894s GATE Checking safe starting point
+48.895s GATE Waiting for a stable player floor
+49.023s GATE Checking safe starting point
+49.024s GATE Waiting for a stable player floor
+49.156s GATE Checking safe starting point
+49.157s GATE Waiting for a stable player floor
+49.289s GATE Checking safe starting point
+49.290s GATE Waiting for a stable player floor
+49.420s GATE Checking safe starting point
+49.421s GATE Waiting for a stable player floor
+49.551s SNAPSHOT frame=2758 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=145 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+49.554s GATE Checking safe starting point
+49.555s GATE Waiting for a stable player floor
+49.684s GATE Checking safe starting point
+49.685s GATE Waiting for a stable player floor
+49.817s GATE Checking safe starting point
+49.817s GATE Waiting for a stable player floor
+49.948s GATE Checking safe starting point
+49.949s GATE Waiting for a stable player floor
+50.004s HEARTBEAT mainAgeMs=5 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=2758 nearby=2 blockers1025=0 loopTrace=on loopFrame=2785 loopAgeMs=5 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1016 winAvailCommitMB=16038 winCommitLimitMB=28455
+50.081s GATE Checking safe starting point
+50.081s GATE Waiting for a stable player floor
+50.212s GATE Checking safe starting point
+50.213s GATE Waiting for a stable player floor
+50.346s GATE Checking safe starting point
+50.346s GATE Waiting for a stable player floor
+50.477s GATE Checking safe starting point
+50.477s GATE Waiting for a stable player floor
+50.608s GATE Checking safe starting point
+50.609s GATE Waiting for a stable player floor
+50.740s GATE Checking safe starting point
+50.741s GATE Waiting for a stable player floor
+50.872s GATE Checking safe starting point
+50.873s GATE Waiting for a stable player floor
+51.004s GATE Checking safe starting point
+51.005s GATE Waiting for a stable player floor
+51.136s GATE Checking safe starting point
+51.137s GATE Waiting for a stable player floor
+51.270s GATE Checking safe starting point
+51.271s GATE Waiting for a stable player floor
+51.399s GATE Checking safe starting point
+51.400s GATE Waiting for a stable player floor
+51.531s GATE Checking safe starting point
+51.532s GATE Waiting for a stable player floor
+51.664s SNAPSHOT frame=2886 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=148 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+51.666s GATE Checking safe starting point
+51.667s GATE Waiting for a stable player floor
+51.799s GATE Checking safe starting point
+51.800s GATE Waiting for a stable player floor
+51.932s GATE Checking safe starting point
+51.933s GATE Waiting for a stable player floor
+52.004s HEARTBEAT mainAgeMs=7 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=2886 nearby=2 blockers1025=0 loopTrace=on loopFrame=2906 loopAgeMs=7 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1015 winAvailCommitMB=16039 winCommitLimitMB=28455
+52.061s GATE Checking safe starting point
+52.062s GATE Waiting for a stable player floor
+52.193s GATE Checking safe starting point
+52.194s GATE Waiting for a stable player floor
+52.327s GATE Checking safe starting point
+52.328s GATE Waiting for a stable player floor
+52.461s GATE Checking safe starting point
+52.462s GATE Waiting for a stable player floor
+52.591s GATE Checking safe starting point
+52.592s GATE Waiting for a stable player floor
+52.723s GATE Checking safe starting point
+52.724s GATE Waiting for a stable player floor
+52.855s GATE Checking safe starting point
+52.856s GATE Waiting for a stable player floor
+52.988s GATE Checking safe starting point
+52.989s GATE Waiting for a stable player floor
+53.121s GATE Checking safe starting point
+53.122s GATE Waiting for a stable player floor
+53.251s GATE Checking safe starting point
+53.252s GATE Waiting for a stable player floor
+53.383s GATE Checking safe starting point
+53.384s GATE Waiting for a stable player floor
+53.516s GATE Checking safe starting point
+53.517s GATE Waiting for a stable player floor
+53.649s GATE Checking safe starting point
+53.650s GATE Waiting for a stable player floor
+53.779s SNAPSHOT frame=3014 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=150 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+53.782s GATE Checking safe starting point
+53.782s GATE Waiting for a stable player floor
+53.912s GATE Checking safe starting point
+53.913s GATE Waiting for a stable player floor
+54.004s HEARTBEAT mainAgeMs=6 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=3014 nearby=2 blockers1025=0 loopTrace=on loopFrame=3027 loopAgeMs=6 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1017 winAvailCommitMB=16039 winCommitLimitMB=28455
+54.044s GATE Checking safe starting point
+54.045s GATE Waiting for a stable player floor
+54.176s GATE Checking safe starting point
+54.176s GATE Waiting for a stable player floor
+54.308s GATE Checking safe starting point
+54.309s GATE Waiting for a stable player floor
+54.440s GATE Checking safe starting point
+54.440s GATE Waiting for a stable player floor
+54.573s GATE Checking safe starting point
+54.574s GATE Waiting for a stable player floor
+54.703s GATE Checking safe starting point
+54.704s GATE Waiting for a stable player floor
+54.835s GATE Checking safe starting point
+54.836s GATE Waiting for a stable player floor
+54.967s GATE Checking safe starting point
+54.968s GATE Waiting for a stable player floor
+55.100s GATE Checking safe starting point
+55.101s GATE Waiting for a stable player floor
+55.230s GATE Checking safe starting point
+55.231s GATE Waiting for a stable player floor
+55.364s GATE Checking safe starting point
+55.364s GATE Waiting for a stable player floor
+55.495s GATE Checking safe starting point
+55.496s GATE Waiting for a stable player floor
+55.626s GATE Checking safe starting point
+55.627s GATE Waiting for a stable player floor
+55.758s GATE Checking safe starting point
+55.759s GATE Waiting for a stable player floor
+55.890s SNAPSHOT frame=3142 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=143 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+55.893s GATE Checking safe starting point
+55.894s GATE Waiting for a stable player floor
+56.004s HEARTBEAT mainAgeMs=14 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=3142 nearby=2 blockers1025=0 loopTrace=on loopFrame=3147 loopAgeMs=13 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1017 winAvailCommitMB=16039 winCommitLimitMB=28455
+56.013s GATE Checking safe starting point
+56.015s GATE Waiting for a stable player floor
+56.139s GATE Checking safe starting point
+56.140s GATE Waiting for a stable player floor
+56.271s GATE Checking safe starting point
+56.272s GATE Waiting for a stable player floor
+56.402s GATE Checking safe starting point
+56.403s GATE Waiting for a stable player floor
+56.534s GATE Checking safe starting point
+56.535s GATE Waiting for a stable player floor
+56.668s GATE Checking safe starting point
+56.669s GATE Waiting for a stable player floor
+56.800s GATE Checking safe starting point
+56.801s GATE Waiting for a stable player floor
+56.932s GATE Checking safe starting point
+56.933s GATE Waiting for a stable player floor
+57.067s GATE Checking safe starting point
+57.068s GATE Waiting for a stable player floor
+57.197s GATE Checking safe starting point
+57.198s GATE Waiting for a stable player floor
+57.330s GATE Checking safe starting point
+57.331s GATE Waiting for a stable player floor
+57.463s GATE Checking safe starting point
+57.464s GATE Waiting for a stable player floor
+57.595s GATE Checking safe starting point
+57.596s GATE Waiting for a stable player floor
+57.727s GATE Checking safe starting point
+57.728s GATE Waiting for a stable player floor
+57.858s GATE Checking safe starting point
+57.859s GATE Waiting for a stable player floor
+57.990s SNAPSHOT frame=3269 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=145 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+57.993s GATE Checking safe starting point
+57.994s GATE Waiting for a stable player floor
+58.005s HEARTBEAT mainAgeMs=9 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=3269 nearby=2 blockers1025=0 loopTrace=on loopFrame=3269 loopAgeMs=9 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1017 winAvailCommitMB=16039 winCommitLimitMB=28455
+58.123s GATE Checking safe starting point
+58.124s GATE Waiting for a stable player floor
+58.261s GATE Checking safe starting point
+58.262s GATE Waiting for a stable player floor
+58.393s GATE Checking safe starting point
+58.395s GATE Waiting for a stable player floor
+58.519s GATE Checking safe starting point
+58.520s GATE Waiting for a stable player floor
+58.653s GATE Checking safe starting point
+58.654s GATE Waiting for a stable player floor
+58.783s GATE Checking safe starting point
+58.784s GATE Waiting for a stable player floor
+58.914s GATE Checking safe starting point
+58.915s GATE Waiting for a stable player floor
+59.046s GATE Checking safe starting point
+59.047s GATE Waiting for a stable player floor
+59.178s GATE Checking safe starting point
+59.179s GATE Waiting for a stable player floor
+59.309s GATE Checking safe starting point
+59.310s GATE Waiting for a stable player floor
+59.441s GATE Checking safe starting point
+59.442s GATE Waiting for a stable player floor
+59.573s GATE Checking safe starting point
+59.574s GATE Waiting for a stable player floor
+59.705s GATE Checking safe starting point
+59.706s GATE Waiting for a stable player floor
+59.837s GATE Checking safe starting point
+59.838s GATE Waiting for a stable player floor
+59.969s GATE Checking safe starting point
+59.970s GATE Waiting for a stable player floor
+60.005s HEARTBEAT mainAgeMs=0 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=3269 nearby=2 blockers1025=0 loopTrace=on loopFrame=3391 loopAgeMs=0 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1017 winAvailCommitMB=16040 winCommitLimitMB=28455
+60.103s SNAPSHOT frame=3397 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=148 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+60.106s GATE Checking safe starting point
+60.107s GATE Waiting for a stable player floor
+60.233s GATE Checking safe starting point
+60.234s GATE Waiting for a stable player floor
+60.366s GATE Checking safe starting point
+60.367s GATE Waiting for a stable player floor
+60.498s GATE Checking safe starting point
+60.499s GATE Waiting for a stable player floor
+60.630s GATE Checking safe starting point
+60.631s GATE Waiting for a stable player floor
+60.762s GATE Checking safe starting point
+60.762s GATE Waiting for a stable player floor
+60.893s GATE Checking safe starting point
+60.894s GATE Waiting for a stable player floor
+61.025s GATE Checking safe starting point
+61.026s GATE Waiting for a stable player floor
+61.158s GATE Checking safe starting point
+61.159s GATE Waiting for a stable player floor
+61.291s GATE Checking safe starting point
+61.292s GATE Waiting for a stable player floor
+61.423s GATE Checking safe starting point
+61.424s GATE Waiting for a stable player floor
+61.555s GATE Checking safe starting point
+61.556s GATE Waiting for a stable player floor
+61.689s GATE Checking safe starting point
+61.690s GATE Waiting for a stable player floor
+61.821s GATE Checking safe starting point
+61.822s GATE Waiting for a stable player floor
+61.952s GATE Checking safe starting point
+61.953s GATE Waiting for a stable player floor
+62.005s HEARTBEAT mainAgeMs=0 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=3397 nearby=2 blockers1025=0 loopTrace=on loopFrame=3512 loopAgeMs=0 loopActive=PostLateUpdate/UpdateAllSkinnedMeshes loopLast=PostLateUpdate/EnlightenRuntimeUpdate winMemLoadPct=87 winAvailPhysMB=1017 winAvailCommitMB=16040 winCommitLimitMB=28455
+62.085s GATE Checking safe starting point
+62.086s GATE Waiting for a stable player floor
+62.217s SNAPSHOT frame=3525 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=150 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+62.220s GATE Checking safe starting point
+62.221s GATE Waiting for a stable player floor
+62.349s GATE Checking safe starting point
+62.350s GATE Waiting for a stable player floor
+62.482s GATE Checking safe starting point
+62.483s GATE Waiting for a stable player floor
+62.613s GATE Checking safe starting point
+62.614s GATE Waiting for a stable player floor
+62.746s GATE Checking safe starting point
+62.747s GATE Waiting for a stable player floor
+62.878s GATE Checking safe starting point
+62.879s GATE Waiting for a stable player floor
+63.009s GATE Checking safe starting point
+63.010s GATE Waiting for a stable player floor
+63.141s GATE Checking safe starting point
+63.142s GATE Waiting for a stable player floor
+63.274s GATE Checking safe starting point
+63.275s GATE Waiting for a stable player floor
+63.409s GATE Checking safe starting point
+63.410s GATE Waiting for a stable player floor
+63.538s GATE Checking safe starting point
+63.539s GATE Waiting for a stable player floor
+63.669s GATE Checking safe starting point
+63.670s GATE Waiting for a stable player floor
+63.801s GATE Checking safe starting point
+63.802s GATE Waiting for a stable player floor
+63.932s GATE Checking safe starting point
+63.933s GATE Waiting for a stable player floor
+64.005s HEARTBEAT mainAgeMs=6 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=3525 nearby=2 blockers1025=0 loopTrace=on loopFrame=3633 loopAgeMs=5 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1017 winAvailCommitMB=16039 winCommitLimitMB=28455
+64.064s GATE Checking safe starting point
+64.065s GATE Waiting for a stable player floor
+64.197s GATE Checking safe starting point
+64.198s GATE Waiting for a stable player floor
+64.327s SNAPSHOT frame=3653 player=(-224.99, 58.90, 1214.40) tiles=25 unityAllocMB=1371 unityReservedMB=3431 managedMB=143 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=190,4 underPlayer=False draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ TILE name=Main Terrain origin=(-1024.0, 0.0, 1024.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=512 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=2 distant=23 blockers1025=0
+ CAVE Underground active=0 pending=0
+ DENSITY indexReady=True pending=124 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+64.330s GATE Checking safe starting point
+64.331s GATE Waiting for a stable player floor
+64.459s GATE Checking safe starting point
+64.460s GATE Waiting for a stable player floor
+64.592s GATE Checking safe starting point
+64.593s GATE Waiting for a stable player floor
+64.724s GATE Checking safe starting point
+64.725s GATE Waiting for a stable player floor
+64.858s GATE Checking safe starting point
+64.859s GATE Waiting for a stable player floor
+64.988s GATE Checking safe starting point
+64.989s GATE Waiting for a stable player floor
+65.120s GATE Checking safe starting point
+65.122s GATE Waiting for a stable player floor
+65.254s GATE Checking safe starting point
+65.255s GATE Waiting for a stable player floor
+65.388s GATE Checking safe starting point
+65.388s GATE Waiting for a stable player floor
+65.524s GATE Checking safe starting point
+65.525s GATE Waiting for a stable player floor
+65.655s GATE Checking safe starting point
+65.656s GATE Waiting for a stable player floor
+65.786s GATE Checking safe starting point
+65.787s GATE Waiting for a stable player floor
+65.918s GATE Checking safe starting point
+65.919s GATE Waiting for a stable player floor
+66.005s HEARTBEAT mainAgeMs=14 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=3653 nearby=2 blockers1025=0 loopTrace=on loopFrame=3752 loopAgeMs=13 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=87 winAvailPhysMB=1018 winAvailCommitMB=16038 winCommitLimitMB=28455
+66.043s GATE Checking safe starting point
+66.044s GATE Waiting for a stable player floor
+66.169s GATE Checking safe starting point
+66.170s GATE Waiting for a stable player floor
+66.273s STOP

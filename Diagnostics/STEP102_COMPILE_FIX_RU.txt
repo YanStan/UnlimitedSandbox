@@ -1,0 +1,14 @@
+Step102 compile fix: CS0117 TryHoldPreparingRoot93.
+
+В Step102 по ошибке использована версия UndergroundCaveWorld.cs из
+откаченного Step93. Step94–99 должны работать с UndergroundCaveWorld
+из Step92 (откат Step93). Фикс восстанавливает именно Step92,
+сохраняя новое поведение FillWorldDensityColumn(..., sampleCount) из Step102.
+
+После установки Step102 распаковать этот архив в корень Unity-проекта
+с заменой одного файла UndergroundCaveWorld.cs. Другие файлы,
+особенно HybridDensitySurfaceRoutes.cs (Step99) и HybridDensityPatchProbe.cs
+(Step102), оставить как есть. Никаких Bake или действий с сохранениями.
+Проверено по исходникам: в сравнении со Step92 изменён лишь метод
+FillWorldDensityColumn; вызовы TryHoldPreparingRoot93 отсутствуют.
+Unity в рабочем окружении недоступна — компиляция не запускалась.
