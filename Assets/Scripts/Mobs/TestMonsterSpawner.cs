@@ -22,7 +22,7 @@ namespace Unlimited.Mobs
         [Header("World mob streaming")]
         [Tooltip("Restore the old inspection row on the next Play session.")]
         public bool useInspectionLineup = false;
-        [Tooltip("Base cap: default 48 gives up to 48 Bloodstone golems and 48 other mobs, with independent populations.")]
+        [Tooltip("Base cap: default 48 gives at most 16 live mobs total, up to 8 starter mobs and 3 cave trolls.")]
         [Range(8,128)] public int worldMobLimit = 48;
         private int EffectiveWorldMobLimit => Mathf.Max(2, Mathf.RoundToInt(Mathf.Clamp(worldMobLimit,8,128) / 3f));
         [Tooltip("Base spawn interval. Runtime uses nine times this value.")]
@@ -31,6 +31,8 @@ namespace Unlimited.Mobs
         [Min(0f)] public float worldMaxSpawnSpeed = 100f;
         [SerializeField] int activeWorldMobs;
         WorldMobStreaming world;
+        global::PlayerController streamingOwner88;
+        bool streamingDisabled88;
         // Step83 is session-only, and starts in NORMAL mode on every Play.
         bool diagnosticMobsOff83;
         int diagnosticSuspended83;
@@ -280,7 +282,7 @@ namespace Unlimited.Mobs
                 Vector3 home=owner?owner.HomePosition:transform.position;
                 if(!entries.Any(WorldMobStreaming.IsBloodstone))Debug.LogWarning("[WorldMobs] Bloodstone golem missing; ordinary species will still spawn beyond the starter zone.",this);
                 world = new WorldMobStreaming(transform, home, entries,
-                    (entry, position, rotation) => Create(entry,position,rotation,transform,false));
+                    (entry, position, rotation, preparedModel) => Create(entry,position,rotation,transform,false,preparedModel));
                 activeWorldMobs = 0;
                 Debug.Log("[WorldMobs] Spatial spawning enabled; radius="+WorldMobStreaming.LoadRadius+"m; Ophanim radius="+WorldMobStreaming.OphanimLoadRadius+"m; shared limit="+EffectiveWorldMobLimit+"; other limit="+Mathf.Min(16,EffectiveWorldMobLimit)+
                     "; starter zone 150m from home; catalog="+entries.Length+"; old inspection row disabled.",this);
@@ -319,6 +321,7 @@ namespace Unlimited.Mobs
                 mobLoadAttempted75=false;mobEarliestLoad75=-1f;
             }
             world?.Clear();
+            streamingDisabled88=false;
             diagnosticMobsOff83=false;
             diagnosticSuspended83=0;
             activeWorldMobs=0;
@@ -365,8 +368,14 @@ namespace Unlimited.Mobs
             if(deferredMobLoad75!=null)return;
             if (world!=null)
             {
-                if(!spawnEnabled || !player){world.Clear();activeWorldMobs=0;return;}
-                var owner=GetComponent<global::PlayerController>();
+                if(!spawnEnabled || !player)
+                {
+                    if(!streamingDisabled88){world.Clear();activeWorldMobs=0;streamingDisabled88=true;}
+                    return;
+                }
+                streamingDisabled88=false;
+                if(!streamingOwner88)streamingOwner88=GetComponent<global::PlayerController>();
+                var owner=streamingOwner88;
                 if(owner && owner.IsWaitingForWorld){
                     // Prepopulate cooked cave floors even behind the loading screen.
                     world.TickCaves(EffectiveWorldMobLimit);activeWorldMobs=world.ActiveCount;return;
@@ -414,7 +423,7 @@ namespace Unlimited.Mobs
 
             if (world != null)
             {
-                world.CullOutside();
+                if(!streamingDisabled88)world.CullOutside();
                 activeWorldMobs = world.ActiveCount;
                 return;
             }
@@ -707,8 +716,9 @@ namespace Unlimited.Mobs
                 visualOffset=source.visualOffset*scale,attackRange=source.attackRange
             };
         }
-        static TestMonster Create(MobCatalog.Entry e,Vector3 p,Quaternion q,Transform player,bool standStill=false)
+        static TestMonster Create(MobCatalog.Entry e,Vector3 p,Quaternion q,Transform player,bool standStill=false,GameObject preparedModel=null)
         {
+            using var factory87=Unlimited.DigTiming.Measure("87.factory");
             var root=new GameObject(WorldMobStreaming.IsBloodstone(e) ? "Bloodstone golem" : e.name);root.SetActive(false);
             try
             {
@@ -733,15 +743,28 @@ namespace Unlimited.Mobs
                 pivot.localScale=Vector3.one*(e.name=="Troglodyte"?1f:e.visualScale);pivot.localPosition=e.visualOffset;
                 // Correct the imported raptor pitch outside the animated hierarchy.
                 if(e.name=="Velociraptor" || e.name=="Sandworm")pivot.localRotation=Quaternion.Euler(-90f,0f,0f);
-                var model=Instantiate(e.model,pivot,false);if(e.name!="Troglodyte")model.name=string.IsNullOrEmpty(e.animationModelName)?"Visual":e.animationModelName;if(e.name!="Troglodyte"){model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;model.transform.localScale=Vector3.one;}
+                GameObject model;
+                using(Unlimited.DigTiming.Measure("87.factoryModel"))
+                {
+                    if(preparedModel)
+                    {
+                        // Both old and new parents are inactive; imported Awake
+                        // still runs only after the common gameplay root is ready.
+                        model=preparedModel;
+                        model.transform.SetParent(pivot,false);
+                    }
+                    else model=Instantiate(e.model,pivot,false); // inspection only
+                }
+                if(e.name!="Troglodyte")model.name=string.IsNullOrEmpty(e.animationModelName)?"Visual":e.animationModelName;if(e.name!="Troglodyte"){model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;model.transform.localScale=Vector3.one;}
                 model.SetActive(true);
                 if(e.name=="Fire Vortex" || e.name=="Magnetar" || e.name=="Undead Cat" || e.name=="Silver Cat" || e.name=="Moon Wolf" || e.name=="Undead Horse") { var rs=model.GetComponentsInChildren<Renderer>(true); if(rs.Length>0){var bounds=rs[0].bounds; foreach(var r in rs)bounds.Encapsulate(r.bounds); if(bounds.size.y>.0001f)pivot.localScale=Vector3.one*((e.height*(e.name=="Fire Vortex"?1.2f:1f))/bounds.size.y); } }
                 if(e.name=="Troglodyte")
                 {
-                    try {NativeMobProceduralCoordinates.Prepare(model);}
+                    try {using(Unlimited.DigTiming.Measure("87.factoryProcedural"))NativeMobProceduralCoordinates.Prepare(model);}
                     catch(Exception ex){Debug.LogWarning("[Troglodyte] Procedural coordinates: "+ex.Message);}
                 }
-                else if(e.name=="Troll" || e.name=="Ursa Major" || e.name=="Ursa Cub")NativeMobProceduralCoordinates.Prepare(model);
+                else if(e.name=="Troll" || e.name=="Ursa Major" || e.name=="Ursa Cub")
+                    using(Unlimited.DigTiming.Measure("87.factoryProcedural"))NativeMobProceduralCoordinates.Prepare(model);
                 #if UNITY_EDITOR
                 if(e.name=="Undead Cat" || e.name=="Undead Horse" || e.name=="Silver Cat")
                 {
@@ -762,6 +785,7 @@ namespace Unlimited.Mobs
                 foreach(var a in model.GetComponentsInChildren<Animator>(true))if(a!=animator){a.enabled=false;Destroy(a);}
                 animator.avatar=e.avatar;animator.runtimeAnimatorController=e.controller;animator.applyRootMotion=false;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;animator.enabled=!e.simpleAnimations&&!e.staticPreview;
                 if(!e.material&&!e.simpleAnimations&&e.name!="Troglodyte")throw new InvalidOperationException("[Mobs] Material missing: "+e.name);
+                using(Unlimited.DigTiming.Measure("87.factorySurfaces"))
                 foreach(var r in model.GetComponentsInChildren<Renderer>(true))
                 {
                     if(!(r is MeshRenderer)&&!(r is SkinnedMeshRenderer))continue;
@@ -786,7 +810,7 @@ namespace Unlimited.Mobs
                 }
                 mob.ConfigureCave(WorldMobStreaming.CavePower(e.name));
                 if(e.morphMotion)mob.raptorMorph=new RaptorMorphPlayer(e.morphMotion,model.transform);
-                root.SetActive(true);
+                using(Unlimited.DigTiming.Measure("87.factoryActivate"))root.SetActive(true);
                 if(e.name=="Troglodyte")
                 {
                     try {NormalizeTroglodyte(pivot,e);}
@@ -810,7 +834,7 @@ namespace Unlimited.Mobs
                     }
                     catch(Exception ex){Debug.LogWarning("[Creature Rhinoceros] Pose bounds: "+ex.Message);}
                 }
-                mob.Initialize(player);
+                using(Unlimited.DigTiming.Measure("87.factoryInitialize"))mob.Initialize(player);
                 if(WorldMobStreaming.IsCaveSpecies(e)){
                     // The visible model and attackable capsule share the gameplay root.
                     body.center=Vector3.up*(body.height*.5f);

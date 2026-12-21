@@ -464,7 +464,12 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  IEnumerator<int> surfaceWarmScan80;
  Vector3 surfaceWarmScanOrigin80;
  uint surfaceWarmRevision80;
- readonly List<(Terrain terrain,TerrainData data,Vector3 position,Vector3 size)> surfaceWarmTerrains80=new();
+ readonly List<(Terrain terrain,TerrainData data,Vector3 position,Vector3 size,bool usable,int heightRes,int holesRes)> surfaceWarmTerrains80=new();
+ bool surfaceWarmComplete89;
+ Vector3 surfaceWarmOrigin89;
+ int surfaceWarmSeed89;
+ float surfaceWarmRoof89;
+ float surfaceWarmRefresh89;
  const float SurfaceWarmRestartDistance80=25f;
  const float SurfaceWarmRadius80=75f;
  static long SurfaceWarmClock80()=>System.Diagnostics.Stopwatch.GetTimestamp();
@@ -477,19 +482,18 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   var scan=surfaceWarmScan80;surfaceWarmScan80=null;scan?.Dispose();
  }
  bool SurfaceWarmTerrainCurrent80(Terrain[] terrains){
-  if(surfaceWarmRevision80!=surfaceHeightRevision55||surfaceWarmTerrains80.Count!=terrains.Length)return false;
+  if(surfaceWarmRevision80!=surfaceHeightRevision55||surfaceWarmTerrains80.Count!=terrains.Length
+     ||surfaceWarmSeed89!=seed||surfaceWarmRoof89!=roofClearance)return false;
   for(int i=0;i<terrains.Length;i++){
-   var t=terrains[i];var d=t?t.terrainData:null;var old=surfaceWarmTerrains80[i];
-   if(old.terrain!=t||old.data!=d||(t&&!old.position.Equals(t.GetPosition()))||(d&&!old.size.Equals(d.size)))return false;
+   if(!surfaceWarmTerrains80[i].Equals(ReadSurfaceTerrain89(terrains[i])))return false;
   }
   return true;
  }
  void CaptureSurfaceWarmTerrain80(Terrain[] terrains){
   surfaceWarmRevision80=surfaceHeightRevision55;surfaceWarmTerrains80.Clear();
-  foreach(var t in terrains){
-   var d=t?t.terrainData:null;
-   surfaceWarmTerrains80.Add((t,d,t?t.GetPosition():Vector3.zero,d?d.size:Vector3.zero));
-  }
+  surfaceWarmSeed89=seed;surfaceWarmRoof89=roofClearance;
+  surfaceWarmComplete89=false;
+  foreach(var t in terrains)surfaceWarmTerrains80.Add(ReadSurfaceTerrain89(t));
  }
  IEnumerator<int> ScanSurfaceWarm80(Vector3 position,Terrain[] terrains){
   // The same search bounds, order, eligibility, exit distance and tie rule
@@ -521,13 +525,17 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
    }
   }
   surfaceWarmFound=found;
+  surfaceWarmComplete89=true;surfaceWarmOrigin89=position;
+  // Same search radius/route; do not rescan a stationary player's neighborhood
+  // twice per second. A slow fallback retries newly ready terrain.
+  surfaceWarmRefresh89=Time.unscaledTime+(found?4f:2f);
   if(found){surfaceWarmTarget=result;surfaceWarmExit80=resultExit;}
   Unlimited.DigTiming.Count("80.prewarmComplete",1);
  }
  bool TryReservedSurfacePrewarm(Vector3 position,out Vector3 target){
   if(Unlimited.WorldStartupGate.Loading){
    if(surfaceWarmRuntime80){
-    CancelSurfaceWarmScan80();surfaceWarmRuntime80=false;surfaceWarmNext=0;surfaceWarmFound=false;
+    CancelSurfaceWarmScan80();surfaceWarmRuntime80=false;surfaceWarmNext=0;surfaceWarmFound=false;surfaceWarmComplete89=false;
    }
    return TryReservedSurfacePrewarmImmediate80(position,out target);
   }
@@ -547,7 +555,11 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
    CancelSurfaceWarmScan80();surfaceWarmNext=0;
    Unlimited.DigTiming.Count("80.prewarmMoveRestart",1);
   }
-  if(surfaceWarmScan80==null&&Time.unscaledTime>=surfaceWarmNext){
+  bool searchNeeded=!surfaceWarmComplete89
+    ||WarmDistanceSquared80(position,surfaceWarmOrigin89)>=16f
+    ||Time.unscaledTime>=surfaceWarmRefresh89
+    ||(surfaceWarmFound&&WarmDistanceSquared80(position,surfaceWarmExit80)>=SurfaceWarmRadius80*SurfaceWarmRadius80);
+  if(surfaceWarmScan80==null&&searchNeeded&&Time.unscaledTime>=surfaceWarmNext){
    surfaceWarmScanOrigin80=position;surfaceWarmNext=Time.unscaledTime+.5f;
    surfaceWarmScan80=ScanSurfaceWarm80(position,terrains);
   }
@@ -691,6 +703,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  }
  internal void NotifyUnifiedDensityCommitted(){GeometryRevision++;clipTopologyDirty=true;nextClip=0f;}
  void LateUpdate(){
+  seams.Snapshots.PollCompleted(); // Step82: release completed native views on the main thread
         using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("UndergroundCaveWorld.LateUpdate",false):default;
 
   if(Time.unscaledTime<nextClip)return; nextClip=Time.unscaledTime+0.2f;
@@ -736,12 +749,12 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  }
  void Clear(){
   using var timing=Unlimited.DigTiming.Measure("caveClear");
-  CancelSurfaceWarmScan80();surfaceWarmRuntime80=false;surfaceWarmTerrains80.Clear();
+  CancelSurfaceWarmScan80();surfaceWarmRuntime80=false;surfaceWarmComplete89=false;surfaceWarmTerrains80.Clear();
   clipTopologyDirty=true;preparedOwnershipRoot=null;dirtyModules.Clear();pendingClips63.Clear();seams.Clear();
   foreach(var go in active.Values)if(go){go.SetActive(false);Destroy(go);}
   if(active.Count>0)GeometryRevision++;active.Clear();wanted.Clear();rejected.Clear();retry.Clear();next=0;surfaceWarmNext=0;surfaceWarmFound=false;
  }
- void OnDisable(){Clear();StreamingStatus="Disabled";}
+ void OnDisable(){seams.Snapshots.DrainPending();Clear();StreamingStatus="Disabled";}
  void OnDestroy(){seams.ReleaseCache();if(owned)Destroy(owned);}
 
 }

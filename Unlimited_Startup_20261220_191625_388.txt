@@ -1,0 +1,72 @@
+﻿0.000s START platform=WindowsEditor app=com.UnityTechnologies.com.unity.template.urpblank unity=6000.6.10f1 RAM_MB=8073 graphics=Direct3D11 graphicsRAM_MB=462 cpuCount=8 path=C:\Unlimited Sandbox\Unlimited_Startup_20261220_191625_388.txt
+0.002s BEGIN RuntimeSurfaceCache.Initialize
+0.003s BEGIN RuntimeSurfaceCache.Grass77
+0.003s STEP77 GRASS BAKED READY 1024x1024 ASTC_6x6 mips=11
+0.005s END RuntimeSurfaceCache.Grass77 ms=1.8
+0.006s BEGIN RuntimeSurfaceCache grass
+0.013s END RuntimeSurfaceCache grass ms=7.2
+0.015s BEGIN RuntimeSurfaceCache rock
+0.022s END RuntimeSurfaceCache rock ms=7.7
+0.023s END RuntimeSurfaceCache.Initialize ms=21.1
+0.031s BEGIN UndergroundCaveWorld.Awake
+0.031s BEGIN Caves.ResolveMaterial76
+0.032s END Caves.ResolveMaterial76 ms=0.6
+0.033s BEGIN Caves.LoadBakedDensity76
+0.038s END Caves.LoadBakedDensity76 ms=5.8
+0.040s END UndergroundCaveWorld.Awake ms=9.2
+0.166s BEGIN HybridDensityPatchProbe.Install STEP76
+0.178s BEGIN HybridDensityPatchProbe.BeginIndexLoad76
+0.179s STEP76 background index dispatched
+0.180s END HybridDensityPatchProbe.BeginIndexLoad76 ms=2.2
+0.181s STEP74 startup mesh scheduling: shared 16 ms soft budget; ordinary gameplay unchanged
+0.190s END HybridDensityPatchProbe.Install STEP76 ms=23.5
+0.300s STEP72 PLAYERLOOP installed phases=145 originalOrderVerified=1
+0.331s BEGIN PlayerController.Start
+0.331s BEGIN LionGuardianPlayerVisual.Initialize
+0.505s END LionGuardianPlayerVisual.Initialize ms=174.0
+0.506s Player visual initialized
+0.536s WorldStartupGate.Begin STEP75 criticalRadius=2m target=20s; no unsafe timeout
+0.927s END PlayerController.Start ms=596.3
+0.931s BEGIN HybridDensityPatchProbe.Start
+0.933s END HybridDensityPatchProbe.Start ms=1.9
+0.949s BEGIN TestMonsterSpawner.Start
+0.950s STEP75 mob catalog deferred until after safe spawn
+0.953s END TestMonsterSpawner.Start ms=4.0
+0.955s LOOP SLOW frame=1 phase=EarlyUpdate/ScriptRunDelayedStartupFrame ms=626.4
+0.956s LOOP SLOW frame=1 phase=EarlyUpdate ms=627.9
+1.982s SNAPSHOT frame=1 player=(243.92, 40.55, 586.15) tiles=4 unityAllocMB=2261 unityReservedMB=5280 managedMB=230 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(0.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=2049 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=1 distant=3 blockers1025=0
+ CAVE Waiting for saved density index active=0 pending=0
+ DENSITY indexReady=False pending=0 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+1.986s GATE Indexing density saves
+1.987s LOOP SLOW frame=1 phase=Update/ScriptRunBehaviourUpdate ms=1026.8
+1.988s LOOP SLOW frame=1 phase=Update ms=1027.3
+2.002s HEARTBEAT mainAgeMs=9 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1 nearby=1 blockers1025=0 loopTrace=on loopFrame=1 loopAgeMs=9 loopActive=PostLateUpdate/PlayerUpdateCanvases loopLast=PostLateUpdate/UpdateRectTransform winMemLoadPct=84 winAvailPhysMB=1222 winAvailCommitMB=5014 winCommitLimitMB=28733
+2.392s LOOP BETWEEN frame=1 ms=347.6
+3.115s LOOP SLOW frame=3 phase=Update/ScriptRunBehaviourUpdate ms=371.5
+3.127s LOOP SLOW frame=3 phase=Update ms=384.0
+4.001s HEARTBEAT mainAgeMs=4 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=1 nearby=1 blockers1025=0 loopTrace=on loopFrame=9 loopAgeMs=3 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=85 winAvailPhysMB=1202 winAvailCommitMB=4970 winCommitLimitMB=28733
+4.139s SNAPSHOT frame=10 player=(243.92, 40.55, 586.15) tiles=21 unityAllocMB=2370 unityReservedMB=5280 managedMB=333 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(0.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=2049 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=1 distant=20 blockers1025=0
+ CAVE Waiting for saved density index active=0 pending=0
+ DENSITY indexReady=False pending=0 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+5.421s LOOP SLOW frame=25 phase=Update/ScriptRunBehaviourUpdate ms=267.8
+5.422s LOOP SLOW frame=25 phase=Update ms=268.4
+6.032s HEARTBEAT mainAgeMs=45 active=initializing lastCompleted=TestMonsterSpawner.LateUpdate frame=10 nearby=1 blockers1025=0 loopTrace=on loopFrame=33 loopAgeMs=44 loopActive=BetweenPlayerLoops loopLast=PostLateUpdate winMemLoadPct=85 winAvailPhysMB=1175 winAvailCommitMB=5023 winCommitLimitMB=28733
+6.147s SNAPSHOT frame=35 player=(243.92, 40.55, 586.15) tiles=25 unityAllocMB=2401 unityReservedMB=5280 managedMB=372 texturePending=0 textureLoading=0
+ TILE name=Main Terrain origin=(0.0, 0.0, 0.0) size=(1024.0, 300.0, 1024.0) distance=0,0 underPlayer=True draw=True height=1025 holes=1024 alpha=2049 colliderOK=True blocks1025Gate=False
+ SUMMARY nearby=1 distant=24 blockers1025=0
+ CAVE Waiting for saved density index active=0 pending=0
+ DENSITY indexReady=False pending=0 active=0 restoreWorking=False routeQueue=0 routeWorking=False fastMeshWaits74=0 fastBakeWaits74=0 jobYields74=0 bakeYields74=0 budgetYields74=0
+6.654s BEGIN HybridDensityPatchProbe.PublishIndex76
+6.654s STEP76 background index bytes=20589841 readMs=3803.0 parseMs=2514.6 decodeMs=156.0 validateMs=0.7
+6.656s END HybridDensityPatchProbe.PublishIndex76 ms=2.2
+6.814s GATE Checking safe starting point
+7.433s STEP75 critical startup completed elapsed=7,4s target=20s
+7.438s WORLD READY
+7.517s STOP
+7.936s STEP75 POST mob catalog begin
+51.544s STEP75 POST central asynchronous mob catalog delivered
+55.112s STEP75 POST mob initialization ended elapsed=47,2s worldReady=True

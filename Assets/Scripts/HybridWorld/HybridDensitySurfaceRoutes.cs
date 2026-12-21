@@ -160,18 +160,28 @@ namespace Unlimited.HybridWorld
             var addresses=new HashSet<Vector2Int>(route.bands.Keys);
             foreach(var a in route.affected.Keys)
                 if(FindPatch(new double3(a.x,0,a.y)))addresses.Add(a);
+            Unlimited.DigTiming.Count("92.routeStart",1);
+            Unlimited.DigTiming.Count("92.routePlannedColumns",addresses.Count);
             var ordered=new List<Vector2Int>(addresses);
             var focus=WorldFocus(FindPlayerCamera());
             ordered.Sort((a,b)=>(new Vector2(a.x+8-focus.x,a.y+8-focus.z)).sqrMagnitude.CompareTo((new Vector2(b.x+8-focus.x,b.y+8-focus.z)).sqrMagnitude));
             int originalStrikeCount=strikes.Count;
             bool committed=false,clipPrepared=false,clipStarted=false;
+            // Step92 diagnostics only: record why the EXISTING transaction
+            // rejects a route, without changing any guard or its order.
+            string abortReason92="DisposedOrException";
+            int preparedColumns92=0,sealedColumns92=0;
+            bool Abort92(string reason){abortReason92=reason;return false;}
             bool Valid() {
-                if(shuttingDown||!route.Current||!route.RootAlive||strikes.Count!=originalStrikeCount)return false;
-                foreach(var a in addresses)if(pending.ContainsKey(a))return false;
+                if(shuttingDown)return Abort92("Shutdown");
+                if(!route.Current)return Abort92("TerrainRevisionOrWorld");
+                if(!route.RootAlive)return Abort92("RootUnloaded");
+                if(strikes.Count!=originalStrikeCount)return Abort92("PlayerEdit");
+                foreach(var a in addresses)if(pending.ContainsKey(a))return Abort92("SavedColumnPending");
                 foreach(var m in members) {
-                    if(FindPatch(new double3(m.address.x,0,m.address.y))!=m.previous)return false;
-                    if(m.previous&&(!m.previous.ValidTileLease()||m.previous.patch!=m.previousRoot))return false;
-                    if(m.prepared&&!m.prepared.PreparedTerrainValid())return false;
+                    if(FindPatch(new double3(m.address.x,0,m.address.y))!=m.previous)return Abort92("ColumnOwnerChanged");
+                    if(m.previous&&(!m.previous.ValidTileLease()||m.previous.patch!=m.previousRoot))return Abort92("PreviousTerrainOrRootChanged");
+                    if(m.prepared&&!m.prepared.PreparedTerrainValid())return Abort92("PreparedTerrainChanged");
                 }
                 return true;
             }
@@ -193,18 +203,20 @@ namespace Unlimited.HybridWorld
                     var snapshot=m.previous?Capture(m.previous):null;
                     using(Unlimited.DigTiming.Measure("64.prepareColumn"))
                         w.PreparePatch(false,new Vector3(m.address.x+8,0,m.address.y+8),snapshot);
+                    preparedColumns92++;
                     yield return null;
                     var e=w.BuildGeometryBudgeted();
                     try {while(Valid()&&e.MoveNext())yield return e.Current;}
                     finally {(e as IDisposable)?.Dispose();}
                     if(!Valid())yield break;
                     w.SealCubicField();
+                    sealedColumns92++;
                 }
                 if(!Valid())yield break;
                 yield return null;
                 if(!Valid())yield break;
                 foreach(var a in route.affected.Keys)
-                    if(!addresses.Contains(a)&&FindPatch(new double3(a.x,0,a.y)))yield break;
+                    if(!addresses.Contains(a)&&FindPatch(new double3(a.x,0,a.y))){abortReason92="NewAffectedColumn";yield break;}
                 // Precompute the root-module cuts with Step63's ordinary clipper.
                 // Old module geometry stays live while its background job runs.
                 // RefreshDeferred applies the ready mesh on this same frame.
@@ -216,7 +228,7 @@ namespace Unlimited.HybridWorld
                 while(Valid()) {
                     if(topology!=columnTopologyRevision){
                         foreach(var a in route.affected.Keys)
-                            if(!addresses.Contains(a)&&FindPatch(new double3(a.x,0,a.y)))yield break;
+                            if(!addresses.Contains(a)&&FindPatch(new double3(a.x,0,a.y))){abortReason92="NewAffectedColumn";yield break;}
                         topology=columnTopologyRevision;
                         bounds.Clear();guards.Clear();
                         foreach(var w in patches)if(w&&!replace.Contains(w))w.CollectCaveReplacementBounds(bounds,guards);
@@ -230,7 +242,10 @@ namespace Unlimited.HybridWorld
                     Unlimited.DigTiming.Count("64.rootClipYield",1);
                     yield return null;
                 }
-                if(!clipPrepared||!Valid())yield break;
+                if(!clipPrepared||!Valid()){
+                    if(abortReason92=="DisposedOrException")abortReason92="RootClipNotPrepared";
+                    yield break;
+                }
                 // Keep old meshes/ordinary terrain live until every new column
                 // is ready. The common activation method owns the Terrain lease.
                 using(Unlimited.DigTiming.Measure("64.commitRoute")) {
@@ -261,6 +276,12 @@ namespace Unlimited.HybridWorld
                     Debug.Log($"[CaveUnifiedDensity64] COMMIT root={route.root} columns={members.Count} registry={columnOwners.Count} sections={sectionOwners.Count}");
                 }
             } finally {
+                if(!committed&&Unlimited.DigTiming.Recording){
+                    Unlimited.DigTiming.Count("92.routeAbort."+abortReason92,1);
+                    Unlimited.DigTiming.Count("92.routeDiscardPrepared",preparedColumns92);
+                    Unlimited.DigTiming.Count("92.routeDiscardSealed",sealedColumns92);
+                    Unlimited.DigTiming.Note($"[Route92] abort={abortReason92} root={route.root} planned={addresses.Count} prepared={preparedColumns92} sealed={sealedColumns92}");
+                }
                 route.EndSampling();
                 if(!committed) {
                     // No old patch was discarded during preparation. A failed
@@ -302,6 +323,22 @@ namespace Unlimited.HybridWorld
             return !any||!route.RootAlive;
         }
 
+        // Step94: test exactly the saved-column dependency that BuildRoute
+        // would reject before preparing anything. Keep the immutable plan
+        // queued while these saves are pending, rather than starting a
+        // transaction only to abort it and replan the same entrance.
+        bool RouteWaitsForSave94(UndergroundCaveWorld.SurfaceRoute route)
+        {
+            if(pending.Count==0)return false;
+            foreach(var a in route.bands.Keys)
+                if(pending.ContainsKey(a))return true;
+            // BuildRoute also includes affected columns that have a live
+            // patch at the moment the transaction starts.
+            foreach(var a in route.affected.Keys)
+                if(pending.ContainsKey(a)&&FindPatch(new double3(a.x,0,a.y)))return true;
+            return false;
+        }
+
         void TickUnifiedSurfaceRoutes()
         {
             // Pause the route transaction during the saved-column transaction.
@@ -312,7 +349,7 @@ namespace Unlimited.HybridWorld
             if(routeWork!=null) {
                 bool more=false;
                 try {more=routeWork.MoveNext();}
-                catch(Exception e){Debug.LogWarning("[CaveUnifiedDensity64] preparation failed: "+e);}
+                catch(Exception e){Unlimited.DigTiming.Count("92.routeException",1);Debug.LogWarning("[CaveUnifiedDensity64] preparation failed: "+e);}
                 if(more)return;
                 if(routeWork is IDisposable disposable)disposable.Dispose();
                 var finished=processingRoute;processingRoute=null;routeWork=null;
@@ -323,15 +360,27 @@ namespace Unlimited.HybridWorld
             if(routeQueue.Count>0) {
                 var focus=WorldFocus(FindPlayerCamera());
                 UndergroundCaveWorld.SurfaceRoute next=null;
-                var dead=new List<Vector3Int>();float best=float.PositiveInfinity;
+                List<Vector3Int> dead=null;float best=float.PositiveInfinity;
+                int waitingForSave94=0;
                 foreach(var entry in routeQueue) {
                     var r=entry.Value;
-                    if(!r.RootAlive||!r.Current){dead.Add(entry.Key);if(r.RootAlive&&r.world)r.world.RetryUnifiedSurfaceRoute(r.module,r.root);continue;}
+                    if(!r.RootAlive||!r.Current){
+                        if(Unlimited.DigTiming.Recording)
+                            Unlimited.DigTiming.Count(!r.RootAlive?"92.queuedRootUnloaded":"92.queuedTerrainRevisionOrWorld",1);
+                        if(dead==null)dead=new List<Vector3Int>();
+                        dead.Add(entry.Key);if(r.RootAlive&&r.world)r.world.RetryUnifiedSurfaceRoute(r.module,r.root);continue;
+                    }
                     if(Unlimited.WorldStartupGate.Loading && !RouteTouchesStartup75(r,focus))continue;
+                    // Leave this plan in the queue so startup/restore can
+                    // see its dependencies and TryReuseSurfaceRoute can
+                    // reuse it. Other ready routes still use the old ranking.
+                    if(RouteWaitsForSave94(r)){waitingForSave94++;continue;}
                     float d=((Vector3)r.root*50+Vector3.one*25-focus).sqrMagnitude;
                     if(d>=best)continue;next=r;best=d;
                 }
-                foreach(var key in dead)routeQueue.Remove(key);
+                if(dead!=null)foreach(var key in dead)routeQueue.Remove(key);
+                if(waitingForSave94>0&&Unlimited.DigTiming.Recording)
+                    Unlimited.DigTiming.Count("94.routeWaitSaved",waitingForSave94);
                 if(next!=null) {
                     routeQueue.Remove(next.root);processingRoute=next;routeWork=BuildRoute(next);
                     return;

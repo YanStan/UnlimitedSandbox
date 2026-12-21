@@ -1,1 +1,4 @@
-15:52:01 Mining Log with BeetleShell elapsed=0,0/10s
+19:17:18 Mining Soil with BeetleShell elapsed=0,0/10s
+20:04:33 Blocked by inventory/HUD
+20:04:47 Blocked by inventory/HUD
+20:04:53 Blocked by inventory/HUD

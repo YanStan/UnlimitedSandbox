@@ -44,10 +44,18 @@ namespace Unlimited.Caves
             internal long Stamp;
         }
 
+        // The native view is owned by the main-thread cache, not by the worker.
+        // A task may read it until completion; only then may the main thread release it.
+        sealed class PendingRead
+        {
+            internal Mesh.MeshDataArray View;
+            internal Task<Snapshot> Work;
+        }
+
         const long ByteLimit = 48L * 1024 * 1024;
         const int EntryLimit = 64, PendingLimit = 2;
         readonly Dictionary<Mesh, Entry> cache = new();
-        readonly Dictionary<Mesh, Task<Snapshot>> pending = new();
+        readonly Dictionary<Mesh, PendingRead> pending = new();
         readonly HashSet<Mesh> fallback = new();
         readonly List<Mesh> completed = new();
         long bytes, stamp;
@@ -63,9 +71,9 @@ namespace Unlimited.Caves
                 return true;
             }
 
-            if (pending.TryGetValue(mesh, out var task))
+            if (pending.TryGetValue(mesh, out var read))
             {
-                if (!task.IsCompleted && defer)
+                if (!read.Work.IsCompleted && defer)
                 {
                     snapshot = null;
                     Unlimited.DigTiming.Count("69.snapshotPending", 1);
@@ -74,7 +82,7 @@ namespace Unlimited.Caves
                 }
                 // Only the existing explicit synchronous Refresh/rollback may wait.
                 using (Unlimited.DigTiming.Measure("69.syncWait"))
-                    snapshot = Finish(mesh, task);
+                    snapshot = Finish(mesh, read);
                 if (snapshot != null)
                 {
                     ReportState();
@@ -110,13 +118,9 @@ namespace Unlimited.Caves
                 using (Unlimited.DigTiming.Measure("69.snapshotAcquire"))
                     data = Mesh.AcquireReadOnlyMeshData(mesh);
                 acquired = true;
-                // The worker owns this read-only view and releases it even on error.
-                // No UnityEngine.Object, Transform, Renderer or Collider access.
-                work = Task.Run(() =>
-                {
-                    try { return ReadData(data[0]); }
-                    finally { data.Dispose(); }
-                });
+                // The worker only reads. MeshDataArray.Dispose calls ReleaseMeshDatas,
+                // which Unity requires on the main thread (see Freeze70 Step81).
+                work = Task.Run(() => ReadData(data[0]));
             }
             catch (Exception ex)
             {
@@ -125,7 +129,7 @@ namespace Unlimited.Caves
                 ReportState();
                 return false; // next retry uses the old synchronous path
             }
-            pending.Add(mesh, work);
+            pending.Add(mesh, new PendingRead { View = data, Work = work });
             // Observe failures even if this module is no longer requested.
             work.ContinueWith(t => { var ignored = t.Exception; },
                 TaskContinuationOptions.OnlyOnFaulted);
@@ -136,19 +140,51 @@ namespace Unlimited.Caves
 
         void Harvest()
         {
+            if (pending.Count == 0) return;
             completed.Clear();
             foreach (var pair in pending)
-                if (pair.Value.IsCompleted) completed.Add(pair.Key);
+                if (pair.Value.Work.IsCompleted) completed.Add(pair.Key);
             foreach (var mesh in completed) Finish(mesh, pending[mesh]);
             completed.Clear();
         }
 
-        Snapshot Finish(Mesh mesh, Task<Snapshot> task)
+        // Called by UndergroundCaveWorld.LateUpdate even when the next clip
+        // refresh is throttled or no more module snapshots are requested.
+        internal void PollCompleted()
+        {
+            if (pending.Count == 0) return;
+            Harvest();
+            ReportState();
+        }
+
+        // A disabled cave world won't receive LateUpdate. Release native views
+        // then, preserving the managed cache if the component is re-enabled.
+        // This wait is only at component shutdown, not in the runtime poll.
+        internal void DrainPending()
+        {
+            if (pending.Count == 0) return;
+            completed.Clear();
+            foreach (var mesh in pending.Keys) completed.Add(mesh);
+            foreach (var mesh in completed) Finish(mesh, pending[mesh]);
+            completed.Clear();
+            ReportState();
+        }
+
+        static void ReleaseView(PendingRead read)
+        {
+            using (Unlimited.DigTiming.Measure("82.snapshotRelease"))
+                read.View.Dispose();
+            Unlimited.DigTiming.Count("82.snapshotReleased", 1);
+        }
+
+        Snapshot Finish(Mesh mesh, PendingRead read)
         {
             pending.Remove(mesh);
             try
             {
-                var data = task.GetAwaiter().GetResult();
+                Snapshot data;
+                try { data = read.Work.GetAwaiter().GetResult(); }
+                finally { ReleaseView(read); }
                 Store(mesh, data);
                 Unlimited.DigTiming.Count("69.snapshotReady", 1);
                 Unlimited.DigTiming.Count("69.snapshotWorkerMs", data.WorkerMs);
@@ -165,10 +201,11 @@ namespace Unlimited.Caves
         {
             if (fallback.Add(mesh))
             {
-                Unlimited.DigTiming.Note("[CaveSnapshot69] " + mesh.name + " " + ex.GetType().Name + ": " +
+                string meshName = mesh ? mesh.name : "<destroyed mesh>";
+                Unlimited.DigTiming.Note("[CaveSnapshot69] " + meshName + " " + ex.GetType().Name + ": " +
                     ex.Message.Replace('\r', ' ').Replace('\n', ' '));
                 UnityEngine.Debug.LogWarning("[CaveSnapshot69] Using legacy read for " +
-                    mesh.name + ": " + ex.Message);
+                    meshName + ": " + ex.Message);
             }
         }
 
@@ -275,9 +312,19 @@ namespace Unlimited.Caves
         internal void Release()
         {
             // World destruction only. Ensure every native view has been disposed.
-            foreach (var task in pending.Values)
-                try { task.GetAwaiter().GetResult(); }
+            foreach (var read in pending.Values)
+            {
+                try { read.Work.GetAwaiter().GetResult(); }
                 catch (Exception) { /* fault already observed */ }
+                finally
+                {
+                    try { ReleaseView(read); }
+                    catch (Exception ex)
+                    {
+                        UnityEngine.Debug.LogWarning("[CaveSnapshot69] Release during shutdown: " + ex.Message);
+                    }
+                }
+            }
             pending.Clear();
             cache.Clear();
             fallback.Clear();

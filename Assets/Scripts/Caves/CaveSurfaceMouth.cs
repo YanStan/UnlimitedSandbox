@@ -10,28 +10,68 @@ namespace Unlimited.Caves {
 public sealed partial class UndergroundCaveWorld {
  // Preview uses only authored library meshes. A down bend receives the
  // lower up port; its side connects to the next up bend in the adjacent cell.
- bool SurfacePortClear(Vector3Int c, Variant v, Terrain[] terrains, out bool clear) {
-  clear=false;
-  if(!v.mesh || !v.mesh.isReadable)return false;
-  var center=(Vector3)c*50f+Vector3.one*25f;
-  var top=center+Vector3.up*25f;
+ // Step89: the authored port is fixed; only the heights below it depend on
+ // the live Terrain snapshot. Reuse both, including between vertical cells.
+ readonly Dictionary<(Mesh mesh,Quaternion rotation),(Vector2 min,Vector2 max)> surfacePortBounds89=new();
+ readonly Dictionary<(int x,int z,Mesh mesh,Quaternion rotation),float> surfacePortHeights89=new();
+ readonly List<Vector3> surfacePortVertices89=new();
+ bool TrySurfacePortBounds89(Variant v,out (Vector2 min,Vector2 max) bounds){
+  bounds=default;
+  if(!v.mesh||!v.mesh.isReadable)return false;
+  var key=(v.mesh,v.rotation);
+  if(surfacePortBounds89.TryGetValue(key,out bounds))return true;
   var min=new Vector2(float.PositiveInfinity,float.PositiveInfinity);
   var max=new Vector2(float.NegativeInfinity,float.NegativeInfinity);
   int count=0;
-  foreach(var local in v.mesh.vertices){
-   var p=center+v.rotation*(local-Vector3.one*25f);
-   if(Mathf.Abs(p.y-top.y)>.002f)continue;
-   if((new Vector2(p.x-top.x,p.z-top.z)).sqrMagnitude>100f)continue;
-   min=Vector2.Min(min,new Vector2(p.x,p.z));max=Vector2.Max(max,new Vector2(p.x,p.z));count++;
+  v.mesh.GetVertices(surfacePortVertices89);
+  foreach(var local in surfacePortVertices89){
+   var p=v.rotation*(local-Vector3.one*25f);
+   if(Mathf.Abs(p.y-25f)>.002f||p.x*p.x+p.z*p.z>100f)continue;
+   var xz=new Vector2(p.x,p.z);
+   min=Vector2.Min(min,xz);max=Vector2.Max(max,xz);count++;
   }
+  surfacePortVertices89.Clear();
   if(count<3)return false;
-  int nx=Mathf.Max(1,Mathf.CeilToInt((max.x-min.x)*2));
-  int nz=Mathf.Max(1,Mathf.CeilToInt((max.y-min.y)*2));
-  clear=true;
-  for(int x=0;x<=nx;x++)for(int z=0;z<=nz;z++){
-   if(!TryEntranceHeight(terrains,Mathf.Lerp(min.x,max.x,x/(float)nx),Mathf.Lerp(min.y,max.y,z/(float)nz),out float h))return false;
-   if(top.y<h+1f)clear=false;
+  bounds=(min,max);
+  if(surfacePortBounds89.Count>=512)surfacePortBounds89.Clear();
+  surfacePortBounds89[key]=bounds;return true;
+ }
+ bool TrySurfacePortHeight89(float x,float z,out float height){
+  int best=-1, resolution=-1;
+  height=0;
+  for(int i=0;i<surfaceTerrain55.Count;i++){
+   var t=surfaceTerrain55[i];if(!t.usable)continue;
+   var p=t.position;var s=t.size;
+   if(x<p.x||z<p.z||x>p.x+s.x||z>p.z+s.z)continue;
+   if(t.heightRes>resolution){best=i;resolution=t.heightRes;}
   }
+  if(best<0)return false;
+  var tile=surfaceTerrain55[best];
+  height=tile.position.y+tile.data.GetInterpolatedHeight(
+   (x-tile.position.x)/tile.size.x,(z-tile.position.z)/tile.size.z);
+  return !float.IsNaN(height)&&!float.IsInfinity(height);
+ }
+ bool SurfacePortClear(Vector3Int c,Variant v,Terrain[] terrains,out bool clear){
+  clear=false;
+  if(!TrySurfacePortBounds89(v,out var bounds))return false;
+  var key=(c.x,c.z,v.mesh,v.rotation);
+  if(!surfacePortHeights89.TryGetValue(key,out float highest)){
+   var center=new Vector2(c.x*50f+25f,c.z*50f+25f);
+   var min=center+bounds.min;var max=center+bounds.max;
+   int nx=Mathf.Max(1,Mathf.CeilToInt((max.x-min.x)*2));
+   int nz=Mathf.Max(1,Mathf.CeilToInt((max.y-min.y)*2));
+   highest=float.NegativeInfinity;
+   for(int x=0;x<=nx;x++)for(int z=0;z<=nz;z++){
+    if(!TrySurfacePortHeight89(Mathf.Lerp(min.x,max.x,x/(float)nx),
+        Mathf.Lerp(min.y,max.y,z/(float)nz),out float h))return false;
+    highest=Mathf.Max(highest,h);
+   }
+   // Never cache incomplete terrain coverage.
+   if(surfacePortHeights89.Count>=4096)surfacePortHeights89.Clear();
+   surfacePortHeights89[key]=highest;
+   Unlimited.DigTiming.Count("89.portHeightMiss",1);
+  }else Unlimited.DigTiming.Count("89.portHeightHit",1);
+  clear=c.y*50f+50f>=highest+1f;
   return true;
  }
  bool PickSurfaceBend(Vector3Int c,int mask,Quaternion rotation,out Variant result){
@@ -47,12 +87,15 @@ public sealed partial class UndergroundCaveWorld {
  // Step55: cache only route plans, never geometry or ownership state.
  struct SurfacePlan55Entry {
   public bool success;
-  public float expires;
   public Vector3Int exit;
   public List<(Vector3Int cell,Variant variant)> chain;
  }
  readonly Dictionary<(Vector3Int cell,Mesh mesh,Quaternion rotation,int mask),SurfacePlan55Entry> surfacePlans55 = new();
- readonly List<(Terrain terrain,TerrainData data,Vector3 position,Vector3 size)> surfaceTerrain55 = new();
+ readonly List<(Terrain terrain,TerrainData data,Vector3 position,Vector3 size,bool usable,int heightRes,int holesRes)> surfaceTerrain55 = new();
+ int surfaceSeed89;
+ // A conservative periodic fallback also covers edits by tools that fail to
+ // publish TerrainCallbacks; ordinary movement never expires plans.
+ float surfaceValidateFallback89;
  static uint surfaceHeightRevision55;
  uint surfaceSeenRevision55;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -62,23 +105,36 @@ public sealed partial class UndergroundCaveWorld {
   unchecked { surfaceHeightRevision55++; }
  }
  static void SurfaceHeightChanged55(Terrain terrain,RectInt region,bool synched){unchecked {surfaceHeightRevision55++;}}
+ static (Terrain terrain,TerrainData data,Vector3 position,Vector3 size,bool usable,int heightRes,int holesRes)
+ ReadSurfaceTerrain89(Terrain t){
+  var d=t?t.terrainData:null;
+  var p=t?t.GetPosition():Vector3.zero;
+  var s=d?d.size:Vector3.zero;
+  int hr=d?d.heightmapResolution:0, holes=d?d.holesResolution:0;
+  bool usable=t&&t.isActiveAndEnabled&&t.drawHeightmap&&d
+   &&s.x==WorldCoordinates.TileSize&&s.z==WorldCoordinates.TileSize
+   &&holes>=WorldCoordinates.TileSize&&hr==holes+1;
+  return (t,d,p,s,usable,hr,holes);
+ }
  void ValidateSurfacePlan55Terrain(Terrain[] terrains){
-  bool changed=surfaceSeenRevision55!=surfaceHeightRevision55 || surfaceTerrain55.Count!=terrains.Length;
+  float now=Time.realtimeSinceStartup;
+  bool changed=surfaceSeenRevision55!=surfaceHeightRevision55||surfaceSeed89!=seed
+   ||surfaceTerrain55.Count!=terrains.Length||now>=surfaceValidateFallback89;
   if(!changed)for(int i=0;i<terrains.Length;i++){
-   var t=terrains[i];var old=surfaceTerrain55[i];var d=t?t.terrainData:null;
-   if(old.terrain!=t||old.data!=d||(t&& !old.position.Equals(t.GetPosition()))||(d&&!old.size.Equals(d.size))){changed=true;break;}
+   if(!surfaceTerrain55[i].Equals(ReadSurfaceTerrain89(terrains[i]))){changed=true;break;}
   }
   if(!changed)return;
-  surfacePlans55.Clear();surfaceTerrain55.Clear();surfaceSeenRevision55=surfaceHeightRevision55;
-  foreach(var t in terrains){var d=t?t.terrainData:null;surfaceTerrain55.Add((t,d,t?t.GetPosition():Vector3.zero,d?d.size:Vector3.zero));}
+  surfacePlans55.Clear();surfacePortHeights89.Clear();surfaceTerrain55.Clear();
+  surfaceSeenRevision55=surfaceHeightRevision55;surfaceSeed89=seed;
+  surfaceValidateFallback89=now+60f;
+  foreach(var t in terrains)surfaceTerrain55.Add(ReadSurfaceTerrain89(t));
   Unlimited.DigTiming.Count("55.planInvalidation",1);
  }
  bool TryPlanSurfaceChain(Vector3Int cell, Variant variant,Terrain[] terrains,out List<(Vector3Int cell,Variant variant)> chain,out Vector3Int exit) {
   using var profile55=Unlimited.DigTiming.Measure("55.planLookup");
   ValidateSurfacePlan55Terrain(terrains);
   var key=(cell,variant.mesh,variant.rotation,variant.mask);
-  float now=Time.realtimeSinceStartup;
-  if(surfacePlans55.TryGetValue(key,out var entry)&&now<entry.expires){
+  if(surfacePlans55.TryGetValue(key,out var entry)){
    Unlimited.DigTiming.Count(entry.success?"55.planHit":"55.planNegativeHit",1);
    chain=new List<(Vector3Int cell,Variant variant)>(entry.chain);exit=entry.exit;return entry.success;
   }
@@ -86,7 +142,7 @@ public sealed partial class UndergroundCaveWorld {
   bool success=ComputeSurfacePlan55(cell,variant,terrains,out chain,out exit,out bool cacheable);
   if(cacheable){
    if(surfacePlans55.Count>=2048)surfacePlans55.Clear();
-   surfacePlans55[key]=new SurfacePlan55Entry{success=success,expires=now+(success?10f:2f),exit=exit,chain=new List<(Vector3Int cell,Variant variant)>(chain)};
+   surfacePlans55[key]=new SurfacePlan55Entry{success=success,exit=exit,chain=new List<(Vector3Int cell,Variant variant)>(chain)};
   }else Unlimited.DigTiming.Count("55.planUnready",1);
   return success;
  }
