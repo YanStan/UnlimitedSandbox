@@ -37,7 +37,7 @@ public sealed partial class CaveModuleEditor {
         }
     }
     void BendRecipe(int variant, int vertical) {
-        mainHall = false; meshOnly = false;
+        walkableFloor=false; mainHall = false; meshOnly = false;
         tunnels = new List<Tunnel>(); halls = new List<Volume>(); rocks = new List<Volume>();
         center = V(25,25,25); radii = V(13,10,15);
         noise = .25f + (variant%4)*.12f; detail = .05f + (variant%3)*.03f;

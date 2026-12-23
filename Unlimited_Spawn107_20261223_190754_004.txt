@@ -1,0 +1,11 @@
+0,006s frame=0 Play request to Awake=1,997s
+0,015s frame=0 Player Awake
+0,155s frame=0 Step109 loading screen active
+1,200s frame=1 Start
+2,064s frame=1 Player Start complete
+3,146s frame=1 frame gap=3,146s
+3,148s frame=1 pos=(-27.08, 71.43, 15.94) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+5,349s frame=2 frame gap=2,203s
+6,220s frame=9 pos=(-27.08, 71.43, 15.94) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+33,598s frame=55 frame gap=25,182s
+33,598s frame=55 pos=(-27.08, 71.44, 15.94) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=False scale=1 input=False moved=False

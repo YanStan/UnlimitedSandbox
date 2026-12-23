@@ -1,0 +1,24 @@
+0,011s frame=0 Play request to Awake=2,664s
+0,014s frame=0 Player Awake
+0,161s frame=0 Step109 loading screen active
+1,720s frame=1 Start
+2,694s frame=1 Player Start complete
+4,540s frame=1 frame gap=4,540s
+4,541s frame=1 pos=(-206.97, -628.77, -323.90) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+9,159s frame=2 frame gap=4,620s
+9,160s frame=2 pos=(-206.97, -628.77, -323.90) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+12,185s frame=65 pos=(-206.97, -628.77, -323.90) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+46,185s frame=91 frame gap=32,591s
+46,257s frame=91 pos=(-206.97, -628.45, -323.40) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=False scale=1 input=False moved=False
+47,965s frame=92 frame gap=1,781s
+52,630s frame=97 frame gap=4,214s
+52,630s frame=97 pos=(-206.97, -628.45, -323.40) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+56,071s frame=120 pos=(-206.97, -628.45, -323.40) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+59,078s frame=176 pos=(-206.97, -628.45, -323.40) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+59,939s frame=195 first input (0.00, 1.00) direction=(0.03, 0.00, -1.00)
+59,939s frame=195 first horizontal movement delta=(0.02, -0.33, -0.71) temp=False
+144,108s frame=1792 box created at (0.00, 400.00, 0.00), layer=2
+144,383s frame=1793 pos=(0.00, 400.00, 0.00) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=True moved=True
+146,998s frame=1797 frame gap=1,149s
+147,064s frame=1798 handoff ground=Density section 176 feet=(0.00, 82.03, 0.00)
+148,783s frame=1803 frame gap=1,336s

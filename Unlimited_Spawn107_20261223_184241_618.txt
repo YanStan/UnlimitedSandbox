@@ -1,0 +1,20 @@
+0,003s frame=0 Play request to Awake=4,279s
+0,004s frame=0 Player Awake
+0,277s frame=0 Step109 loading screen active
+2,314s frame=1 Start
+4,833s frame=1 Player Start complete
+7,491s frame=1 frame gap=7,491s
+7,495s frame=1 pos=(-125.89, -30.55, -210.33) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+9,857s frame=2 frame gap=2,366s
+10,542s frame=3 pos=(-125.89, -30.55, -210.33) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+13,577s frame=54 pos=(-125.89, -30.55, -210.33) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+13,584s frame=54 Step109 controls ready
+53,880s frame=57 frame gap=39,581s
+53,881s frame=57 pos=(-125.89, -30.55, -210.33) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+67,120s frame=59 frame gap=12,736s
+67,120s frame=59 pos=(-125.89, -30.55, -210.33) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=False scale=1 input=False moved=False
+70,603s frame=64 frame gap=2,821s
+70,603s frame=64 pos=(-125.89, -30.55, -210.33) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+73,615s frame=125 pos=(-125.89, -30.55, -210.33) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+76,658s frame=193 pos=(-125.89, -30.55, -210.33) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+79,694s frame=259 pos=(-125.89, -30.55, -210.33) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False

@@ -1,0 +1,19 @@
+0,000s frame=0 Play request to Awake=13,998s
+0,001s frame=0 Player Awake
+0,002s frame=0 box created at (58.06, 96.63, -42.81), layer=2
+0,003s frame=0 after support setup enabled=True temp=True flying=False pos=(58.06, 96.63, -42.81)
+0,126s frame=1 Start
+0,592s frame=1 Player Start complete
+1,996s frame=1 frame gap=1,996s
+1,997s frame=1 pos=(58.06, 96.63, -42.81) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+28,325s frame=4 frame gap=25,695s
+28,346s frame=4 pos=(58.06, 96.71, -42.81) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+30,708s frame=27 handoff ground=Main Terrain feet=(58.06, 93.93, -42.81)
+31,401s frame=34 pos=(58.06, 93.82, -42.81) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+31,892s frame=39 first input (0.00, 1.00) direction=(-0.77, 0.00, -0.63)
+31,893s frame=39 first horizontal movement delta=(-0.28, 0.20, -0.23) temp=False
+37,419s frame=77 frame gap=2,293s
+39,273s frame=79 frame gap=1,757s
+171,739s frame=2687 box created at (0.00, 400.00, 0.00), layer=2
+172,014s frame=2688 pos=(0.00, 400.00, 0.00) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=True moved=True
+172,153s frame=2689 handoff ground=Density section 176 feet=(0.00, 82.06, 0.00)

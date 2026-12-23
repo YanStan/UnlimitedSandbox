@@ -1,0 +1,18 @@
+0,003s frame=0 Play request to Awake=3,839s
+0,004s frame=0 Player Awake
+0,060s frame=0 Step109 loading screen active
+1,215s frame=1 Start
+3,019s frame=1 Player Start complete
+4,840s frame=1 frame gap=4,840s
+4,842s frame=1 pos=(378.58, -27.70, 325.40) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+8,914s frame=2 frame gap=4,074s
+8,915s frame=2 pos=(378.58, -27.70, 325.40) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+12,086s frame=33 pos=(378.58, -27.70, 325.40) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+48,740s frame=50 frame gap=35,197s
+48,741s frame=50 pos=(378.08, -27.05, 325.40) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+52,350s frame=54 frame gap=2,670s
+52,351s frame=54 pos=(378.08, -27.05, 325.40) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+55,435s frame=73 pos=(378.08, -27.05, 325.40) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+57,524s frame=95 first input (0.00, 1.00) direction=(-1.00, 0.00, -0.01)
+57,525s frame=95 first horizontal movement delta=(-0.58, -0.25, -0.01) temp=False
+167,574s frame=2479 frame gap=1,056s

@@ -1,0 +1,31 @@
+﻿0.000s START platform=WindowsEditor app=com.UnityTechnologies.com.unity.template.urpblank unity=6000.6.10f1 RAM_MB=8073 graphics=Direct3D11 graphicsRAM_MB=462 cpuCount=8 path=C:\Unlimited Sandbox\Unlimited_Startup_20261223_182312_004.txt
+0.002s BEGIN RuntimeSurfaceCache.Initialize
+0.002s BEGIN RuntimeSurfaceCache.Grass77
+0.003s STEP77 GRASS BAKED READY 2048x2048 ASTC_6x6 mips=12
+0.003s END RuntimeSurfaceCache.Grass77 ms=1.0
+0.004s BEGIN RuntimeSurfaceCache grass
+0.059s END RuntimeSurfaceCache grass ms=54.8
+0.060s BEGIN RuntimeSurfaceCache rock
+0.121s END RuntimeSurfaceCache rock ms=60.8
+0.122s END RuntimeSurfaceCache.Initialize ms=119.8
+0.128s BEGIN UndergroundCaveWorld.Awake
+0.129s BEGIN Caves.ResolveMaterial76
+0.187s END Caves.ResolveMaterial76 ms=58.3
+0.189s BEGIN Caves.LoadBakedDensity76
+0.240s END Caves.LoadBakedDensity76 ms=50.8
+0.242s END UndergroundCaveWorld.Awake ms=113.3
+0.289s BEGIN HybridDensityPatchProbe.Install STEP76
+0.298s BEGIN HybridDensityPatchProbe.BeginIndexLoad76
+0.298s STEP76 background index dispatched
+0.299s END HybridDensityPatchProbe.BeginIndexLoad76 ms=1.8
+0.300s STEP74 startup mesh scheduling: shared 16 ms soft budget; ordinary gameplay unchanged
+0.301s END HybridDensityPatchProbe.Install STEP76 ms=12.0
+0.302s STEP72 PLAYERLOOP installed phases=145 originalOrderVerified=1
+0.369s BEGIN LionGuardianPlayerVisual.Initialize
+0.424s END LionGuardianPlayerVisual.Initialize ms=55.0
+0.424s Player visual initialized
+0.834s WORLD READY
+0.835s STOP
+2.877s STEP75 POST mob catalog begin
+37.689s STEP75 POST central asynchronous mob catalog delivered
+41.042s STEP75 POST mob initialization ended elapsed=38,2s worldReady=True

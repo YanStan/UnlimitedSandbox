@@ -75,6 +75,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  internal static bool IsExpansionEntrance(Mesh m)=>m&&m.name.StartsWith(EntranceExpansionPrefix,System.StringComparison.Ordinal);
  internal static bool IsExpansionBranch(Mesh m)=>m&&m.name.StartsWith(BranchExpansionPrefix,System.StringComparison.Ordinal);
  public bool HasExpandedCaveLibrary { get { if(meshes!=null)foreach(var m in meshes)if(IsExpansionEntrance(m)||IsExpansionBranch(m))return true;return false; } }
+ readonly List<Variant>[,] horizontal114=new List<Variant>[64,2];
  readonly List<Variant>[] expandedVariants=new List<Variant>[64];
  readonly List<Variant> dedicatedEntranceVariants=new List<Variant>();
  void Awake(){
@@ -83,7 +84,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   loadRadius=50f; unloadRadius=50f; caveDensityOverlap=.5f; digPrewarmRadius=50f;
   using(Unlimited.StartupDiagnostics.Measure("Caves.ResolveMaterial76"))ResolveCaveRockMaterial();
   using(Unlimited.StartupDiagnostics.Measure("Caves.LoadBakedDensity76"))LoadBakedDensity();
-  for(int i=0;i<64;i++){variants[i]=new List<Variant>();expandedVariants[i]=new List<Variant>();}
+  for(int i=0;i<64;i++){variants[i]=new List<Variant>();expandedVariants[i]=new List<Variant>();horizontal114[i,0]=new List<Variant>();horizontal114[i,1]=new List<Variant>();}
   if(meshes==null||masks==null)return;
   int entryCount=0,branchCount=0;
   for(int i=0;i<Mathf.Min(meshes.Length,masks.Length);i++){
@@ -103,8 +104,12 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
     if(entrance){if((m&12)==12)dedicatedEntranceVariants.Add(v);}
     else if(branch)expandedVariants[m].Add(v);
     else variants[m].Add(v);
+    if((m&12)==0 && !entrance){int group=mesh.name.StartsWith("Cave114_0_")?0:mesh.name.StartsWith("Cave114_1_")?1:i&1;horizontal114[m,group].Add(v);}
    }
   }
+  horizontal114Ready=true;
+  for(int m=1;m<64;m++)if((m&12)==0 && (horizontal114[m,0].Count==0 || horizontal114[m,1].Count==0))horizontal114Ready=false;
+  if(!horizontal114Ready)Debug.LogWarning("[Cave114] Install 25 modules to enable complete non-repeating horizontal selection.",this);
   var absent=new List<int>();
   for(int m=1;m<64;m++)if(((m&12)==0 || ((m&12)==4 || (m&12)==8) && (m&51)!=0 && ((m&51)&((m&51)-1))==0) && variants[m].Count==0&&expandedVariants[m].Count==0)absent.Add(m);
   if(absent.Count>0)Debug.LogError("[CaveGraph V8] Missing exact port masks: "+string.Join(",",absent)+". A complete library is required for guaranteed connectivity.",this);
@@ -123,6 +128,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   material=null;
   Debug.LogError("[UndergroundCaves] Rock V13 shader missing or unsupported. Check Assets/Materials/Rock/UnlimitedRockV13.shader and Scripts/Resources/UnlimitedCaveRock.mat.",this);
  }
+ bool horizontal114Ready;
  uint Hash(Vector3Int c,int salt){unchecked{uint h=(uint)seed^0x35A17C91u;h=(h^(uint)c.x)*16777619u;h=(h^(uint)c.y)*16777619u;h=(h^(uint)c.z)*16777619u;h=(h^(uint)salt)*16777619u;h^=h>>16;h*=0x7feb352du;h^=h>>15;return h;}}
  public float digPrewarmSeconds=8f;
  public float digPrewarmRadius=50f;
@@ -246,6 +252,7 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
  // Retain the old selection for half of eligible cells. New branches only
  // replace a cell with the exact same rotated port mask; no dangling links.
  var pool=expandedVariants[m].Count>0&&(variants[m].Count==0||Hash(c,19391)%100u<50u)?expandedVariants[m]:variants[m];
+ if(horizontal114Ready && (m&12)==0)pool=horizontal114[m,(c.x^c.z)&1];
  v=pool[(int)(Hash(c,9)%(uint)pool.Count)];
  if(densityPlacement.Count>=32768)densityPlacement.Clear();densityPlacement[c]=v;return DensityStatus.Known;
  }
@@ -446,15 +453,43 @@ public sealed partial class UndergroundCaveWorld : MonoBehaviour {
   if(SurfaceReserved(c))return 1|4;
   return BendAvailable(c)?(1|(1<<BendVertical(c))):0;
  }
+ // Step103: use every other cross-link between the continuous Z corridors.
+ // Stagger along X as well as Z. Half the cross-links remain horizontal.
+ // The original surface planners use only BendColumn, never these columns.
+ bool StairColumn103(Vector3Int c){
+  int x=c.x-spawnEntranceRoot.x,z=c.z-spawnEntranceRoot.z;
+  return (x&1)==0 && (z&1)!=0 && ((x^z)&2)==0;
+ }
+ // Start at the highest floor shared by this column and both of its landings.
+ // Safe populated all three height entries this frame. If any is unsafe,
+ // keep the original horizontal cell and retry unloaded terrain as usual.
+ int StairMask103(Vector3Int c){
+  if(!StairColumn103(c)||!Safe(c)||!Safe(c+D[0])||!Safe(c+D[1]))return 0;
+  float h=topologyGround[new Vector2Int(c.x,c.z)];
+  h=Mathf.Min(h,topologyGround[new Vector2Int(c.x+1,c.z)]);
+  h=Mathf.Min(h,topologyGround[new Vector2Int(c.x-1,c.z)]);
+  int top=Mathf.FloorToInt((h-roofClearance)/50f)-1;
+  // Match Safe's ordering at exact roof thresholds despite float rounding.
+  if(h<(top*50f+50f+roofClearance))top--;
+  else if(h>=((top+1)*50f+50f+roofClearance))top++;
+  // Upper bend opens east and down. Lower bend opens west and up.
+  return ((top-c.y)&1)==0 ? (1|8) : (2|4);
+ }
  int Mask(Vector3Int c){
   if(!Safe(c))return 0;
   if(BendColumn(c))return ReservedBendMask(c);
+  int stair=StairMask103(c);
+  if(stair!=0)return stair;
   int m=0;
   for(int f=0;f<6;f++){
    if(f==2||f==3)continue;
    var n=c+D[f];
-   if(BendColumn(n)){if(f==1&&ReservedBendMask(n)!=0)m|=1<<f;}
-   else if(Safe(n))m|=1<<f;
+   if(BendColumn(n)){
+    if(f==1&&ReservedBendMask(n)!=0)m|=1<<f;
+   }else if(Safe(n)){
+    int nextStair=StairMask103(n);
+    if(nextStair==0||(nextStair&(1<<(f^1)))!=0)m|=1<<f;
+   }
   }
   return m;
  }

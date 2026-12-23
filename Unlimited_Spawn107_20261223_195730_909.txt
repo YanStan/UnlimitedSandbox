@@ -1,0 +1,22 @@
+0,003s frame=0 Play request to Awake=2,346s
+0,004s frame=0 Player Awake
+0,072s frame=0 Step109 loading screen active
+0,688s frame=1 Start
+1,493s frame=1 Player Start complete
+2,640s frame=1 frame gap=2,640s
+2,642s frame=1 pos=(266.88, 24.03, -263.57) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+6,159s frame=2 frame gap=3,519s
+6,160s frame=2 pos=(266.88, 24.03, -263.57) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+7,198s frame=3 frame gap=1,039s
+9,172s frame=19 pos=(266.88, 24.03, -263.57) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+11,186s frame=41 frame gap=1,380s
+12,205s frame=68 pos=(266.88, 24.03, -263.57) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+15,212s frame=120 pos=(266.88, 24.03, -263.57) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+18,226s frame=159 pos=(266.88, 22.74, -267.57) temp=False enabled=False waiting=True world=True ui=True menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+47,191s frame=169 frame gap=26,265s
+47,192s frame=169 pos=(266.88, 22.72, -267.57) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+49,771s frame=201 first input (0.00, 1.00) direction=(0.86, 0.00, 0.52)
+49,771s frame=201 first horizontal movement delta=(0.17, -0.03, 0.10) temp=False
+56,475s frame=329 box created at (0.00, 400.00, 0.00), layer=2
+56,693s frame=330 pos=(0.00, 400.00, 0.00) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=True moved=True
+57,364s frame=334 handoff ground=Density section 176 feet=(0.00, 82.03, 0.00)

@@ -365,7 +365,7 @@ namespace Unlimited.Mobs
             if(!mobLoadAttempted75)
             {
                 var owner=GetComponent<global::PlayerController>();
-                if(Unlimited.WorldStartupGate.Loading || (owner && owner.IsWaitingForWorld))return;
+                if(Unlimited.WorldStartupGate.CoverActive111 || Unlimited.WorldStartupGate.Loading || (owner && owner.IsWaitingForWorld))return;
                 if(mobEarliestLoad75<0f)mobEarliestLoad75=Time.unscaledTime+.5f;
                 if(Time.unscaledTime<mobEarliestLoad75)return;
                 mobLoadAttempted75=true;

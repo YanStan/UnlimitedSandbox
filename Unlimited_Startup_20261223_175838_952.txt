@@ -1,0 +1,32 @@
+﻿0.001s START platform=WindowsEditor app=com.UnityTechnologies.com.unity.template.urpblank unity=6000.6.10f1 RAM_MB=8073 graphics=Direct3D11 graphicsRAM_MB=462 cpuCount=8 path=C:\Unlimited Sandbox\Unlimited_Startup_20261223_175838_952.txt
+0.004s BEGIN RuntimeSurfaceCache.Initialize
+0.004s BEGIN RuntimeSurfaceCache.Grass77
+0.005s STEP77 GRASS BAKED READY 2048x2048 ASTC_6x6 mips=12
+0.006s END RuntimeSurfaceCache.Grass77 ms=2.3
+0.009s BEGIN RuntimeSurfaceCache grass
+0.088s END RuntimeSurfaceCache grass ms=79.0
+0.091s BEGIN RuntimeSurfaceCache rock
+0.170s END RuntimeSurfaceCache rock ms=78.8
+0.176s END RuntimeSurfaceCache.Initialize ms=171.9
+0.276s BEGIN UndergroundCaveWorld.Awake
+0.277s BEGIN Caves.ResolveMaterial76
+0.285s END Caves.ResolveMaterial76 ms=8.3
+0.286s BEGIN Caves.LoadBakedDensity76
+0.385s END Caves.LoadBakedDensity76 ms=98.4
+0.387s END UndergroundCaveWorld.Awake ms=111.1
+0.520s BEGIN HybridDensityPatchProbe.Install STEP76
+0.536s BEGIN HybridDensityPatchProbe.BeginIndexLoad76
+0.545s STEP76 background index dispatched
+0.546s END HybridDensityPatchProbe.BeginIndexLoad76 ms=10.0
+0.548s STEP74 startup mesh scheduling: shared 16 ms soft budget; ordinary gameplay unchanged
+0.550s END HybridDensityPatchProbe.Install STEP76 ms=29.9
+0.565s STEP72 PLAYERLOOP installed phases=145 originalOrderVerified=1
+1.036s BEGIN PlayerController.Start
+1.126s WorldStartupGate.Begin STEP75 criticalRadius=2m target=20s; no unsafe timeout
+1.351s STEP105 collider ready, releasing controls at (0.00, 82.01, 0.00)
+1.361s STEP75 critical startup completed elapsed=1,4s target=20s
+1.363s WORLD READY
+1.364s STOP
+5.889s STEP75 POST mob catalog begin
+44.036s STEP75 POST central asynchronous mob catalog delivered
+50.704s STEP75 POST mob initialization ended elapsed=44,8s worldReady=True

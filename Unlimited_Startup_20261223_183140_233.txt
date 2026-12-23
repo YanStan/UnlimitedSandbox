@@ -1,0 +1,32 @@
+﻿0.002s START platform=WindowsEditor app=com.UnityTechnologies.com.unity.template.urpblank unity=6000.6.10f1 RAM_MB=8073 graphics=Direct3D11 graphicsRAM_MB=462 cpuCount=8 path=C:\Unlimited Sandbox\Unlimited_Startup_20261223_183140_233.txt
+0.005s BEGIN RuntimeSurfaceCache.Initialize
+0.005s BEGIN RuntimeSurfaceCache.Grass77
+0.006s STEP77 GRASS BAKED READY 2048x2048 ASTC_6x6 mips=12
+0.007s END RuntimeSurfaceCache.Grass77 ms=2.4
+0.010s BEGIN RuntimeSurfaceCache grass
+0.088s END RuntimeSurfaceCache grass ms=77.7
+0.088s BEGIN RuntimeSurfaceCache rock
+0.153s END RuntimeSurfaceCache rock ms=64.6
+0.159s END RuntimeSurfaceCache.Initialize ms=154.9
+0.364s BEGIN UndergroundCaveWorld.Awake
+0.365s BEGIN Caves.ResolveMaterial76
+0.372s END Caves.ResolveMaterial76 ms=7.6
+0.375s BEGIN Caves.LoadBakedDensity76
+0.889s END Caves.LoadBakedDensity76 ms=514.2
+0.893s END UndergroundCaveWorld.Awake ms=529.8
+1.246s BEGIN HybridDensityPatchProbe.Install STEP76
+1.262s BEGIN HybridDensityPatchProbe.BeginIndexLoad76
+1.263s STEP76 background index dispatched
+1.264s END HybridDensityPatchProbe.BeginIndexLoad76 ms=2.3
+1.265s STEP74 startup mesh scheduling: shared 16 ms soft budget; ordinary gameplay unchanged
+1.268s END HybridDensityPatchProbe.Install STEP76 ms=21.7
+1.301s STEP72 PLAYERLOOP installed phases=145 originalOrderVerified=1
+1.850s BEGIN LionGuardianPlayerVisual.Initialize
+2.006s HEARTBEAT mainAgeMs=155 active=LionGuardianPlayerVisual.Initialize lastCompleted=HybridDensityPatchProbe.Install STEP76 not sampled loopTrace=on loopFrame=1 loopAgeMs=359 loopActive=EarlyUpdate/ScriptRunDelayedStartupFrame loopLast=EarlyUpdate/ProcessRemoteInput winMemLoadPct=84 winAvailPhysMB=1273 winAvailCommitMB=12985 winCommitLimitMB=28418
+2.377s END LionGuardianPlayerVisual.Initialize ms=526.6
+2.387s Player visual initialized
+3.826s WORLD READY
+3.827s STOP
+9.054s STEP75 POST mob catalog begin
+54.611s STEP75 POST central asynchronous mob catalog delivered
+55.880s STEP75 POST mob initialization ended elapsed=46,8s worldReady=True

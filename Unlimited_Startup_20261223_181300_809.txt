@@ -1,0 +1,33 @@
+﻿0.001s START platform=WindowsEditor app=com.UnityTechnologies.com.unity.template.urpblank unity=6000.6.10f1 RAM_MB=8073 graphics=Direct3D11 graphicsRAM_MB=462 cpuCount=8 path=C:\Unlimited Sandbox\Unlimited_Startup_20261223_181300_809.txt
+0.004s BEGIN RuntimeSurfaceCache.Initialize
+0.004s BEGIN RuntimeSurfaceCache.Grass77
+0.005s STEP77 GRASS BAKED READY 2048x2048 ASTC_6x6 mips=12
+0.006s END RuntimeSurfaceCache.Grass77 ms=1.8
+0.008s BEGIN RuntimeSurfaceCache grass
+0.081s END RuntimeSurfaceCache grass ms=72.9
+0.084s BEGIN RuntimeSurfaceCache rock
+0.220s END RuntimeSurfaceCache rock ms=135.7
+0.229s END RuntimeSurfaceCache.Initialize ms=225.2
+0.285s BEGIN UndergroundCaveWorld.Awake
+0.285s BEGIN Caves.ResolveMaterial76
+0.288s END Caves.ResolveMaterial76 ms=2.3
+0.288s BEGIN Caves.LoadBakedDensity76
+0.958s END Caves.LoadBakedDensity76 ms=670.0
+0.961s END UndergroundCaveWorld.Awake ms=676.8
+1.371s BEGIN HybridDensityPatchProbe.Install STEP76
+1.386s BEGIN HybridDensityPatchProbe.BeginIndexLoad76
+1.388s STEP76 background index dispatched
+1.389s END HybridDensityPatchProbe.BeginIndexLoad76 ms=2.7
+1.389s STEP74 startup mesh scheduling: shared 16 ms soft budget; ordinary gameplay unchanged
+1.392s END HybridDensityPatchProbe.Install STEP76 ms=20.3
+1.417s STEP72 PLAYERLOOP installed phases=145 originalOrderVerified=1
+2.010s HEARTBEAT mainAgeMs=617 active=initializing lastCompleted=HybridDensityPatchProbe.Install STEP76 not sampled loopTrace=on loopFrame=0 loopAgeMs=593 loopActive=AwaitingFirstPlayerLoop loopLast=none winMemLoadPct=88 winAvailPhysMB=912 winAvailCommitMB=13251 winCommitLimitMB=28455
+2.432s BEGIN PlayerController.Start
+2.527s WorldStartupGate.Begin STEP75 criticalRadius=2m target=20s; no unsafe timeout
+2.830s STEP105 collider ready, releasing controls at (75.22, 20.91, 93.38)
+2.952s STEP75 critical startup completed elapsed=3,0s target=20s
+2.955s WORLD READY
+2.957s STOP
+15.562s STEP75 POST mob catalog begin
+63.049s STEP75 POST central asynchronous mob catalog delivered
+84.459s STEP75 POST mob initialization ended elapsed=68,9s worldReady=True

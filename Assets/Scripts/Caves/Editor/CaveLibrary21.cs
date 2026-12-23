@@ -37,7 +37,7 @@ public sealed partial class CaveModuleEditor {
         LibraryPath(face,pts,widths);
     }
     void LibraryRecipe(int i){
-        mainHall=false;meshOnly=false;tunnels=new List<Tunnel>();halls=new List<Volume>();rocks=new List<Volume>();
+        walkableFloor=false; mainHall=false;meshOnly=false;tunnels=new List<Tunnel>();halls=new List<Volume>();rocks=new List<Volume>();
         center=V(25,25,25);radii=V(13,10,15);noise=.45f+(i%5)*.18f;detail=.08f+(i%4)*.045f;
         var hub=V(25+Mathf.Sin(i*2.1f)*5,25+Mathf.Cos(i*1.3f)*6,25+Mathf.Sin(i*.9f)*5);
         if(i>=16)hub=V(25,25,25);

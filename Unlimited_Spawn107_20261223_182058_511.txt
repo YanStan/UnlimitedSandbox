@@ -1,0 +1,22 @@
+0,005s frame=0 Play request to Awake=3,460s
+0,006s frame=0 Player Awake
+0,021s frame=0 box created at (86.11, -28.60, -26.86), layer=2
+0,030s frame=0 after support setup enabled=True temp=True flying=False pos=(86.11, -28.60, -26.86)
+1,111s frame=1 Start
+2,465s frame=1 Player Start complete
+3,477s frame=1 frame gap=3,477s
+3,484s frame=1 pos=(86.11, -28.60, -26.86) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+5,978s frame=2 frame gap=2,501s
+37,467s frame=4 frame gap=31,131s
+37,571s frame=4 pos=(86.11, -28.60, -26.86) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+38,661s frame=5 frame gap=1,194s
+40,669s frame=14 pos=(86.11, -28.52, -26.86) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+43,815s frame=35 pos=(86.11, -28.52, -26.86) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+43,937s frame=36 handoff ground=Underground (1, -1, -1) feet=(86.61, -28.32, -26.86)
+46,910s frame=54 pos=(86.61, -28.32, -26.86) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+49,962s frame=80 pos=(86.61, 53.71, -26.86) temp=False enabled=False waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+52,104s frame=92 frame gap=1,434s
+53,006s frame=106 pos=(73.77, 85.91, -31.82) temp=False enabled=False waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+56,146s frame=140 pos=(59.49, 102.85, -41.74) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+56,983s frame=154 first input (0.00, 1.00) direction=(-0.80, 0.00, -0.60)
+56,984s frame=154 first horizontal movement delta=(-0.61, 0.21, -0.45) temp=False

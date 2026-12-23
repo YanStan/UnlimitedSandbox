@@ -1,0 +1,15 @@
+0,000s frame=0 Play request to Awake=1,200s
+0,001s frame=0 Player Awake
+0,003s frame=0 box created at (51.54, 22.37, -74.33), layer=2
+0,004s frame=0 after support setup enabled=True temp=True flying=False pos=(51.54, 22.37, -74.33)
+0,154s frame=1 Start
+0,688s frame=1 Player Start complete
+1,565s frame=1 frame gap=1,565s
+1,565s frame=1 pos=(51.54, 22.37, -74.33) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+14,112s frame=4 frame gap=11,681s
+14,113s frame=4 pos=(51.54, 22.37, -74.33) temp=True enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+16,251s frame=25 handoff ground=Underground (1, 0, -2) feet=(51.54, 22.45, -74.33)
+17,119s frame=35 pos=(51.54, 22.37, -74.33) temp=False enabled=True waiting=False world=False ui=False menu=False streaming=False mobile=False focus=True scale=1 input=False moved=False
+17,403s frame=39 first input (0.00, 1.00) direction=(0.90, 0.00, -0.43)
+17,404s frame=39 first horizontal movement delta=(0.73, 0.40, -0.51) temp=False
+22,523s frame=93 frame gap=1,132s

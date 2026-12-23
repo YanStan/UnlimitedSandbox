@@ -19,6 +19,7 @@ namespace Unlimited.Caves.Editor
         void SetExpanded(bool value){centralExpanded=portsExpanded=surfaceExpanded=value;foreach(var t in tunnels)t.expanded=value;foreach(var v in halls)v.expanded=value;foreach(var v in rocks)v.expanded=value;Repaint();}
         [SerializeField] bool initialized, autoGenerate;
         [SerializeField] bool mainHall = true;
+        [SerializeField] bool walkableFloor;
         [SerializeField] int selectedKind = -1, selectedIndex = -1;
         double rebuildAt = -1;
         void Dirty(){ if(autoGenerate) rebuildAt=EditorApplication.timeSinceStartup+.6; SceneView.RepaintAll(); }
@@ -38,7 +39,7 @@ namespace Unlimited.Caves.Editor
         [MenuItem("Unlimited/Caves/Module Editor")] static void Open() => GetWindow<CaveModuleEditor>("Cave Module");
         void OnEnable(){ SceneView.duringSceneGui += DrawScene; EditorApplication.update += Tick; if(!initialized){initialized=true;ResetExample();} }
         void OnDisable(){ SceneView.duringSceneGui -= DrawScene; EditorApplication.update -= Tick; }
-        void ResetExample(){ mainHall=true; selectedKind=-1;selectedIndex=-1; tunnels.Clear(); halls.Clear(); rocks.Clear(); Add(0); Add(1); Add(4); Add(2); }
+        void ResetExample(){ walkableFloor=false; mainHall=true; selectedKind=-1;selectedIndex=-1; tunnels.Clear(); halls.Clear(); rocks.Clear(); Add(0); Add(1); Add(4); Add(2); }
         void Add(int f){ if(tunnels.Exists(t=>t.face==f)) return; var d=directions[f]; tunnels.Add(new Tunnel{face=f,a=center+d*7,b=Port(f)-d*9}); }
         static Vector3 Port(int f)=>Vector3.one*25+directions[f]*25;
         void OnGUI(){
@@ -84,14 +85,14 @@ namespace Unlimited.Caves.Editor
             if(GUI.changed)Dirty();
         }
         [System.Serializable] class ModuleData {
-            public bool mainHall; public Vector3 center,radii; public float noise,detail;
+            public bool walkableFloor; public bool mainHall; public Vector3 center,radii; public float noise,detail;
             public List<Tunnel> tunnels; public List<Volume> halls,rocks;
         }
         [SerializeField] bool meshOnly;
         [SerializeField] int importedPorts;
         [SerializeField] CaveModuleAsset currentModule;
         [SerializeField] CaveModuleAsset librarySelection;
-        string Snapshot(){foreach(var t in tunnels)Ensure(t);return JsonUtility.ToJson(new ModuleData{mainHall=mainHall,center=center,radii=radii,noise=noise,detail=detail,tunnels=tunnels,halls=halls,rocks=rocks});}
+        string Snapshot(){foreach(var t in tunnels)Ensure(t);return JsonUtility.ToJson(new ModuleData{walkableFloor=walkableFloor,mainHall=mainHall,center=center,radii=radii,noise=noise,detail=detail,tunnels=tunnels,halls=halls,rocks=rocks});}
         void Restore(CaveModuleAsset asset){
             var path=AssetDatabase.GetAssetPath(asset);
             try {
@@ -101,7 +102,7 @@ namespace Unlimited.Caves.Editor
                     throw new System.InvalidOperationException("Missing editable data or saved mesh: "+path);
                 var mesh=Instantiate(asset.mesh); mesh.name="CaveModulePreview";
                 Undo.RecordObject(this,"Load cave module");
-                meshOnly=false; mainHall=d.mainHall;center=d.center;radii=d.radii;noise=d.noise;detail=d.detail;tunnels=d.tunnels;halls=d.halls;rocks=d.rocks;
+                meshOnly=false; walkableFloor=d.walkableFloor; mainHall=d.mainHall;center=d.center;radii=d.radii;noise=d.noise;detail=d.detail;tunnels=d.tunnels;halls=d.halls;rocks=d.rocks;
                 selectedKind=selectedIndex=-1;currentModule=librarySelection=asset;initialized=true;rebuildAt=-1;
                 ClearPreview(); baked=mesh; ShowMesh(mesh);
                 SetExpanded(true); EditorUtility.SetDirty(this); Repaint(); SceneView.RepaintAll();
@@ -215,7 +216,15 @@ namespace Unlimited.Caves.Editor
         void TestNeighbor(){if(baked==null){Debug.LogWarning("Generate preview first");return;}int f=tunnels.Exists(t=>t.face==0)?0:tunnels.Find(t=>t.face>=0)?.face??-1;if(f<0)return;var src=GameObject.Find("Cave Module Preview");if(src==null)return;var old=GameObject.Find("Cave Seam Test");if(old!=null)Undo.DestroyObjectImmediate(old);var go=Instantiate(src);go.name="Cave Seam Test";var axis=Mathf.Abs(directions[f].y)>0.5f?Vector3.right:Vector3.up;go.transform.rotation=Quaternion.AngleAxis(180,axis);go.transform.position=Port(f)-go.transform.rotation*Port(f);Undo.RegisterCreatedObjectUndo(go,"Cave seam test");Debug.Log("[CaveModule] Adjacent rotated copy created; inspect seam visually. Fixed sampling does not guarantee identical triangulation under rotation.");}
         struct Opening { public Vector3 center, outward; public float radius; }
         struct Segment {public Vector3 a,b; public float ra,rb; public float Distance(Vector3 p){var d=b-a;float u=Mathf.Clamp01(Vector3.Dot(p-a,d)/Mathf.Max(d.sqrMagnitude,0.00001f));return Vector3.Distance(p,a+d*u)-Mathf.Lerp(ra,rb,u);} }
-        float Field(Vector3 p,List<Segment> segments){ var q=p-center; float d=mainHall?Ellipsoid(p,center,radii):100f; foreach(var h in halls)d=Mathf.Min(d,Ellipsoid(p,h.center,h.radii)); foreach(var s in segments)d=Mathf.Min(d,s.Distance(p)); foreach(var rock in rocks)d=Mathf.Max(d,-Ellipsoid(p,rock.center,rock.radii)); float edge=Mathf.Min(Mathf.Min(p.x,50-p.x),Mathf.Min(Mathf.Min(p.y,50-p.y),Mathf.Min(p.z,50-p.z))); float n=(Mathf.Sin(p.x*.72f+Mathf.Sin(p.z*.43f))*Mathf.Sin(p.y*.61f)+.35f*Mathf.Sin(p.z*1.7f+p.x*.9f)); d+=noise*n+detail*Mathf.Sin(p.x*3.1f+p.z)*Mathf.Sin(p.y*2.7f)*Mathf.Sin(p.z*3.3f); float boundary=10; foreach(var t in tunnels){if(t.face<0)continue;var axis=directions[t.face];var delta=p-Port(t.face);float axial=Vector3.Dot(delta,axis);if(axial>=-5)boundary=Mathf.Min(boundary,RampPort(t)?RampBoundary(p,t):(delta-axis*axial).magnitude-PortRadius);} return Mathf.Lerp(boundary,d,Mathf.SmoothStep(0,1,Mathf.Clamp01(edge/4))); }
+        float Field(Vector3 p,List<Segment> segments){ var original=p; if(walkableFloor){
+            float e=Mathf.Min(Mathf.Min(p.x,50-p.x),Mathf.Min(p.z,50-p.z));
+            float w=Mathf.SmoothStep(0,1,Mathf.Clamp01((e-5f)/7f));
+            float h=Mathf.SmoothStep(0,1,Mathf.Clamp01((original.y-22f)/4f));
+            float ridge=1f-2f*Mathf.Abs(Mathf.Sin(original.y*.39f+original.x*.16f-original.z*.12f));
+            p.x+=w*(2.4f*Mathf.Sin(original.z*.21f+original.y*.28f)+h*1.35f*ridge);
+            p.z+=w*(2.2f*Mathf.Sin(original.x*.24f-original.y*.31f)+h*1.2f*(1f-2f*Mathf.Abs(Mathf.Sin(original.y*.47f-original.x*.19f))));
+            p.y+=w*h*(2.3f*Mathf.Sin(original.x*.24f+original.z*.21f)+1.1f*Mathf.Sin(original.z*.53f-original.x*.36f));
+        } float d=mainHall?Ellipsoid(p,center,radii):100f; foreach(var h in halls)d=Mathf.Min(d,Ellipsoid(p,h.center,h.radii)); foreach(var s in segments)d=Mathf.Min(d,s.Distance(p)); foreach(var rock in rocks)d=Mathf.Max(d,-Ellipsoid(p,rock.center,rock.radii)); p=original; float edge=Mathf.Min(Mathf.Min(p.x,50-p.x),Mathf.Min(Mathf.Min(p.y,50-p.y),Mathf.Min(p.z,50-p.z))); float n=(Mathf.Sin(p.x*.72f+Mathf.Sin(p.z*.43f))*Mathf.Sin(p.y*.61f)+.35f*Mathf.Sin(p.z*1.7f+p.x*.9f)); d+=noise*n+detail*Mathf.Sin(p.x*3.1f+p.z)*Mathf.Sin(p.y*2.7f)*Mathf.Sin(p.z*3.3f); if(walkableFloor){float wave=.32f*Mathf.Sin(p.x*.19f)*Mathf.Sin(p.z*.17f); float blend=Mathf.SmoothStep(0,1,Mathf.Clamp01((edge-4f)/7f)); d=Mathf.Max(d,22f+wave*blend-p.y);} float boundary=10; foreach(var t in tunnels){if(t.face<0)continue;var axis=directions[t.face];var delta=p-Port(t.face);float axial=Vector3.Dot(delta,axis);if(axial>=-5)boundary=Mathf.Min(boundary,RampPort(t)?RampBoundary(p,t):(delta-axis*axial).magnitude-PortRadius);} return Mathf.Lerp(boundary,d,Mathf.SmoothStep(0,1,Mathf.Clamp01(edge/4))); }
         static readonly int[,] tetra={{0,5,1,6},{0,1,2,6},{0,2,3,6},{0,3,7,6},{0,7,4,6},{0,4,5,6}};
         static readonly Vector3Int[] corners={new Vector3Int(0,0,0),new Vector3Int(1,0,0),new Vector3Int(1,1,0),new Vector3Int(0,1,0),new Vector3Int(0,0,1),new Vector3Int(1,0,1),new Vector3Int(1,1,1),new Vector3Int(0,1,1)};
         void Generate(bool focus=true){rebuildAt=-1;if(!mainHall && halls.Count==0 && tunnels.Count==0){ClearPreview();return;}var oldTest=libraryBakeOnly?null:GameObject.Find("Cave Seam Test");if(oldTest!=null)Undo.DestroyObjectImmediate(oldTest);resolution=FixedResolution;var seg=new List<Segment>(); var openings=new List<Opening>(); foreach(var t in tunnels){Nodes(t,out var p,out var r);

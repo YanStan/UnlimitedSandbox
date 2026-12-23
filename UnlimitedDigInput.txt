@@ -68,3 +68,106 @@
 13:32:04 Blocked by inventory/HUD
 13:32:07 Blocked by inventory/HUD
 13:32:10 Blocked by inventory/HUD
+16:44:16 Blocked by inventory/HUD
+16:54:25 Blocked by inventory/HUD
+16:54:37 Mining Soil with CrabPickaxe elapsed=0,0/2s
+16:54:37 Mining Soil with CrabPickaxe elapsed=0,7/2s
+16:54:38 Mining Soil with CrabPickaxe elapsed=1,4/2s
+16:54:38 Mining complete: Soil
+16:54:40 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:03:32 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:03:33 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:03:33 Mining Soil with CrabPickaxe elapsed=0,1/2s
+17:03:34 Mining Soil with CrabPickaxe elapsed=0,5/2s
+17:03:35 Mining Soil with CrabPickaxe elapsed=1,2/2s
+17:03:35 Mining Soil with CrabPickaxe elapsed=1,9/2s
+17:03:36 Mining complete: Soil
+17:03:36 Mining Soil with CrabPickaxe elapsed=0,4/2s
+17:10:07 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:10:09 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:10:10 Mining Soil with CrabPickaxe elapsed=0,7/2s
+17:10:11 Mining Soil with CrabPickaxe elapsed=1,4/2s
+17:10:11 Mining complete: Soil
+17:10:13 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:10:13 Mining Soil with CrabPickaxe elapsed=0,7/2s
+17:10:14 Mining Soil with CrabPickaxe elapsed=1,4/2s
+17:10:15 Mining complete: Soil
+17:10:16 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:10:17 Mining Soil with CrabPickaxe elapsed=0,7/2s
+17:10:17 Mining Soil with CrabPickaxe elapsed=1,4/2s
+17:10:18 Mining complete: Soil
+17:14:05 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:14:06 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:14:06 Mining Soil with CrabPickaxe elapsed=0,7/2s
+17:14:07 Mining Soil with CrabPickaxe elapsed=1,4/2s
+17:14:08 Mining complete: Soil
+17:14:08 Mining Soil with CrabPickaxe elapsed=0,0/2s
+17:14:09 Mining Soil with CrabPickaxe elapsed=0,7/2s
+17:14:10 Mining Soil with CrabPickaxe elapsed=1,4/2s
+17:14:10 Mining complete: Soil
+17:14:11 Mining Soil with CrabPickaxe elapsed=0,7/2s
+17:14:12 Mining Soil with CrabPickaxe elapsed=1,4/2s
+17:14:12 Mining complete: Soil
+17:15:16 Mining MiststoneOre with CrabPickaxe elapsed=0,0/2s
+17:20:22 Mining Stone with None elapsed=0,0/20s
+18:14:22 Mining Stone with Stone elapsed=0,0/20s
+18:15:20 Mining Stone with Stone elapsed=0,0/20s
+18:15:21 Mining Stone with Stone elapsed=0,5/20s
+18:15:29 Blocked by inventory/HUD
+18:15:35 Blocked by inventory/HUD
+18:15:36 Blocked by inventory/HUD
+18:15:40 Blocked by inventory/HUD
+18:15:42 Blocked by inventory/HUD
+18:15:43 Blocked by inventory/HUD
+18:15:44 Blocked by inventory/HUD
+18:15:52 Blocked by inventory/HUD
+18:15:54 Blocked by inventory/HUD
+18:15:55 Blocked by inventory/HUD
+18:15:57 Blocked by inventory/HUD
+18:15:58 Blocked by inventory/HUD
+18:15:59 Blocked by inventory/HUD
+18:15:59 Blocked by inventory/HUD
+18:16:10 Mining Workbench with IronPickaxe elapsed=0,0/0,8888889s
+18:16:11 Mining Workbench with IronPickaxe elapsed=0,7/0,8888889s
+18:16:11 Mining complete: Workbench
+18:16:14 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:16:15 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:16:15 Mining complete: Stone
+18:16:16 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:16:17 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:16:17 Mining complete: Stone
+18:17:02 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:17:03 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:17:03 Mining complete: Stone
+18:17:04 Mining Stone with IronPickaxe elapsed=0,2/0,8888889s
+18:17:05 Mining complete: Stone
+18:17:05 Mining Stone with IronPickaxe elapsed=0,4/0,8888889s
+18:17:06 Mining complete: Stone
+18:17:15 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:17:15 Mining Stone with IronPickaxe elapsed=0,3/0,8888889s
+18:17:16 Mining complete: Stone
+18:17:17 Mining Stone with IronPickaxe elapsed=0,3/0,8888889s
+18:17:17 Mining complete: Stone
+18:17:19 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:17:20 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:17:20 Mining complete: Stone
+18:17:26 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:17:27 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:17:27 Mining complete: Stone
+18:17:28 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:17:29 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:17:29 Mining complete: Stone
+18:17:30 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:17:31 Mining Stone with IronPickaxe elapsed=0,6/0,8888889s
+18:17:31 Mining complete: Stone
+18:17:32 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:17:32 Mining complete: Stone
+18:17:33 Mining Stone with IronPickaxe elapsed=0,4/0,8888889s
+18:17:33 Mining complete: Stone
+18:17:34 Mining Stone with IronPickaxe elapsed=0,7/0,8888889s
+18:21:05 Blocked by inventory/HUD
+18:24:16 Mining Planks with IronPickaxe elapsed=0,0/0,8888889s
+18:26:22 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:26:23 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+18:36:54 Mining Stone with IronPickaxe elapsed=0,0/0,8888889s
+19:16:52 Blocked by inventory/HUD

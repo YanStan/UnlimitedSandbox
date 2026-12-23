@@ -1187,3 +1187,202 @@
 10:53:16.260 UTC PLAY MODE ExitingPlayMode
 10:53:17.650 UTC PLAY MODE EnteredEditMode
 10:53:17.822 UTC EDITOR UPDATE gapMs=1558 compiling=False updating=False building=False
+10:56:05.125 UTC EDITOR UPDATE gapMs=1434 compiling=False updating=False building=False
+10:56:06.676 UTC EDITOR UPDATE gapMs=1550 compiling=False updating=False building=False
+10:56:17.637 UTC IMPORT CALLBACK imported=1 deleted=0 moved=0 sample=Assets/Settings/Mobile_RPAsset.asset
+10:56:17.660 UTC BUILD EARLIEST PREPROCESS Android
+10:56:18.246 UTC BEGIN LionGuardianFirstPersonArmsSetup.Ensure
+10:56:18.634 UTC END LionGuardianFirstPersonArmsSetup.Ensure ms=385,3
+10:56:18.635 UTC BEGIN LionGuardianJumpSetup.Ensure
+10:56:18.636 UTC BEGIN LionGuardianControllerRepair.Ensure
+10:56:18.671 UTC END LionGuardianControllerRepair.Ensure ms=34,1
+10:56:26.659 UTC END LionGuardianJumpSetup.Ensure ms=8023,6
+10:56:26.661 UTC BEGIN LionGuardianActionSetup.Ensure
+10:56:26.661 UTC BEGIN LionGuardianControllerRepair.Ensure
+10:56:26.667 UTC END LionGuardianControllerRepair.Ensure ms=5,8
+10:56:26.668 UTC STEP73 LionGuardianActionSetup: full action validation
+10:56:26.668 UTC BEGIN LionGuardianActionSetup.LoadPrefab
+10:56:27.011 UTC END LionGuardianActionSetup.LoadPrefab ms=342,0
+10:56:27.015 UTC BEGIN LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1
+10:56:27.375 UTC END LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1 ms=358,5
+10:56:27.375 UTC BEGIN LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2
+10:56:27.627 UTC END LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2 ms=251,2
+10:56:27.627 UTC BEGIN LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3
+10:56:27.923 UTC END LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3 ms=297,1
+10:56:27.925 UTC BEGIN LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4
+10:56:28.211 UTC END LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4 ms=286,5
+10:56:28.211 UTC BEGIN LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5
+10:56:28.452 UTC END LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5 ms=239,8
+10:56:28.452 UTC BEGIN LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6
+10:56:28.778 UTC END LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6 ms=326,1
+10:56:28.778 UTC BEGIN LionGuardianActionSetup.InstallClip Combat07_UpwardThrust
+10:56:29.509 UTC END LionGuardianActionSetup.InstallClip Combat07_UpwardThrust ms=731,6
+10:56:29.509 UTC BEGIN LionGuardianActionSetup.InstallClip Combat08_Horizontal
+10:56:29.820 UTC END LionGuardianActionSetup.InstallClip Combat08_Horizontal ms=309,1
+10:56:29.820 UTC BEGIN LionGuardianActionSetup.InstallClip Combat09_Combo
+10:56:30.432 UTC END LionGuardianActionSetup.InstallClip Combat09_Combo ms=609,0
+10:56:30.432 UTC BEGIN LionGuardianActionSetup.InstallClip Combat10_OutwardSlash
+10:56:30.618 UTC END LionGuardianActionSetup.InstallClip Combat10_OutwardSlash ms=185,3
+10:56:30.618 UTC BEGIN LionGuardianActionSetup.InstallClip Work01_Downward
+10:56:30.820 UTC END LionGuardianActionSetup.InstallClip Work01_Downward ms=201,8
+10:56:30.821 UTC BEGIN LionGuardianActionSetup.VerifyRouting
+10:56:30.821 UTC END LionGuardianActionSetup.VerifyRouting ms=0,1
+10:56:30.821 UTC BEGIN LionGuardianActionSetup.VerifyActualPoses
+10:56:30.869 UTC END LionGuardianActionSetup.VerifyActualPoses ms=48,3
+10:56:30.869 UTC BEGIN LionGuardianActionSetup.Signature73
+10:56:31.520 UTC END LionGuardianActionSetup.Signature73 ms=652,4
+10:56:31.540 UTC STEP74 action cache dirty dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader type=Shader name=Universal Render Pipeline/Lit
+10:56:31.542 UTC END LionGuardianActionSetup.Ensure ms=4880,5
+10:56:31.560 UTC BEGIN MobCatalogEditor.Sync
+10:56:45.466 UTC BEGIN MobCatalogEditor.ValidateIceBindings
+10:56:45.485 UTC END MobCatalogEditor.ValidateIceBindings ms=17,6
+10:56:45.488 UTC BEGIN MobCatalogEditor.BuildGolem
+10:56:46.232 UTC IMPORT CALLBACK imported=5 deleted=0 moved=0 sample=Assets/Animations/Humanoid/GolemMixamoTest.controller, ProjectSettings/QualitySettings.asset, Assets/Settings/UniversalRenderPipelineGlobalSettings.asset, Assets/Settings/Build Profiles/Android™.asset, ProjectSettings/GraphicsSettings.asset
+10:56:46.252 UTC END MobCatalogEditor.BuildGolem ms=764,3
+10:56:46.389 UTC IMPORT CALLBACK imported=1 deleted=0 moved=0 sample=Assets/Resources/Unlimited/MobCatalog.asset
+10:56:46.399 UTC END MobCatalogEditor.Sync ms=14839,2
+10:56:46.401 UTC BEGIN MobCatalogEditor.ValidationSignature
+10:56:46.452 UTC END MobCatalogEditor.ValidationSignature ms=52,3
+10:56:46.452 UTC MobCatalogEditor: successful validation cached
+10:56:46.452 UTC BEGIN CreatureRhinoSetup.Setup
+10:56:47.291 UTC END CreatureRhinoSetup.Setup ms=836,2
+10:56:47.296 UTC BEGIN AssetLayout.Audit
+10:56:47.683 UTC BEGIN AssetLayout.BuildDependencies
+10:57:07.929 UTC END AssetLayout.BuildDependencies ms=20243,9
+10:57:08.133 UTC END AssetLayout.Audit ms=20836,6
+10:57:08.325 UTC BUILD PREPROCESS COMPLETE
+10:57:08.427 UTC IMPORT CALLBACK imported=1 deleted=0 moved=0 sample=Assets/Settings/Mobile_RPAsset.asset
+10:57:35.034 UTC COMPILATION START
+10:57:41.795 UTC COMPILATION FINISH
+10:57:45.432 UTC COMPILATION START
+10:58:11.697 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Assembly-CSharp.dll
+10:58:11.699 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Assembly-CSharp.dll ms=3,3 errors=0 warnings=60
+10:58:11.700 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Autodesk.Fbx.BuildTestAssets.dll
+10:58:11.701 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Autodesk.Fbx.BuildTestAssets.dll ms=0,3 errors=0 warnings=0
+10:58:11.701 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Den.Tools.dll
+10:58:11.701 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Den.Tools.dll ms=0,4 errors=0 warnings=0
+10:58:11.702 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/MapMagic.dll
+10:58:11.702 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/MapMagic.dll ms=0,3 errors=0 warnings=0
+10:58:11.702 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Burst.dll
+10:58:11.702 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Burst.dll ms=0,3 errors=0 warnings=0
+10:58:11.708 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Collections.Tests.CoreCLR.InternalJobNestedPrivate.dll
+10:58:11.709 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Collections.Tests.CoreCLR.InternalJobNestedPrivate.dll ms=0,3 errors=0 warnings=0
+10:58:11.709 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Collections.Tests.CoreCLR.PrivateJobNested.dll
+10:58:11.709 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Collections.Tests.CoreCLR.PrivateJobNested.dll ms=0,3 errors=0 warnings=0
+10:58:11.710 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Collections.Tests.CoreCLR.ProtectedJobNested.dll
+10:58:11.710 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Collections.Tests.CoreCLR.ProtectedJobNested.dll ms=0,3 errors=0 warnings=0
+10:58:11.710 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Collections.Tests.CoreCLR.PublicJobPrivateGeneric.dll
+10:58:11.710 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Collections.Tests.CoreCLR.PublicJobPrivateGeneric.dll ms=0,3 errors=0 warnings=0
+10:58:11.711 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Collections.dll
+10:58:11.711 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Collections.dll ms=0,3 errors=0 warnings=0
+10:58:11.711 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Formats.Fbx.Runtime.dll
+10:58:11.711 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Formats.Fbx.Runtime.dll ms=0,3 errors=0 warnings=0
+10:58:11.712 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.InputSystem.ForUI.dll
+10:58:11.712 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.InputSystem.ForUI.dll ms=0,2 errors=0 warnings=0
+10:58:11.712 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.InputSystem.dll
+10:58:11.713 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.InputSystem.dll ms=0,2 errors=0 warnings=0
+10:58:11.713 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.InternalAPIEngineBridge.004.dll
+10:58:11.713 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.InternalAPIEngineBridge.004.dll ms=0,2 errors=0 warnings=0
+10:58:11.713 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.InternalAPIEngineBridge.ObjectDispatcher.Runtime.dll
+10:58:11.714 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.InternalAPIEngineBridge.ObjectDispatcher.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.714 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.InternalAPIEngineBridge.RenderPipelines.Core.Runtime.Shared.dll
+10:58:11.714 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.InternalAPIEngineBridge.RenderPipelines.Core.Runtime.Shared.dll ms=0,2 errors=0 warnings=0
+10:58:11.714 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Mathematics.dll
+10:58:11.715 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Mathematics.dll ms=0,2 errors=0 warnings=0
+10:58:11.715 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.PathTracing.Runtime.dll
+10:58:11.715 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.PathTracing.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.715 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Profiling.Core.dll
+10:58:11.716 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Profiling.Core.dll ms=0,2 errors=0 warnings=0
+10:58:11.716 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipeline.Universal.ShaderLibrary.dll
+10:58:11.716 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipeline.Universal.ShaderLibrary.dll ms=0,2 errors=0 warnings=0
+10:58:11.716 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.Runtime.Shared.dll
+10:58:11.717 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.Runtime.Shared.dll ms=0,2 errors=0 warnings=0
+10:58:11.717 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.Runtime.dll
+10:58:11.717 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.717 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.ShaderLibrary.dll
+10:58:11.718 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.ShaderLibrary.dll ms=0,2 errors=0 warnings=0
+10:58:11.718 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.GPUDriven.Runtime.dll
+10:58:11.718 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.GPUDriven.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.718 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary.dll
+10:58:11.719 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary.dll ms=0,2 errors=0 warnings=0
+10:58:11.719 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.2D.Runtime.dll
+10:58:11.719 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.2D.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.719 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Config.Runtime.dll
+10:58:11.719 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Config.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.720 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Runtime.dll
+10:58:11.720 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.720 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Shaders.dll
+10:58:11.720 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Shaders.dll ms=0,3 errors=0 warnings=0
+10:58:11.721 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.SurfaceCache.Runtime.dll
+10:58:11.721 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.SurfaceCache.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.721 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.TextMeshPro.dll
+10:58:11.721 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.TextMeshPro.dll ms=0,2 errors=0 warnings=0
+10:58:11.722 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.Timeline.dll
+10:58:11.722 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.Timeline.dll ms=0,2 errors=0 warnings=0
+10:58:11.722 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/Unity.UnifiedRayTracing.Runtime.dll
+10:58:11.723 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/Unity.UnifiedRayTracing.Runtime.dll ms=0,2 errors=0 warnings=0
+10:58:11.723 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/UnityEngine.UI.dll
+10:58:11.723 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/UnityEngine.UI.dll ms=0,2 errors=0 warnings=0
+10:58:11.723 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/glTFast.Documentation.Examples.dll
+10:58:11.723 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/glTFast.Documentation.Examples.dll ms=0,2 errors=0 warnings=0
+10:58:11.723 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/glTFast.Export.dll
+10:58:11.723 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/glTFast.Export.dll ms=0,3 errors=0 warnings=0
+10:58:11.723 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/glTFast.Newtonsoft.dll
+10:58:11.723 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/glTFast.Newtonsoft.dll ms=0,3 errors=0 warnings=0
+10:58:11.723 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/glTFast.dll
+10:58:11.723 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/glTFast.dll ms=0,2 errors=0 warnings=0
+10:58:11.723 UTC ASSEMBLY BEGIN Library/Bee/PlayerScriptAssemblies/glTFast.dots.dll
+10:58:11.723 UTC ASSEMBLY END Library/Bee/PlayerScriptAssemblies/glTFast.dots.dll ms=0,2 errors=0 warnings=0
+10:58:11.727 UTC COMPILATION FINISH
+11:11:37.005 UTC BUILD REPORT result=Succeeded time=00:00:00 bytes=0
+11:11:37.031 UTC BUILD STEP depth=0 ms=0,0 Build player
+11:11:37.031 UTC BUILD STEP depth=1 ms=7,1 Call PrepareForBuild callbacks
+11:11:37.031 UTC BUILD STEP depth=1 ms=50,6 Call internal build started callbacks
+11:11:37.032 UTC BUILD STEP depth=1 ms=51282,4 Preprocess Player
+11:11:37.032 UTC BUILD STEP depth=1 ms=3,9 Save scenes before build
+11:11:37.032 UTC BUILD STEP depth=1 ms=19339,3 Prepare For Build
+11:11:37.032 UTC BUILD STEP depth=1 ms=40642,6 ProducePlayerScriptAssemblies
+11:11:37.032 UTC BUILD STEP depth=2 ms=29163,8 Prebuild Cleanup and Recompile
+11:11:37.032 UTC BUILD STEP depth=3 ms=28709,5 Compile scripts
+11:11:37.032 UTC BUILD STEP depth=3 ms=109,2 Generate and validate platform script types
+11:11:37.032 UTC BUILD STEP depth=1 ms=1666,5 Verify Build setup
+11:11:37.032 UTC BUILD STEP depth=2 ms=91,8 GetUnityAssemblies
+11:11:37.032 UTC BUILD STEP depth=2 ms=78,5 GetPlayerAssemblies
+11:11:37.032 UTC BUILD STEP depth=2 ms=1420,4 Check old data build
+11:11:37.036 UTC BUILD STEP depth=1 ms=12,8 Prepare assets for target platform
+11:11:37.036 UTC BUILD STEP depth=1 ms=46,8 Prepare splash screen
+11:11:37.036 UTC BUILD STEP depth=1 ms=615,3 Build scripts DLLs
+11:11:37.036 UTC BUILD STEP depth=2 ms=109,6 GetSystemAssemblies
+11:11:37.036 UTC BUILD STEP depth=1 ms=30570,2 Building scenes
+11:11:37.037 UTC BUILD STEP depth=2 ms=30570,0 Building scene Assets/Scenes/MainScene.unity
+11:11:37.037 UTC BUILD STEP depth=1 ms=11721,2 Build GlobalGameManagers file
+11:11:37.037 UTC BUILD STEP depth=1 ms=68414,5 Writing asset files
+11:11:37.037 UTC BUILD STEP depth=2 ms=8370,8 Packaging assets - globalgamemanagers.assets
+11:11:37.037 UTC BUILD STEP depth=2 ms=34805,6 Packaging assets - resources.assets
+11:11:37.037 UTC BUILD STEP depth=2 ms=24975,3 Packaging assets - sharedassets0.assets = additional assets for scene 0: Assets/Scenes/MainScene.unity
+11:11:37.037 UTC BUILD STEP depth=1 ms=2802,5 Building Resources/unity_builtin_extra
+11:11:37.037 UTC BUILD STEP depth=1 ms=51641,6 Creating compressed player package
+11:11:37.037 UTC BUILD STEP depth=1 ms=2304,1 Write data build dirty tracking information
+11:11:37.037 UTC BUILD STEP depth=1 ms=606781,3 Postprocess built player
+11:11:37.040 UTC BUILD STEP depth=2 ms=7,8 Initializing
+11:11:37.041 UTC BUILD STEP depth=2 ms=1,9 Check gradle project collisions
+11:11:37.041 UTC BUILD STEP depth=2 ms=2,6 Preparing banner
+11:11:37.041 UTC BUILD STEP depth=2 ms=112,2 Setup incremental player build
+11:11:37.041 UTC BUILD STEP depth=2 ms=403026,1 Incremental player build
+11:11:37.042 UTC BUILD STEP depth=2 ms=154,0 Report output files
+11:11:37.042 UTC BUILD STEP depth=2 ms=3,2 Calling IPostGenerateGradleAndroidProject callbacks
+11:11:37.042 UTC BUILD STEP depth=2 ms=16,8 Validate Gradle Project
+11:11:37.042 UTC BUILD STEP depth=2 ms=0,6 Unity Services Symbol Upload
+11:11:37.042 UTC BUILD STEP depth=2 ms=172293,5 Building Gradle project
+11:11:37.042 UTC BUILD STEP depth=2 ms=0,5 Building Gradle Symbols
+11:11:37.042 UTC BUILD STEP depth=2 ms=11,6 Processing Mapping File
+11:11:37.042 UTC BUILD STEP depth=2 ms=23071,6 Moving output package(s)
+11:11:37.042 UTC BUILD STEP depth=2 ms=93,1 Checking Symbols size
+11:11:37.042 UTC BUILD STEP depth=1 ms=0,0 Call Post-Process callbacks
+11:11:39.010 UTC EDITOR UPDATE gapMs=927733 compiling=False updating=False building=False
+19:31:52.381 UTC EDITOR UPDATE gapMs=116210594 compiling=False updating=False building=False
+19:31:55.687 UTC EDITOR UPDATE gapMs=2814 compiling=False updating=False building=False
+19:31:57.679 UTC EDITOR UPDATE gapMs=1992 compiling=False updating=False building=False
+19:32:49.367 UTC EDITOR UPDATE gapMs=2369 compiling=False updating=False building=False
+19:33:07.878 UTC EDITOR QUITTING
+19:34:07.975 UTC IMPORT CALLBACK imported=1 deleted=0 moved=0 sample=ProjectSettings/QualitySettings.asset

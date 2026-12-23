@@ -11,6 +11,7 @@ namespace Unlimited
     public sealed class WorldStartupGate : MonoBehaviour
     {
         public static bool Loading { get; private set; }
+        public static bool CoverActive111 { get; private set; }
         GameObject screen;
         Text label;
         float began, nextLog;
@@ -22,11 +23,11 @@ namespace Unlimited
         float Elapsed75=>StartupDiagnostics.ElapsedSeconds75;
         internal bool DeadlineReached75=>Elapsed75>=TargetSeconds75;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetState(){Loading=false;}
+        static void ResetState(){Loading=false;CoverActive111=false;}
 
         internal void Begin()
         {
-            started=true;Loading=true;began=Time.unscaledTime;nextLog=began;
+            started=true;Loading=true;CoverActive111=true;began=Time.unscaledTime;nextLog=began;
             targetReported75=false;
             StartupDiagnostics.Mark("WorldStartupGate.Begin STEP75 criticalRadius=2m target=20s; no unsafe timeout");
             screen=new GameObject("Unlimited - world loading",typeof(RectTransform),
@@ -138,10 +139,38 @@ namespace Unlimited
         internal void Recenter(){diagnosticDetail=null;}
         internal void WaitingForFloor(){Report("Waiting for a stable player floor");}
 
+        internal void ResumeWorld109()
+        {
+            // Some runtime systems wait for Loading=false. Keep the opaque
+            // canvas until the player has passed runtime movement checks.
+            Loading=false;
+            if(label) label.text="Preparing controls...";
+        }
+
+        internal void ControlWait110(string reason) => Report(reason);
+
+        // Independent opaque fallback, rendered even if another runtime UI
+        // changes canvas ordering. Does not pause the streaming simulation.
+        void OnGUI()
+        {
+            if (!started) return;
+            int oldDepth = GUI.depth;
+            Color oldColor = GUI.color;
+            GUI.depth = -32768;
+            GUI.color = new Color(.035f,.055f,.075f,1f);
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(18,Screen.height/25) };
+            GUI.Label(new Rect(0,Screen.height*.36f,Screen.width,Screen.height*.12f),"UNLIMITED",style);
+            style.fontSize = Mathf.Max(14,Screen.height/42);
+            GUI.Label(new Rect(0,Screen.height*.49f,Screen.width,Screen.height*.12f),label ? label.text : "Loading world...",style);
+            GUI.color = oldColor; GUI.depth = oldDepth;
+        }
+
         internal void Complete()
         {
             if(!started)return;
-            started=false;Loading=false;
+            started=false;Loading=false;CoverActive111=false;
             if(screen){screen.SetActive(false);Destroy(screen);}
             Debug.Log("[WorldStartup] Ready after "+Elapsed75.ToString("F1")+" seconds.",this);
             StartupDiagnostics.Mark("STEP75 critical startup completed elapsed="+Elapsed75.ToString("F1")+"s target="+TargetSeconds75+"s");
@@ -150,7 +179,7 @@ namespace Unlimited
         }
         void OnDestroy()
         {
-            if(started){Loading=false;if(screen)Destroy(screen);}
+            if(started){Loading=false;CoverActive111=false;if(screen)Destroy(screen);}
         }
     }
 }

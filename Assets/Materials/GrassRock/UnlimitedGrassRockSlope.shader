@@ -17,6 +17,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
         _TransitionNoise ("Boundary Irregularity Degrees", Range(0,20)) = 4
         _TransitionScale ("Boundary Noise Scale", Range(0.001,1)) = 0.035
         _WorldScale ("Rock World Pattern Scale", Float) = 1
+        _GrassExposure ("Grass brightness", Range(0.5,2)) = 1.30
         _RockBrightness ("Rock Brightness", Range(0.1,3)) = 1
         _FarStart ("Full Detail Until (meters)", Range(10,1000)) = 120
         _FarEnd ("Simplified Beyond (meters)", Range(20,2000)) = 180
@@ -38,6 +39,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
             #pragma multi_compile_fog
             #pragma multi_compile_local _ UNLIMITED_DENSITY_DEEP_ROCK
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_HybridHoleTexture);
             // STEP77: global linear albedo, shared by all terrain/density materials.
@@ -58,6 +60,7 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 float _TransitionNoise;
                 float _TransitionScale;
                 float _WorldScale;
+                float _GrassExposure;
                 float _RockBrightness;
                 float _FarStart;
                 float _FarEnd;
@@ -124,109 +127,64 @@ Shader "Unlimited/Grass Rock Slope Blend"
 
             #include "../DensityDeepRock.hlsl"
 
-            float FilteredGrassNoise(float3 p, float frequency, float footprint, float average)
+            // World-space variation independent of the repeating blade texture.
+            float MeadowNoise(float2 p)
             {
-                float weight = 1.0 - smoothstep(0.35, 0.85, footprint * frequency);
-                UNITY_BRANCH
-                if (weight <= 0.0) return average;
-                return lerp(average, noise3(p), weight);
+                float2 i = floor(p);
+                float2 f = frac(p);
+                f = f*f*(3.0-2.0*f);
+                // Hash the corners without a short period along the world axes.
+                float4 a = frac((i.x + float4(0,1,0,1))*0.1031);
+                float4 b = frac((i.y + float4(0,0,1,1))*0.11369);
+                float4 t = (a+19.19)*(b+7.13);
+                float4 h = frac((a+t)*(b+t));
+                return lerp(lerp(h.x,h.y,f.x),lerp(h.z,h.w,f.x),f.y);
             }
 
-            float3 GrassColor(float3 P, float footprint)
-            {
-                float macro = noise3(P * 2.8 + float3(4.1,1.7,8.2));
-                float mid = FilteredGrassNoise(P * 13.0 + float3(7.3,2.1,5.8), 13.0, footprint, 0.5);
-                float fine = FilteredGrassNoise(P * 65.0 + float3(2.7,9.1,3.4), 65.0, footprint, 0.5);
-                float micro = FilteredGrassNoise(P * 150.0 + float3(8.2,4.3,1.6), 150.0, footprint, 0.5);
-                // Original Babylon colors.
-                float3 darkGreen = float3(0.105, 0.155, 0.045);
-                float3 baseGreen = float3(0.245, 0.335, 0.095);
-                float3 lightGreen = float3(0.39, 0.46, 0.15);
-                float3 yellowGreen = float3(0.48, 0.49, 0.19);
-
-                float broad = clamp(
-                    (macro - 0.28) * 1.35,
-                    0.0,
-                    1.0
-                );
-
-                float variation =
-                    (macro - 0.5) * 0.34 +
-                    (mid - 0.5) * 0.23 +
-                    (fine - 0.5) * 0.17;
-
-                float3 color = lerp(
-                    darkGreen,
-                    baseGreen,
-                    0.58 + broad * 0.25
-                );
-
-                color = lerp(
-                    color,
-                    lightGreen,
-                    clamp((mid - 0.60) * 0.65, 0.0, 0.35)
-                );
-
-                color = lerp(
-                    color,
-                    yellowGreen,
-                    clamp((macro - 0.76) * 0.55, 0.0, 0.16)
-                );
-
-                color *= 0.88 + variation;
-                color *= 0.91 + micro * 0.18;
-
-                // Fine irregular grass-like flecks.
-                float darkWeight = 1.0 - smoothstep(0.35, 0.85, footprint * 105.0);
-                float brightWeight = 1.0 - smoothstep(0.35, 0.85, footprint * 210.0);
-                float dark = 0.100351;
-                float bright = 0.057733;
-                UNITY_BRANCH
-                if (darkWeight > 0.0) {
-                    float fleck = noise3(P * 105.0 + float3(17.2, 3.8, 11.4));
-                    dark = lerp(dark, 1.0 - smoothstep(0.16, 0.34, fleck), darkWeight);
-                }
-                UNITY_BRANCH
-                if (brightWeight > 0.0) {
-                    float fleck2 = noise3(P * 210.0 + float3(3.2, 14.8, 6.1));
-                    bright = lerp(bright, smoothstep(0.72, 0.88, fleck2), brightWeight);
-                }
-
-                color = lerp(
-                    color,
-                    color * float3(0.48, 0.53, 0.30),
-                    dark * 0.28
-                );
-
-                color = lerp(
-                    color,
-                    float3(0.53, 0.57, 0.25),
-                    bright * 0.17
-                );
-
-
-                return color;
-            }
-            // Two world-aligned lookups decorrelate the repeating 2 m tile.
-            // Add only a subtle second pattern: retain primary micro-detail
-            // instead of averaging it away. Both use explicit pre-branch gradients.
-            float2 GrassRotate77(float2 q)
-            {
-                return float2(0.8*q.x+0.6*q.y,-0.6*q.x+0.8*q.y)*0.873;
-            }
             float3 GrassBaked77(float2 worldXZ, float2 dx, float2 dy)
             {
-                float2 uv=worldXZ*0.5;
-                float3 primary=SAMPLE_TEXTURE2D_GRAD(_UnlimitedGrassBaked77,sampler_UnlimitedGrassBaked77,uv,dx,dy).rgb;
-                float3 secondary=SAMPLE_TEXTURE2D_GRAD(_UnlimitedGrassBaked77,sampler_UnlimitedGrassBaked77,
-                    GrassRotate77(uv)+float2(0.371,0.719),GrassRotate77(dx),GrassRotate77(dy)).rgb;
-                return saturate(primary+(secondary-float3(0.1776980,0.2438300,0.0700521))*0.25);
+                // dx and dy are half the world derivatives. Preserve blade edges.
+                float g = SAMPLE_TEXTURE2D_GRAD(_UnlimitedGrassBaked77,sampler_UnlimitedGrassBaked77,
+                    worldXZ*0.25,dx*0.36,dy*0.36).g;
+                #if defined(UNITY_COLORSPACE_GAMMA)
+                    g = SRGBToLinear(float3(g,g,g)).g;
+                #endif
+                float blade = clamp((g-0.245)*3.2,-0.85,1.0);
+                float2 q = float2(0.8*worldXZ.x+0.6*worldXZ.y,0.8*worldXZ.y-0.6*worldXZ.x);
+                float broad = MeadowNoise(q*0.14+float2(7.2,3.8));
+                float patchiness = MeadowNoise(worldXZ*0.72+float2(2.7,9.1));
+                float tuft = MeadowNoise(q*2.8+float2(4.1,8.2));
+                float dry = smoothstep(0.28,0.76,0.55*broad+0.30*patchiness+0.15*tuft);
+                // Compress clump and patch contrast around their midpoint, leaving the blade mask intact.
+                tuft = lerp(0.5,tuft,0.45);
+                patchiness = lerp(0.5,patchiness,0.45);
+                float dryWeight = lerp(0.30,dry*dry,0.45);
+                float variation = (tuft-0.5)*0.36 + (patchiness-0.5)*0.18 + blade*0.34;
+
+                // Original procedural GrassColor palette, in linear space.
+                float3 darkGreen = float3(0.105,0.155,0.045);
+                float3 baseGreen = float3(0.245,0.335,0.095);
+                float3 lightGreen = float3(0.39,0.46,0.15);
+                float3 yellowGreen = float3(0.48,0.49,0.19);
+                float3 col = lerp(darkGreen,baseGreen,saturate(0.58+0.25*tuft+0.23*blade));
+                col = lerp(col,lightGreen,0.18*saturate((tuft-0.50)*2.5+blade));
+                col = lerp(col,yellowGreen,0.32*dryWeight+0.12*saturate(blade));
+                col *= max(0.35,0.79+variation);
+                col = lerp(col,float3(0.53,0.57,0.25),0.17*smoothstep(0.55,0.95,blade));
+                // Linear luminance contrast around the meadow midtone, then +50% exposure.
+                // Scale RGB together to preserve hue. Protect the darkest blades.
+                float grassY = dot(col,float3(0.2126,0.7152,0.0722));
+                float contrastY = 0.23 + (grassY - 0.23) * 1.5;
+                col *= 1.5 * max(0.70, contrastY / max(grassY,0.0001));
+                #if defined(UNITY_COLORSPACE_GAMMA)
+                    col = LinearToSRGB(col);
+                #endif
+                return col;
             }
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 P = input.worldPos;
                 float3 oreDx=ddx(P)*0.5,oreDy=ddy(P)*0.5;
-                float footprint = max(length(ddx(P)), length(ddy(P)));
                 if (_HybridHoleEnabled > 0.5) {
                     float2 uv = (P.xz - _HybridHoleRect.xy) / _HybridHoleRect.zw;
                     int2 pixel = (int2)clamp(floor(uv * _HybridHoleResolution), 0, _HybridHoleResolution - 1);
@@ -244,13 +202,6 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 }
                 #endif
                 float3 delta = GetCameraPositionWS() - P;
-                // Original procedural grass at full detail in the foreground.
-                // Start filtering only beyond the original 120 m detail radius.
-                // Clamp older material values so stale settings cannot blur nearby grass.
-                float detailStart = max(120.0, _FarStart);
-                float detailEnd = max(detailStart + 60.0, _FarEnd);
-                float detailFade = smoothstep(detailStart, detailEnd, length(delta));
-                float grassFootprint = footprint * detailFade;
                 float startAngle = min(_RockStart, _RockEnd - 0.1);
                 float endAngle = max(startAngle + 0.1, _RockEnd);
                 float w = 1.0 - smoothstep(cos(radians(endAngle)), cos(radians(startAngle)), N.y);
@@ -274,15 +225,12 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 float3 rockLit = 0;
                 UNITY_BRANCH
                 if (w < 1.0) {
-                    float3 grassColor;
-                    // Entire draw call uses the baked path when the imported
-                    // resource was bound. Old procedural grass is a safety fallback.
+                    float3 grassColor = 1.5 * float3(0.177698,0.243830,0.070052);
                     UNITY_BRANCH
                     if (_UnlimitedGrassBaked77Ready > 0.5)
                         grassColor = GrassBaked77(P.xz,oreDx.xz,oreDy.xz);
-                    else
-                        grassColor = GrassColor(P,grassFootprint);
-                    grassLit = grassColor * ((0.22+0.18*saturate(N.y)).xxx + ml.color*(diffuse*1.15)) + (pow(nh,48.0)*0.035).xxx;
+                    float3 grassLight = min(ml.color, float3(1.0,1.0,1.0));
+                    grassLit = grassColor * (_GrassExposure * (0.39 + 0.61 * diffuse * grassLight));
                 }
                 UNITY_BRANCH
                 if (w > 0.0) {
@@ -294,6 +242,15 @@ Shader "Unlimited/Grass Rock Slope Blend"
                 if(soil>0.001) {
                     float3 axes=abs(N); axes*=axes; axes/=max(dot(axes,float3(1,1,1)),.0001);
                     float3 dirt=SAMPLE_TEXTURE2D(_ExcavatedSoil,sampler_ExcavatedSoil,P.zy).rgb*axes.x + SAMPLE_TEXTURE2D(_ExcavatedSoil,sampler_ExcavatedSoil,P.xz).rgb*axes.y + SAMPLE_TEXTURE2D(_ExcavatedSoil,sampler_ExcavatedSoil,P.xy).rgb*axes.z;
+                    // Keep the texture luminance detail and shift orange soil toward roasted coffee.
+                    #if defined(UNITY_COLORSPACE_GAMMA)
+                        dirt = SRGBToLinear(dirt);
+                    #endif
+                    float soilLuma = dot(dirt,float3(0.2126,0.7152,0.0722));
+                    dirt = soilLuma * float3(0.94,0.52,0.335);
+                    #if defined(UNITY_COLORSPACE_GAMMA)
+                        dirt = LinearToSRGB(dirt);
+                    #endif
                     soil=smoothstep(0,1,soil);
                     surface=lerp(surface,dirt*((.22+.18*saturate(N.y)).xxx+ml.color*(diffuse*1.15)),soil);
                 }
