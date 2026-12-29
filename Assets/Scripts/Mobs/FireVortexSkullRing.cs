@@ -6,13 +6,44 @@ namespace Unlimited.Mobs
 {
     public sealed class FireVortexSkullRing : MonoBehaviour
     {
+        static GameObject cachedPrefab119;
+        static AnimationClip cachedJaw119;
+        static bool resourcesLoaded119;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCache119()
+        {
+            cachedPrefab119 = null;
+            cachedJaw119 = null;
+            resourcesLoaded119 = false;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Preload119() => Warmup119();
+
+        public static void Warmup119()
+        {
+            if (resourcesLoaded119) return;
+            cachedPrefab119 = Resources.Load<GameObject>("FireVortex/SkullRing");
+            AnimationClip clip = null;
+            foreach (var c in Resources.LoadAll<AnimationClip>("FireVortex/SkullRing"))
+                if (c.name.Contains("Open Close Jaw")) { clip = c; break; }
+#if UNITY_EDITOR
+            if (!clip) foreach (var a in UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Resources/FireVortex/SkullRing.glb"))
+                if (a is AnimationClip c && c.length > 0 && !c.name.StartsWith("__preview__")) { clip = c; break; }
+#endif
+            cachedJaw119 = clip;
+            resourcesLoaded119 = true;
+        }
+
         Transform ring;
         PlayableGraph graph;
         Material fire;
         Vector3 angles;
         public static void Attach(Transform root, Transform visual, Material source)
         {
-            var prefab = Resources.Load<GameObject>("FireVortex/SkullRing");
+            Warmup119();
+            var prefab = cachedPrefab119;
             if (!prefab || !source) { Debug.LogWarning("[FireVortex] Skull ring asset or fire material missing"); return; }
             var renderers = visual.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0) return;
@@ -38,13 +69,7 @@ namespace Unlimited.Mobs
                 r.sharedMaterial = component.fire;
                 r.updateWhenOffscreen = true;
             }
-            AnimationClip clip = null;
-            foreach (var c in Resources.LoadAll<AnimationClip>("FireVortex/SkullRing"))
-                if (c.name.Contains("Open Close Jaw")) { clip = c; break; }
-#if UNITY_EDITOR
-            if (!clip) foreach (var a in UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Resources/FireVortex/SkullRing.glb"))
-                if (a is AnimationClip c && c.length > 0 && !c.name.StartsWith("__preview__")) { clip = c; break; }
-#endif
+            AnimationClip clip = cachedJaw119;
             if (!clip) { Debug.LogWarning("[FireVortex] Jaw animation not imported"); return; }
             var animator = model.GetComponent<Animator>();
             if (!animator) animator = model.AddComponent<Animator>();
@@ -65,6 +90,7 @@ namespace Unlimited.Mobs
         float duration, elapsed;
         void LateUpdate()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.fireRingLate");
             angles += new Vector3(23f, 47f, 31f) * Time.deltaTime;
             angles = new Vector3(angles.x % 360f, angles.y % 360f, angles.z % 360f);
             ring.localRotation = Quaternion.Euler(angles);

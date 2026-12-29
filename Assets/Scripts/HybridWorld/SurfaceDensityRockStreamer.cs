@@ -41,6 +41,9 @@ namespace Unlimited.HybridWorld
         {
             public int x,z;
             public bool exhausted;
+            // Missing/false in older JSON: preserve the exact old rock field
+            // and anchor for previously mined or depleted boulders.
+            public bool outcrop121;
             public ItemId resource;
             public List<SurfaceDensityRock.Cut> cuts=new List<SurfaceDensityRock.Cut>();
         }
@@ -247,6 +250,8 @@ namespace Unlimited.HybridWorld
             float distance=DistanceSquared(p,player);
             if(distance>radius*radius) return false;
             var form=MakeForm(key);
+            edits.TryGetValue(key,out var record);
+            form.outcrop121=record==null||record.outcrop121;
             if(!Sample(p.x,p.z,out var tile,out float ground,out float slope)) return false;
             bool legacyFits=slope<=maxSlope;
             p.y=ground;
@@ -274,11 +279,15 @@ namespace Unlimited.HybridWorld
             // cannot bury the whole boulder beneath the mountainside.
             float anchor=low+form.radii.y*.57f;
             if(!legacyFits)anchor=Mathf.Max(anchor,ground-form.radii.y*.20f);
+            // Untouched outcrops are rooted into the terrain, not perched
+            // on top. At steep sites the central height prevents burial.
+            // Do not move any old mined rock: cuts are local to this anchor.
+            if(form.outcrop121)
+                anchor=Mathf.Max(low+form.radii.y*.28f,ground-form.radii.y*.12f);
             Vector3 center=new Vector3(p.x,anchor,p.z);
             var go=new GameObject("Surface density rock "+key.x+","+key.y);
             go.transform.SetParent(transform,true); go.transform.position=center;
             var rock=go.AddComponent<SurfaceDensityRock>();
-            edits.TryGetValue(key,out var record);
             // A dedicated salt keeps type stable without changing position, shape or density.
             // Legacy edited gravel retains its type so saved cuts cannot yield new ore.
             ItemId resource=record!=null?(record.resource==ItemId.MiststoneOre?ItemId.MiststoneOre:ItemId.Gravel):
@@ -298,7 +307,7 @@ namespace Unlimited.HybridWorld
         internal void Record(Vector2Int key,SurfaceDensityRock.Cut cut,bool exhausted,ItemId resource)
         {
             if(!edits.TryGetValue(key,out var r))
-            { r=new RockRecord{x=key.x,z=key.y}; edits.Add(key,r); }
+            { r=new RockRecord{x=key.x,z=key.y,outcrop121=true}; edits.Add(key,r); }
             r.exhausted=exhausted;r.resource=resource;
             if(exhausted) { r.cuts.Clear(); Remove(key); }
             else r.cuts.Add(cut);

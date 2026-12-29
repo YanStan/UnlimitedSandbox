@@ -25,7 +25,7 @@ namespace Unlimited.Items
         internal readonly InventoryModel Model=new InventoryModel();
         internal int CraftWidth { get; private set; }=2;
         internal bool Opened => open;
-        bool open, dirty, saveBlocked;
+        bool open, dirty, saveBlocked, sessionCheckpointWritten;
         bool mistStoneNext;
         bool flintNext;
         int foxDeathsSincePelt;
@@ -98,9 +98,7 @@ namespace Unlimited.Items
         {
             if(instance && instance!=this) { enabled=false; return; }
             instance=this;
-            string scene=gameObject.scene.name;
-            foreach(char c in Path.GetInvalidFileNameChars())scene=scene.Replace(c,'_');
-            savePath=Path.Combine(Application.persistentDataPath,"HybridWorld",scene+"_Inventory_v1.json");
+            savePath=InventorySavePath(gameObject.scene.name);
             worldRoot=new GameObject("Unlimited Inventory World");
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(worldRoot,gameObject.scene);
             Load();
@@ -1171,17 +1169,238 @@ namespace Unlimited.Items
         {
             if(liveDrops.TryGetValue(drop,out var go)){if(go){go.SetActive(false);Destroy(go);}liveDrops.Remove(drop);}
         }
+        static string InventorySaveDirectory => Path.Combine(Application.persistentDataPath,"HybridWorld");
+        static string InventorySavePath(string scene)
+        {
+            foreach(char c in Path.GetInvalidFileNameChars())scene=scene.Replace(c,'_');
+            return Path.Combine(InventorySaveDirectory,scene+"_Inventory_v1.json");
+        }
+        static SaveData ReadInventorySnapshot(string candidate)
+        {
+            var data=JsonUtility.FromJson<SaveData>(File.ReadAllText(candidate));
+            if(data==null||data.version!=1||data.slots==null||data.slots.Length!=36||data.craft==null||data.craft.Length!=9)
+                throw new IOException("Invalid inventory save: "+candidate);
+            return data;
+        }
+        static int CountStacks(ItemStack[] items)
+        {
+            int count=0;
+            if(items!=null)foreach(var i in items)if(!i.Empty)count++;
+            return count;
+        }
+        static int CarriedStacks(SaveData s)=>CountStacks(s.slots)+CountStacks(s.craft)+CountStacks(s.armor)+(s.held.Empty?0:1);
+        static int PlacedCount(SaveData s)
+        {
+            int count=0;
+            if(s.blocks!=null)foreach(var b in s.blocks)if(b!=null&&ItemCatalog.Placeable(b.item))count++;
+            return count;
+        }
+        static int DropCount(SaveData s)
+        {
+            int count=0;
+            if(s.drops!=null)foreach(var d in s.drops)if(d!=null&&ItemCatalog.Valid(d.item)&&d.amount>0&&!d.Expired(DateTime.UtcNow.Ticks))count++;
+            return count;
+        }
+        static string SnapshotInfo(SaveData s) =>
+            "carried stacks="+CarriedStacks(s)+", placed blocks="+PlacedCount(s)+", dropped stacks="+DropCount(s);
+
+        // Append-only checkpoints, once per dirty play session. Preserve the
+        // original primary AND its alternate generations before the next write.
+        // No world reset, no inventory format/name change, no pruning of history.
+        static string ArchiveInventoryFiles(string path)
+        {
+            string directory=null;
+            foreach(string candidate in new[]{path,path+".bak",path+".tmp"})
+            {
+                if(!File.Exists(candidate))continue;
+                if(directory==null)
+                {
+                    directory=Path.Combine(Path.GetDirectoryName(path),"InventoryRecovery",
+                        DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+"-"+Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(directory);
+                }
+                File.Copy(candidate,Path.Combine(directory,Path.GetFileName(candidate)),false);
+            }
+            return directory;
+        }
+        static SaveData RecoverUnexpectedEmptySnapshot(string path,SaveData current)
+        {
+            // Never roll back a populated save or combine two conflicting saves.
+            // Simultaneously losing inventory and every placed object is the
+            // specific recovery case. Require BOTH in a validated same-scene
+            // alternative. Keep every previous generation before promoting it.
+            if(CarriedStacks(current)!=0 || PlacedCount(current)!=0 || DropCount(current)!=0)return current;
+            string best=null;SaveData recovered=null;DateTime newest=DateTime.MinValue;
+            foreach(string candidate in new[]{path+".bak",path+".tmp"})
+            {
+                if(!File.Exists(candidate))continue;
+                SaveData data;
+                try{data=ReadInventorySnapshot(candidate);}
+                catch(Exception e){Debug.LogWarning("[Inventory] Skipped invalid recovery candidate "+candidate+": "+e.Message);continue;}
+                if(CarriedStacks(data)==0||PlacedCount(data)==0)continue;
+                var stamp=File.GetLastWriteTimeUtc(candidate);
+                if(best==null||stamp>newest){best=candidate;recovered=data;newest=stamp;}
+            }
+            if(best==null)return current;
+            string archive=ArchiveInventoryFiles(path);
+            Unlimited.ProgressSaveFile.RestoreValidatedCopy(best,path);
+            Debug.LogWarning("[Inventory] Recovered unexpectedly empty save from "+best+" ("+SnapshotInfo(recovered)+"). Previous generations preserved in "+archive);
+            return recovered;
+        }
+#if UNITY_EDITOR
+        // Explicit, one-shot compensation. No automatic grant on load and no
+        // inventory, placed-block, chest, furnace or crafting-state reset.
+        [UnityEditor.MenuItem("Unlimited/Recovery/Grant 3 Beetle Sets and 5 Mantis Swords")]
+        static void GrantCompensationEquipmentMenu()
+        {
+            var inv=instance;
+            if(!UnityEditor.EditorApplication.isPlaying || !inv || inv.view==null ||
+                Unlimited.WorldStartupGate.Loading || (inv.player && inv.player.IsWaitingForWorld))
+            {
+                UnityEditor.EditorUtility.DisplayDialog("Grant equipment",
+                    "Enter Play Mode and wait until the player is ready.","OK");
+                return;
+            }
+            if(inv.saveBlocked || string.IsNullOrEmpty(inv.savePath))
+            {
+                UnityEditor.EditorUtility.DisplayDialog("Grant equipment",
+                    "The existing inventory save is protected after a load error. Restore a valid snapshot first.","OK");
+                return;
+            }
+            // Build the entire grant in a detached array. Nothing in the live
+            // inventory changes unless all 17 independent items can fit.
+            var next=(ItemStack[])inv.Model.slots.Clone();
+            var equipment=new List<ItemId>(17);
+            for(int i=0;i<3;i++)
+            {
+                equipment.Add(ItemId.BeetleHelmet);
+                equipment.Add(ItemId.BeetleChest);
+                equipment.Add(ItemId.BeetleLeggings);
+                equipment.Add(ItemId.BeetleBoots);
+            }
+            for(int i=0;i<5;i++)equipment.Add(ItemId.MantisSword);
+            int free=0;
+            foreach(var slot in next)if(slot.Empty && slot.amount<=0)free++;
+            if(free<equipment.Count)
+            {
+                UnityEditor.EditorUtility.DisplayDialog("Grant equipment",
+                    "Requires 17 empty backpack slots. Available: "+free+". No items were added.","OK");
+                return;
+            }
+            if(!UnityEditor.EditorUtility.DisplayDialog("Grant equipment",
+                "Add 3 complete Beetle armor sets and 5 Mantis swords at full durability? This adds 17 items without replacing existing equipment.",
+                "Add and save","Cancel"))return;
+            int index=0;
+            for(int i=0;i<next.Length && index<equipment.Count;i++)
+                if(next[i].Empty && next[i].amount<=0)
+                    next[i]=new ItemStack(equipment[index++],1);
+            try
+            {
+                // Retain a separate checkpoint immediately before the grant.
+                // If the checkpoint fails, do NOT modify the live inventory.
+                string checkpoint=ArchiveInventoryFiles(inv.savePath);
+                if(checkpoint!=null)Debug.Log("[Inventory] Pre-grant checkpoint: "+checkpoint);
+            }
+            catch(Exception e)
+            {
+                Debug.LogError("[Inventory] Grant cancelled: "+e.Message);
+                UnityEditor.EditorUtility.DisplayDialog("Grant cancelled",
+                    "Could not protect the previous save. No items were added. Check the Console.","OK");
+                return;
+            }
+            inv.Model.slots=next;
+            inv.Changed();
+            inv.Save();
+            if(inv.dirty)
+            {
+                UnityEditor.EditorUtility.DisplayDialog("Grant equipment",
+                    "All 17 items are in the live inventory, but saving reported an error. Do not grant again. Check the Console.","OK");
+                return;
+            }
+            Debug.Log("[Inventory] Granted and saved 3 Beetle armor sets + 5 Mantis swords: "+inv.savePath);
+            UnityEditor.EditorUtility.DisplayDialog("Grant equipment",
+                "Added and saved: 3 Beetle armor sets and 5 Mantis swords.","OK");
+        }
+
+        [UnityEditor.MenuItem("Unlimited/Recovery/Open Inventory Save Folder")]
+        static void OpenInventorySaveFolder()
+        {
+            Directory.CreateDirectory(InventorySaveDirectory);
+            UnityEditor.EditorUtility.RevealInFinder(InventorySaveDirectory);
+        }
+
+        [UnityEditor.MenuItem("Unlimited/Recovery/List Inventory Snapshots")]
+        static void ListInventorySnapshots()
+        {
+            try
+            {
+                Debug.Log("[Inventory] Save directory: "+InventorySaveDirectory);
+                if(!Directory.Exists(InventorySaveDirectory))return;
+                var candidates=Directory.GetFiles(InventorySaveDirectory,"*_Inventory_v1.json*",SearchOption.AllDirectories);
+                Array.Sort(candidates,(a,b)=>File.GetLastWriteTimeUtc(b).CompareTo(File.GetLastWriteTimeUtc(a)));
+                foreach(string candidate in candidates)
+                {
+                    try
+                    {
+                        var snapshot=ReadInventorySnapshot(candidate);
+                        Debug.Log("[Inventory] "+File.GetLastWriteTime(candidate).ToString("yyyy-MM-dd HH:mm:ss")+
+                            " | "+SnapshotInfo(snapshot)+" | "+candidate);
+                    }
+                    catch(Exception e){Debug.LogWarning("[Inventory] Unreadable snapshot: "+candidate+" | "+e.Message);}
+                }
+                if(candidates.Length==0)Debug.LogWarning("[Inventory] No inventory snapshots found.");
+            }
+            catch(Exception e){Debug.LogError("[Inventory] Snapshot listing failed: "+e.Message);}
+        }
+
+        [UnityEditor.MenuItem("Unlimited/Recovery/Restore Inventory Snapshot...")]
+        static void RestoreInventorySnapshotMenu()
+        {
+            if(UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                UnityEditor.EditorUtility.DisplayDialog("Inventory recovery","Stop Play Mode before restoring a save.","OK");return;
+            }
+            try
+            {
+                var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                if(!scene.IsValid()||string.IsNullOrEmpty(scene.name))
+                    throw new IOException("Open the game scene first.");
+                string target=InventorySavePath(scene.name);
+                Directory.CreateDirectory(InventorySaveDirectory);
+                string source=UnityEditor.EditorUtility.OpenFilePanel("Choose inventory .json, .bak, .tmp or archived copy",InventorySaveDirectory,"");
+                if(string.IsNullOrEmpty(source))return;
+                if(string.Equals(Path.GetFullPath(source),Path.GetFullPath(target),StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("This is already the active inventory file. Choose an older snapshot.");
+                var data=ReadInventorySnapshot(source);
+                if(!UnityEditor.EditorUtility.DisplayDialog("Restore inventory and placed objects?",
+                    "Source: "+source+Environment.NewLine+SnapshotInfo(data)+Environment.NewLine+Environment.NewLine+"Target: "+target+
+                    Environment.NewLine+Environment.NewLine+"The current primary and backups will be archived first. This restores the selected snapshot as a whole.",
+                    "Restore snapshot","Cancel"))return;
+                string archive=ArchiveInventoryFiles(target);
+                Unlimited.ProgressSaveFile.RestoreValidatedCopy(source,target);
+                Debug.Log("[Inventory] Restored "+source+" to "+target+" ("+SnapshotInfo(data)+"); prior generations: "+archive);
+                UnityEditor.EditorUtility.DisplayDialog("Inventory recovery","Snapshot restored. Start Play Mode to load it."+Environment.NewLine+SnapshotInfo(data),"OK");
+            }
+            catch(Exception ex)
+            {
+                Debug.LogError("[Inventory] Restore failed: "+ex);
+                UnityEditor.EditorUtility.DisplayDialog("Inventory recovery failed",ex.Message,"OK");
+            }
+        }
+#endif
         void Load()
         {
             try {
-                var s=Unlimited.ProgressSaveFile.ReadValidated(savePath,candidate=>{
-                    var data=JsonUtility.FromJson<SaveData>(File.ReadAllText(candidate));
-                    if(data==null||data.version!=1||data.slots==null||data.slots.Length!=36||data.craft==null||data.craft.Length!=9)
-                        throw new IOException("Invalid inventory save");
-                    return data;
-                },out string recoveredFrom);
-                if(s==null)return;
+                var s=Unlimited.ProgressSaveFile.ReadValidated<SaveData>(savePath,ReadInventorySnapshot,out string recoveredFrom);
+                if(s==null)
+                {
+                    Debug.LogWarning("[Inventory] No snapshot for this scene: "+savePath+
+                        ". Existing files for other scenes are untouched. Use Unlimited > Recovery to locate an older snapshot.");
+                    return;
+                }
                 if(recoveredFrom!=null)Debug.LogWarning("[Inventory] Recovered progress from "+recoveredFrom);
+                s=RecoverUnexpectedEmptySnapshot(savePath,s);
+                Debug.Log("[Inventory] Loaded "+savePath+" ("+SnapshotInfo(s)+")");
                 if(s.armor!=null && s.armor.Length==4)Model.armor=s.armor;
                 Model.slots=s.slots;Model.craft=s.craft;Model.held=s.held;
                 RepairCarriedEquipment();
@@ -1218,6 +1437,12 @@ namespace Unlimited.Items
                 Directory.CreateDirectory(Path.GetDirectoryName(savePath));
                 var s=new SaveData{slots=Model.slots,craft=Model.craft,armor=Model.armor,held=Model.held,selected=Model.selected,
                     blocks=new List<BlockRecord>(blocks.Values),drops=drops,flintNext=flintNext,mistStoneNext=mistStoneNext,foxDeathsSincePelt=foxDeathsSincePelt};
+                if(!sessionCheckpointWritten)
+                {
+                    string checkpoint=ArchiveInventoryFiles(savePath);
+                    if(checkpoint!=null)Debug.Log("[Inventory] Pre-save checkpoint: "+checkpoint);
+                    sessionCheckpointWritten=true;
+                }
                 Unlimited.ProgressSaveFile.Write(savePath,JsonUtility.ToJson(s));
                 dirty=false;
             }catch(Exception e){Debug.LogWarning("[Inventory] Save: "+e.Message);}

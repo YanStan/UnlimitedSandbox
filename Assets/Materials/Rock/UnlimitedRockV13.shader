@@ -131,7 +131,8 @@ Shader "Unlimited/Rock V13"
                 // Restore the original world-space V13 stone, not the blurred 2D bake.
                 // Ore is applied only as a masked overlay to this base color.
                 float3 color=RockColor(i.positionWS);
-                color=UnlimitedOreOverlay(color,i.positionWS,N,_UnlimitedOreMode,ddx(i.positionWS)*0.5,ddy(i.positionWS)*0.5);
+                float3 oreEmission;
+                color=UnlimitedOreOverlay(color,i.positionWS,N,_UnlimitedOreMode,ddx(i.positionWS)*0.5,ddy(i.positionWS)*0.5,oreEmission);
                 color*=_Brightness;
                 Light mainLight = GetMainLight();
                 float3 L = normalize(mainLight.direction);
@@ -141,7 +142,7 @@ Shader "Unlimited/Rock V13"
                 float ambientLight = 0.32 + 0.68 * max(N.y, 0.0);
                 float specular = pow(max(dot(N, H), 0.0), 75.0) * 0.009;
                 // Babylon V13 lighting reproduced using Unity's main-light direction.
-                float3 finalColor = color * (0.32 + 0.68 * diffuse) * ambientLight + specular.xxx;
+                float3 finalColor = color * (0.32 + 0.68 * diffuse) * ambientLight + specular.xxx + oreEmission;
                 finalColor = MixFog(finalColor, i.fogFactor);
                 return half4(UnlimitedBrushHighlight(finalColor, i.positionWS), 1.0);
             }

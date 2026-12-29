@@ -97,14 +97,24 @@ public sealed partial class UndergroundCaveWorld {
  // publish TerrainCallbacks; ordinary movement never expires plans.
  float surfaceValidateFallback89;
  static uint surfaceHeightRevision55;
+ static readonly Dictionary<Terrain,uint> routeTileRevisions=new();
  uint surfaceSeenRevision55;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
  static void InstallSurfacePlan55Invalidation(){
   TerrainCallbacks.heightmapChanged -= SurfaceHeightChanged55;
   TerrainCallbacks.heightmapChanged += SurfaceHeightChanged55;
+  routeTileRevisions.Clear();
   unchecked { surfaceHeightRevision55++; }
  }
- static void SurfaceHeightChanged55(Terrain terrain,RectInt region,bool synched){unchecked {surfaceHeightRevision55++;}}
+ static void SurfaceHeightChanged55(Terrain terrain,RectInt region,bool synched){
+  unchecked {surfaceHeightRevision55++; if(terrain)routeTileRevisions[terrain]=surfaceHeightRevision55;}
+  if(routeTileRevisions.Count>128 && surfaceHeightRevision55%32==0){
+   var dead=new List<Terrain>();
+   foreach(var t in routeTileRevisions.Keys)if(!t)dead.Add(t);
+   foreach(var t in dead)routeTileRevisions.Remove(t);
+  }
+ }
+ static uint RouteTileRevision(Terrain t)=>routeTileRevisions.TryGetValue(t,out uint revision)?revision:0;
  static (Terrain terrain,TerrainData data,Vector3 position,Vector3 size,bool usable,int heightRes,int holesRes)
  ReadSurfaceTerrain89(Terrain t){
   var d=t?t.terrainData:null;
@@ -180,7 +190,23 @@ public sealed partial class UndergroundCaveWorld {
   public readonly Dictionary<Vector2Int,HashSet<int>> bands=new();
   public readonly Dictionary<Vector2Int,HashSet<int>> affected=new();
   public readonly HashSet<Vector2Int> surfaceColumns=new();
-  public bool Current => world && world.isActiveAndEnabled && revision==surfaceHeightRevision55;
+  internal readonly List<((Terrain terrain,TerrainData data,Vector3 position,Vector3 size,bool usable,int heightRes,int holesRes) state,uint revision)> terrainStamps=new();
+  int currentFrame=-1;
+  uint currentRevision;
+  bool currentResult;
+  public bool Current {
+   get {
+    if(!world||!world.isActiveAndEnabled)return false;
+    if(currentFrame==Time.frameCount&&currentRevision==surfaceHeightRevision55)return currentResult;
+    currentFrame=Time.frameCount;currentRevision=surfaceHeightRevision55;
+    currentResult=false;
+    foreach(var stamp in terrainStamps){
+     var t=stamp.state.terrain;
+     if(!t || !stamp.state.Equals(ReadSurfaceTerrain89(t)) || RouteTileRevision(t)!=stamp.revision)return false;
+    }
+    return currentResult=terrainStamps.Count>0;
+   }
+  }
   public bool RootAlive => module && module.activeInHierarchy;
   public bool TrySample(int x,int y,int z,out float value){
    value=float.PositiveInfinity;
@@ -263,7 +289,7 @@ public sealed partial class UndergroundCaveWorld {
   if(HybridDensityPatchProbe.TryReuseSurfaceRoute(this,owner,root))return;
   var terrains=Terrain.activeTerrains;
   if(!TryPlanSurfaceChain(root,rootVariant,terrains,out var chain,out _)){
-   StartCoroutine(RetrySurfaceDensity(owner,root,rootVariant));return;
+   ScheduleSurfaceDensityRetry(owner,root,rootVariant);return;
   }
   PlanSurfaceDensity(owner,root,rootVariant,chain,terrains);
  }
@@ -272,12 +298,13 @@ public sealed partial class UndergroundCaveWorld {
   var watch=System.Diagnostics.Stopwatch.StartNew();
   var sources=new Dictionary<Vector3Int,Variant>{{root,rootVariant}};
   foreach(var item in chain)sources[item.cell]=item.variant;
-  foreach(var v in sources.Values)if(!v.mesh||!densityCache.ContainsKey(v.mesh)){Debug.LogWarning("[CaveUnifiedDensity64] missing bake");return;}
+  foreach(var v in sources.Values)if(!v.mesh||!densityCache.ContainsKey(v.mesh)){Debug.LogWarning("[CaveUnifiedDensity64] missing bake; repair the density library in Edit Mode");return;}
   // Snapshot only the heightmap rectangle needed by the chain and its halos.
   var min=root*50;var max=min+Vector3Int.one*50;
   foreach(var item in chain){min=Vector3Int.Min(min,item.cell*50);max=Vector3Int.Max(max,item.cell*50+Vector3Int.one*50);}
   min-=Vector3Int.one*20;max+=Vector3Int.one*20;
   var heightTiles=new List<SurfaceHeightBlock>();
+  var routeTerrains=new List<Terrain>();
   foreach(var t in terrains){
    if(!t||!t.isActiveAndEnabled||!t.drawHeightmap||!t.terrainData)continue;
    var d=t.terrainData;var o=t.GetPosition();var size=d.size;
@@ -287,6 +314,7 @@ public sealed partial class UndergroundCaveWorld {
    int x0=Mathf.Clamp(Mathf.FloorToInt((min.x-o.x)/size.x*r),0,r),z0=Mathf.Clamp(Mathf.FloorToInt((min.z-o.z)/size.z*r),0,r);
    int x1=Mathf.Clamp(Mathf.CeilToInt((max.x-o.x)/size.x*r)+1,0,r),z1=Mathf.Clamp(Mathf.CeilToInt((max.z-o.z)/size.z*r)+1,0,r);
    heightTiles.Add(new SurfaceHeightBlock{origin=o,size=size,res=r,x0=x0,z0=z0,data=d.GetHeights(x0,z0,x1-x0+1,z1-z0+1)});
+   routeTerrains.Add(t);
   }
   int width=max.x-min.x+1,depth=max.z-min.z+1;
   var heights=new float[width*depth];var heightState=new byte[heights.Length];
@@ -302,10 +330,14 @@ public sealed partial class UndergroundCaveWorld {
   var baked=new Dictionary<Vector3Int,SurfaceBakeBlock>();
   foreach(var item in sources)baked.Add(item.Key,new SurfaceBakeBlock(item.Value.rotation,densityCache[item.Value.mesh]));
   var keys=new HashSet<Vector3Int>();int missing=0; using(Unlimited.DigTiming.Measure("54.scanCandidateSections")){
-  var scanChain=chain.Count>0?chain:new List<(Vector3Int cell,Variant variant)>{(root,rootVariant)};
-  foreach(var item in scanChain){
-   var origin=item.cell*50;
-   var block=baked[item.cell];
+  // The route imports the baked air of BOTH the root bend and the upper
+  // chain. Its render coverage must use exactly the same source set.
+  // Previously an entrance with a nonempty chain omitted the root here.
+  // A neighbouring surface-only Density column could therefore have no
+  // underground band even though it received route samples in its halo.
+  foreach(var item in baked){
+   var origin=item.Key*50;
+   var block=item.Value;
    for(int x=0;x<=50;x++)for(int z=0;z<=50;z++){
     if(!Height(origin.x+x,origin.z+z,out float h)){missing++;continue;}
     int top=Mathf.Min(50,Mathf.CeilToInt(h-origin.y)+1);
@@ -344,9 +376,10 @@ public sealed partial class UndergroundCaveWorld {
   double planMs=watch.Elapsed.TotalMilliseconds;
 
   if(missing!=0||surfaceColumns.Count==0||keys.Count==0){
-   StartCoroutine(RetrySurfaceDensity(owner,root,rootVariant));return;
+   ScheduleSurfaceDensityRetry(owner,root,rootVariant);return;
   }
   var route=new SurfaceRoute{root=root,module=owner,world=this,revision=surfaceHeightRevision55,baked=baked};
+  foreach(var t in routeTerrains)route.terrainStamps.Add((ReadSurfaceTerrain89(t),RouteTileRevision(t)));
   foreach(var k in keys){
    var address=new Vector2Int(k.x*16,k.z*16);
    if(!route.bands.TryGetValue(address,out var ys)){ys=new HashSet<int>();route.bands.Add(address,ys);}
@@ -360,15 +393,20 @@ public sealed partial class UndergroundCaveWorld {
    ys.UnionWith(entry.Value);
   }
   if(!HybridDensityPatchProbe.QueueSurfaceRoute(route)){
-   StartCoroutine(RetrySurfaceDensity(owner,root,rootVariant));return;
+   ScheduleSurfaceDensityRetry(owner,root,rootVariant);return;
   }
   Debug.Log($"[CaveUnifiedDensity64] planned root={root} columns={route.bands.Count} bands={keys.Count} planMs={planMs:F1}");
  }
  internal void RetryUnifiedSurfaceRoute(GameObject owner,Vector3Int root){
-  if(owner&&owner.activeInHierarchy&&ResolveDensityCell(root,out var v)==DensityStatus.Known)StartCoroutine(RetrySurfaceDensity(owner,root,v));
+  if(owner&&owner.activeInHierarchy&&ResolveDensityCell(root,out var v)==DensityStatus.Known)ScheduleSurfaceDensityRetry(owner,root,v);
+ }
+ readonly HashSet<GameObject> retryingSurfaceRoots=new();
+ void ScheduleSurfaceDensityRetry(GameObject owner,Vector3Int root,Variant variant){
+  if(owner&&retryingSurfaceRoots.Add(owner))StartCoroutine(RetrySurfaceDensity(owner,root,variant));
  }
  System.Collections.IEnumerator RetrySurfaceDensity(GameObject owner,Vector3Int root,Variant variant){
-  yield return new WaitForSecondsRealtime(1f);
+  yield return new WaitForSecondsRealtime(.25f);
+  retryingSurfaceRoots.Remove(owner);
   if(owner&&owner.activeInHierarchy&&isActiveAndEnabled)AttachSurfaceMouth(owner,root,variant);
  }
  sealed class SurfaceHeightBlock {

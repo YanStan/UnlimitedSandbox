@@ -6,6 +6,7 @@ float4 _UnlimitedOreSeed;
 TEXTURE2D_ARRAY(_UnlimitedOreGround); SAMPLER(sampler_UnlimitedOreGround);
 float4 _UnlimitedOreGroundBounds[9];
 float _UnlimitedOreGroundCount;
+float _UnlimitedDeepOreCeiling;
 bool UnlimitedOreAtDepth(float3 cell,float minimumDepth) {
     [loop] for(int i=0;i<(int)_UnlimitedOreGroundCount;i++) {
         float4 b=_UnlimitedOreGroundBounds[i];
@@ -50,8 +51,40 @@ int UnlimitedExistingOreKind(float3 pos, out float weight)
     weight=smoothstep(0.0,0.25,edge);
     return kind;
 }
+// Paired with DeepWarp/MagmaRegion/ObsidianRegion in WorldOre.cs.
+float3 UnlimitedDeepWarp(float3 p)
+{
+    return p+1.6*float3(sin(p.y*.31+p.z*.23),sin(p.x*.27-p.z*.35),sin(p.x*.29+p.y*.21));
+}
+int UnlimitedDeepOreKind(float3 pos,out float weight)
+{
+    weight=0;
+    if(pos.y>_UnlimitedDeepOreCeiling || !UnlimitedOreAtDepth(pos,160.0))return 0;
+    float3 p=UnlimitedDeepWarp(pos);
+    uint seed=(uint)_UnlimitedOreSeed.x|((uint)_UnlimitedOreSeed.y<<16);
+    uint magma=UnlimitedOreHash((int3)floor(p/6.0),seed^0xA6DB7E29u);
+    if((magma&1023u)<341u){weight=1.0;return 6;}
+    float3 scaled=pos/1.25;
+    p=scaled+4.2*float3(sin(scaled.y*.16+scaled.z*.19),
+        sin(scaled.x*.19+scaled.z*.13),sin(scaled.x*.14-scaled.y*.18));
+    int3 region=(int3)floor(p/14.0);
+    uint h=UnlimitedOreHash(region,seed^0xB917C645u);
+    if((h&255u)>=160u)return 0;
+    int axis=(int)((h>>8)%3u);
+    float3 center=float3(axis==0?7:6+(int)((h>>10)%3u),axis==1?7:6+(int)((h>>14)%3u),axis==2?7:6+(int)((h>>18)%3u));
+    float3 v=p-region*14.0-center;
+    float3 a=float3(axis==0?1:3,axis==1?1:3,axis==2?1:3);
+    float d=sqrt(dot(v*v,a));
+    float rough=.35*sin(v.x*2.3+v.y*1.7)*sin(v.z*2.1-v.y*1.3);
+    float edge=5.5+rough-d;
+    if(edge<=0.0)return 0;
+    weight=smoothstep(0.0,.22,edge);
+    return 5;
+}
 int UnlimitedOreKind(float3 pos,out float weight)
 {
+    int deep=UnlimitedDeepOreKind(pos,weight);
+    if(deep!=0)return deep;
     int kind=UnlimitedExistingOreKind(pos,weight);
     if(kind!=0)return kind;
     // Continuous iron-only warp, matching WorldOre.IronRegion. Keep the
@@ -1202,26 +1235,125 @@ float4 UnlimitedIronReference(float3 vPos) {
     return float4(oreColor,depositMask);
 }
 
-float3 UnlimitedOreOverlay(float3 baseColor,float3 P,float3 N,float mode,float3 dx,float3 dy)
+// Obsidian9.html: the user's original two-frequency 3D cellular glass
+// palette, chip borders and highlights, ported from GLSL to URP HLSL.
+// Jittered nearest-cell directions approximate the reference relief without
+// derivatives inside a divergent ore-region branch.
+float3 UnlimitedObsidianCell(float3 P,float scale,out float3 nearestDelta)
 {
+    float3 q=P*scale;
+    float3 cellBase=floor(q), f=frac(q);
+    float3 start=cellBase-step(f,float3(.5,.5,.5));
+    float d1=10.0,d2=10.0,cellValue=0.0;
+    nearestDelta=0.0;
+    [unroll] for(int x=0;x<2;x++)
+    [unroll] for(int y=0;y<2;y++)
+    [unroll] for(int z=0;z<2;z++)
+    {
+        float3 offset=float3(x,y,z);
+        float3 id=start+offset;
+        float rnd=UnlimitedOreNoiseHash(id);
+        float3 jitter=float3(
+            UnlimitedOreNoiseHash(id+float3(1.7,3.1,5.2)),
+            UnlimitedOreNoiseHash(id+float3(4.3,2.2,7.1)),
+            UnlimitedOreNoiseHash(id+float3(8.1,6.4,1.3)));
+        jitter=.22+jitter*.56;
+        float3 delta=(f-(start-cellBase))-(offset+jitter);
+        float d=dot(delta,delta);
+        if(d<d1){d2=d1;d1=d;cellValue=rnd;nearestDelta=delta;}
+        else if(d<d2)d2=d;
+    }
+    return float3(cellValue,sqrt(d1),sqrt(d2)-sqrt(d1));
+}
+float3 UnlimitedObsidianReference(float3 worldP,float3 N,out float3 reflection)
+{
+    float3 largeDelta,smallDelta;
+    float3 P=worldP*4.0;
+    float3 big=UnlimitedObsidianCell(P,3.6,largeDelta);
+    float3 small=UnlimitedObsidianCell(P+float3(3.7,8.2,2.4),7.2,smallDelta);
+    float bigInterior=smoothstep(.025,.16,big.z);
+    float smallInterior=smoothstep(.015,.095,small.z);
+    float borders=max((1.0-smoothstep(.006,.045,big.z))*.85,
+                      (1.0-smoothstep(.004,.027,small.z))*.48);
+    float3 blackGlass=float3(.003,.002,.008);
+    float3 darkPurple=float3(.012,.004,.026);
+    float3 purpleGlass=float3(.032,.009,.068);
+    float3 violetGlass=float3(.075,.020,.135);
+    float3 brightPurple=float3(.125,.045,.205);
+    float3 bigColor=lerp(darkPurple,purpleGlass,smoothstep(.12,.88,big.x));
+    bigColor=lerp(bigColor,violetGlass,smoothstep(.72,.98,big.x)*.48);
+    float3 smallColor=lerp(blackGlass,violetGlass,smoothstep(.08,.94,small.x));
+    smallColor=lerp(smallColor,brightPurple,smoothstep(.78,.99,small.x)*.35);
+    float3 color=lerp(bigColor,smallColor,.34);
+    color*=.62+bigInterior*.38;
+    color=lerp(color,blackGlass,borders*.88);
+    color+=float3(.022,.008,.045)*(bigInterior*.20+smallInterior*.12);
+    color+=float3(.045,.018,.085)*smoothstep(.82,.98,big.x)*bigInterior;
+    color+=float3(.022,.009,.045)*smoothstep(.88,.99,small.x)*smallInterior;
+    float3 facet=(largeDelta*(big.x-.5)*bigInterior+smallDelta*(small.x-.5)*smallInterior*.5);
+    facet-=N*dot(facet,N);
+    float3 n=normalize(N+facet*.85);
+    Light light=GetMainLight();
+    float3 L=SafeNormalize(light.direction),V=SafeNormalize(GetWorldSpaceViewDir(worldP)),H=SafeNormalize(L+V);
+    float ndh=saturate(dot(n,H)),ndv=saturate(dot(n,V));
+    reflection=float3(.38,.30,.53)*pow(ndh,25.0)*.38+
+        float3(.68,.57,.88)*pow(ndh,115.0)*.78+
+        float3(.095,.025,.18)*pow(1.0-ndv,4.0)*.8+
+        float3(.08,.025,.15)*(bigInterior*.18+smallInterior*.10)+
+        float3(.045,.014,.085)*borders*.12;
+    return color;
+}
+
+// Original procedural molten rock: thick cracked cooling crust over glowing
+// orange/yellow lava. Only the radiance shimmers; the hazardous mask is static.
+float3 UnlimitedMagmaReference(float3 P,out float3 glow)
+{
+    float3 q=P*1.8;
+    float3 warp=float3(UnlimitedOreNoise(q*.75+float3(7,1,3)),
+        UnlimitedOreNoise(q*.75+float3(2,8,1)),UnlimitedOreNoise(q*.75+float3(3,4,9)));
+    q+=(warp-.5)*.65;
+    float n=UnlimitedOreNoise(q*1.65);
+    float detailed=UnlimitedOreNoise(q*5.6+float3(3.1,8.5,1.9));
+    float channels=1.0-smoothstep(.035,.16,abs(n-.52)+(detailed-.5)*.065);
+    float cracked=1.0-smoothstep(.015,.065,abs(UnlimitedOreNoise(q*3.8)-.5));
+    float molten=saturate(max(channels,cracked*.42));
+    float grain=UnlimitedOreNoise(q*27.0);
+    float3 basalt=lerp(float3(.028,.012,.009),float3(.15,.045,.019),grain);
+    float3 red=lerp(float3(.31,.026,.005),float3(1.0,.21,.015),smoothstep(.20,.76,molten));
+    float3 hot=lerp(red,float3(1.0,.72,.14),smoothstep(.75,.99,molten));
+    float pulse=.9+.1*sin(_Time.y*2.2+P.x*.7+P.z*.53+detailed*3.0);
+    glow=hot*(.12+molten*molten*1.45)*pulse;
+    return lerp(basalt,hot,molten);
+}
+
+float3 UnlimitedOreOverlay(float3 baseColor,float3 P,float3 N,float mode,float3 dx,float3 dy,out float3 emission)
+{
+    emission=0;
     UNITY_BRANCH if (_UnlimitedOreReady<0.5 || mode<-.5) return baseColor;
     float4 weights=0;
-    if(mode>.5) {
-        int kind=(int)mode;
-        if(kind==1) weights.x=1.0;
-        else if(kind==2) weights.y=1.0;
-        else if(kind==3) weights.z=1.0;
-        else if(kind==4) weights.w=1.0;
-    } else {
+    int kind=0;
+    float weight=1.0;
+    if(mode>.5)kind=(int)mode;
+    else{
         float3 sampleP=P-normalize(N)*0.01;
-        float weight;
-        int kind=UnlimitedOreKind(sampleP,weight);
+        kind=UnlimitedOreKind(sampleP,weight);
         if(kind==0)return baseColor;
-        if(kind==1) weights.x=weight;
-        else if(kind==2) weights.y=weight;
-        else if(kind==3) weights.z=weight;
-        else if(kind==4) weights.w=weight;
     }
+    UNITY_BRANCH if(kind==5){
+        float3 reflection;
+        float3 glass=UnlimitedObsidianReference(P,N,reflection);
+        emission=reflection*weight;
+        return lerp(baseColor,glass,weight);
+    }
+    UNITY_BRANCH if(kind==6){
+        float3 glow;float3 lava=UnlimitedMagmaReference(P,glow);
+        emission=glow*weight;
+        return lerp(baseColor,lava,weight);
+    }
+    if(kind==1)weights.x=weight;
+    else if(kind==2)weights.y=weight;
+    else if(kind==3)weights.z=weight;
+    else if(kind==4)weights.w=weight;
     // Mineral texture doubled relative to previous scale; geology unchanged.
     float3 q=P/9.0;
     float3 result=baseColor;

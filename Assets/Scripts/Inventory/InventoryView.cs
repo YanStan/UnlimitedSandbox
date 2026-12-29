@@ -938,7 +938,7 @@ namespace Unlimited.Items
                     float radius=dx*dx/(width*width)+dy*dy/(height*height);
                     if(radius<.90f+(grainHash&7)*.03f && dy>-height*.7f)
                         shade=(.73f+.38f*Mathf.Clamp01((dy+height)/(2f*height)))*(.75f+(grainHash&15)*.025f);
-                }else if(id==ItemId.MistIngot || id==ItemId.BloodstoneIngot || id==ItemId.BronzeIngot || id==ItemId.IronIngot) {
+                }else if(id==ItemId.MistIngot || id==ItemId.BloodstoneIngot || id==ItemId.BronzeIngot || id==ItemId.IronIngot || id==ItemId.ObsidianIngot) {
                     if(p.y>=9 && p.y<=31 && p.x>=5 && p.x<=43 &&
                         p.x>=5+Mathf.Max(0,p.y-19)*.55f && p.x<=43-Mathf.Max(0,p.y-19)*.55f)
                         shade=p.y>22?1.23f:p.x<15?.65f:.93f;
@@ -949,7 +949,15 @@ namespace Unlimited.Items
                     if(Mathf.Abs(b.x-b.y*.5f)/11+Mathf.Abs(b.y+b.x*.4f)/13<1)
                         shade=1.12f;
                     if(shade>0 && DistanceSegment(p,new Vector2(12,8),new Vector2(36,40))<1)shade*=.6f;
-                }else if(id==ItemId.Flint || id==ItemId.Coal) {
+                }else if(id==ItemId.LiquidObsidian) {
+                    // Glossy purple molten droplet, distinct from an ore block or ingot.
+                    float py=p.y-14f,px=p.x-24f;
+                    float radius=py<7f?13f*Mathf.Sqrt(Mathf.Max(0f,1f-(py-3f)*(py-3f)/144f)):13f*Mathf.Clamp01((26f-py)/19f);
+                    if(py>=-9f&&py<=26f&&Mathf.Abs(px)<radius){
+                        shade=.68f+.64f*Mathf.Clamp01((px+radius)/(radius*2f+.001f));
+                        if(Mathf.Abs(px+radius*.38f)<1.6f&&py>=0f&&py<12f)pixelBase=new Color(.83f,.53f,1f);
+                    }
+                }else if(id==ItemId.Flint || id==ItemId.Coal || id==ItemId.ObsidianOre) {
                     if(InPolygon(p,flint))shade=p.y>27?1.25f:p.x>25?.65f:.91f;
                 }else if(id==ItemId.Stick) {
                     if(DistanceSegment(p,new Vector2(9,8),new Vector2(38,39))<3f)shade=1.05f;

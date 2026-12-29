@@ -32,12 +32,13 @@ namespace Unlimited.HybridWorld
             public readonly List<Mesh> meshes = new();
         }
 
-        void StartRestore70(SavedPatch item)
+        void StartRestore70(SavedPatch item,bool frontier=false,int frontierBand=0)
         {
             restoreTarget70 = item;
+            restoreFrontier70=frontier;
             restoreStarted73=Unlimited.WorldStartupGate.Loading?RestoreClock73():0;
             restoreSliceTicks73=0;restoreSlices73=0;restoreNeighbours73=0;
-            restoreWork70 = BuildSavedPatch70(item);
+            restoreWork70 = BuildSavedPatch70(item,frontier,frontierBand);
             Unlimited.DigTiming.Count("70.restoreScheduled", 1);
         }
 
@@ -47,6 +48,7 @@ namespace Unlimited.HybridWorld
             var item = restoreTarget70;
             restoreWork70 = null;
             restoreTarget70 = null;
+            restoreFrontier70=false;
             try { (work as IDisposable)?.Dispose(); }
             finally
             {
@@ -86,28 +88,32 @@ namespace Unlimited.HybridWorld
                 }
                 else more=restoreWork70.MoveNext();
                 if(more)return;
-                DisposeRestore70(pending.ContainsKey(new Vector2Int(item.x,item.z))?"notCommitted":"committed");
+                DisposeRestore70(restoreFrontier70?
+                    (FindPatch(new double3(item.x,0,item.z))?"committed":"notCommitted"):
+                    (pending.ContainsKey(new Vector2Int(item.x,item.z))?"notCommitted":"committed"));
             }
             catch (Exception ex)
             {
                 // Never repeatedly retry a failed asynchronous path. The next
                 // attempt reuses the original synchronous restore transaction.
                 var address = new Vector2Int(item.x, item.z);
-                restoreFallback70.Add(address);
-                restoreRetry[address] = Time.unscaledTime + 0.15f;
+                bool frontier=restoreFrontier70;
+                if(frontier){frontierRetry[address]=Time.unscaledTime+8f;frontierLast="deferred "+address+": "+ex.Message;}
+                else {restoreFallback70.Add(address);restoreRetry[address]=Time.unscaledTime+0.15f;}
                 try { DisposeRestore70("fallback"); }
                 catch (Exception cleanup) { Debug.LogError("[HybridRestore70] Cleanup: " + cleanup); }
                 Unlimited.DigTiming.Count("70.restoreFallback", 1);
                 Unlimited.DigTiming.Note("[HybridRestore70] " + ex.GetType().Name + ": " + ex.Message.Replace('\r', ' ').Replace('\n', ' '));
-                Debug.LogWarning("[HybridRestore70] Preparation failed; next attempt is synchronous: " + ex);
+                Debug.LogWarning(frontier?"[CaveFrontier] Preparation deferred: "+ex:
+                    "[HybridRestore70] Preparation failed; next attempt is synchronous: "+ex);
             }
         }
 
-        IEnumerator BuildSavedPatch70(SavedPatch item)
+        IEnumerator BuildSavedPatch70(SavedPatch item,bool frontier,int frontierBand)
         {
             var address = new Vector2Int(item.x, item.z);
             var futureNeighbour = new HashSet<Vector2Int> { address };
-            var neighbours = new List<RestoreNeighbour70>(4);
+            var neighbours = new List<RestoreNeighbour70>(8);
             int topology = columnTopologyRevision;
             int history = strikes.Count;
             HybridDensityPatchProbe staged = null;
@@ -122,8 +128,9 @@ namespace Unlimited.HybridWorld
             {
                 if (shuttingDown || loadFailed || changedHeight ||
                     columnTopologyRevision != topology || strikes.Count != history ||
-                    !pending.TryGetValue(address, out var current) || !ReferenceEquals(current, item) ||
                     FindPatch(new double3(item.x, 0, item.z))) return false;
+                if(frontier) {if(!FrontierUnowned(address))return false;}
+                else if(!pending.TryGetValue(address,out var current)||!ReferenceEquals(current,item))return false;
                 if (staged && !staged.PreparedTerrainValid()) return false;
                 foreach (var n in neighbours)
                 {
@@ -143,7 +150,7 @@ namespace Unlimited.HybridWorld
                 {
                     if (!n || !n.patch || !n.ValidTileLease()) continue;
                     var o = WorldCoordinates.DensityOrigin(n.activeKey);
-                    if (Math.Abs(o.x - item.x) + Math.Abs(o.z - item.z) > 16) continue;
+                    if (Math.Max(Math.Abs(o.x - item.x), Math.Abs(o.z - item.z)) > 16) continue;
                     neighbours.Add(new RestoreNeighbour70 { worker = n, previous = n.patch });
                     watchedTerrains.Add(n.terrain);
                 }
@@ -154,11 +161,29 @@ namespace Unlimited.HybridWorld
                 staged.worker = true;
                 staged.owner = this;
                 using (Unlimited.DigTiming.Measure("70.restorePrepare"))
-                    staged.PreparePatch(false, new Vector3(item.x + 8, item.baseY, item.z + 8), item);
+                    {
+                        staged.PreparePatch(false,new Vector3(item.x+8,item.baseY,item.z+8),frontier?null:item);
+                        if(frontier){
+                            staged.virginEntrance=true;staged.frontierGenerated=true;
+                            // Band plus both vertical halo bands must come from the real source.
+                            // The initial surface import can skip unavailable samples.
+                            // Force a strict local re-import even if a default
+                            // surface band happened to be marked imported.
+                            for(int y=frontierBand-16;y<=frontierBand+16;y+=16)
+                                staged.importedBands.Remove(y);
+                            staged.PrepareLocalDensity(new Vector3(item.x+8,frontierBand+8,item.z+8),0f);
+                            var sample=frontierWitness;
+                            if(!staged.TryFrontierSample(sample.x-item.x+4,sample.y,sample.z-item.z+4,out bool actualAir)||actualAir!=frontierExpectedAir)
+                                throw new Exception("Imported source witness does not match expected "+(frontierExpectedAir?"AIR":"SOLID")+" at "+sample+"; no owner published");
+                            var pos=staged.patch.transform.position;pos.y=staged.activeBaseY;
+                            staged.patch.transform.position=pos;
+                        }
+                    }
                 watchedTerrains.Add(staged.terrain);
                 yield return null;
 
-                var build = staged.BuildGeometryBudgeted();
+                var futureOwners=new Dictionary<Vector2Int,HybridDensityPatchProbe>{{address,staged}};
+                var build = staged.BuildGeometryBudgeted(futureOwners);
                 try
                 {
                     while (Valid() && build.MoveNext()) yield return build.Current;
@@ -181,7 +206,7 @@ namespace Unlimited.HybridWorld
                     bool wasOpen = field.HasOpenCubicView;
                     var oldNeighbours = n.stagedNeighbours;
                     var rebuild = n.BuildGeometryCore(field, n.activeKey, n.activeBaseY,
-                        n.activeTopY, root, entry.meshes, null, false, true);
+                        n.activeTopY, root, entry.meshes, null, false, true,futureOwners:futureOwners);
                     try
                     {
                         while (Valid())
@@ -231,9 +256,9 @@ namespace Unlimited.HybridWorld
 
                     // Only after all live roots/indices were installed do we
                     // remove the saved-pending flag and release old geometry.
-                    pending.Remove(address);
-                    restoreRetry.Remove(address);
-                    restoreFallback70.Remove(address);
+                    if(!frontier){
+                        pending.Remove(address);restoreRetry.Remove(address);restoreFallback70.Remove(address);
+                    }
                     committed = true;
                     // Preserve the ordinary route scheduler’s 150 ms selection
                     // interval when there is route work or gameplay is live.
@@ -253,7 +278,15 @@ namespace Unlimited.HybridWorld
                     Unlimited.DigTiming.Count("restoredPatches", 1);
                     Unlimited.DigTiming.Count("70.restoreCommitted", 1);
                     Unlimited.DigTiming.Count("70.neighboursCommitted", neighbours.Count);
-                    Debug.Log($"[HybridLoad] Restored patch {item.x}, {item.z}; pending {pending.Count}");
+                    if(frontier){
+                        frontierRetry.Remove(address);frontierLast=$"committed {address} band={frontierBand} witness={frontierWitness} expected={(frontierExpectedAir?"AIR":"SOLID")} core={frontierCoreWitness}";
+                        try {VerifyFrontierCollision();}
+                        catch(Exception check){frontierLastCheck="probe failed: "+check.Message;}
+                        Unlimited.DigTiming.Count("geometry.frontierCommitted",1);
+                        Debug.Log($"[CaveFrontier] Built missing owner {item.x},{item.z} band={frontierBand}; rebuilt {neighbours.Count} neighbours");
+                        var world=FindFirstObjectByType<Unlimited.Caves.UndergroundCaveWorld>();
+                        if(world)world.NotifyUnifiedDensityCommitted();
+                    }else Debug.Log($"[HybridLoad] Restored patch {item.x}, {item.z}; pending {pending.Count}");
                 }
             }
             finally
@@ -261,6 +294,7 @@ namespace Unlimited.HybridWorld
                 TerrainCallbacks.heightmapChanged -= OnHeightChanged;
                 if (!committed)
                 {
+                    if(frontier)frontierLast=$"abandoned {address} band={frontierBand} witness={frontierWitness}";
                     // Undo a partially published group if activation/indexing
                     // failed. Previous meshes were deliberately not destroyed.
                     foreach (var entry in neighbours)

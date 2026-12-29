@@ -11,11 +11,15 @@ namespace Unlimited.Items
         public const float FuelSeconds=20f, SmeltSeconds=5f;
         public const float CoalSeconds=FuelSeconds*8f, BronzeSmeltSeconds=SmeltSeconds*8f;
         public const float IronSmeltSeconds=BronzeSmeltSeconds*3f;
+        public const float ObsidianSmeltSeconds=IronSmeltSeconds*8f;
+        // ironFurnace is the existing iron-or-better heat gate. New higher
+        // tiers can extend this property without changing saved item IDs.
+        public bool SupportsLiquidObsidian=>ironFurnace;
         public bool ironFurnace; // Set by the placed block, persisted with the slots.
         public int facing; // Local +Z points toward 0:+Z, 1:+X, 2:-Z, 3:-X. Old saves default to 0.
         public float Speed=>ironFurnace?5f:1f;
         static float FuelDuration(ItemId id)=>id==ItemId.Coal?CoalSeconds:(id==ItemId.Log || id==ItemId.FoxPelt)?FuelSeconds:0f;
-        static float SmeltDuration(ItemId input)=>input==ItemId.IronOre?IronSmeltSeconds:input==ItemId.BronzeDust?BronzeSmeltSeconds:SmeltSeconds;
+        static float SmeltDuration(ItemId input)=>input==ItemId.LiquidObsidian?ObsidianSmeltSeconds:input==ItemId.IronOre?IronSmeltSeconds:input==ItemId.BronzeDust?BronzeSmeltSeconds:SmeltSeconds;
         float RequiredTime=>SmeltDuration(slots[Ore].item);
         bool HasFuel=>!slots[Fuel].Empty && FuelDuration(slots[Fuel].item)>0f;
         void LoadFuel(){burnRemaining=FuelDuration(slots[Fuel].item);Consume(Fuel);}
@@ -29,8 +33,10 @@ namespace Unlimited.Items
         public bool CanIgnite => !Lit && HasFuel &&
             ((Has(IgnitionA,ItemId.Stick)&&HasTinder(IgnitionB)) ||
              (Has(IgnitionB,ItemId.Stick)&&HasTinder(IgnitionA)));
-        static ItemId SmeltResult(ItemId input)=>input==ItemId.IronOre?ItemId.IronIngot:input==ItemId.MiststoneOre?ItemId.MistIngot:input==ItemId.BloodstoneDust?ItemId.BloodstoneIngot:input==ItemId.BronzeDust?ItemId.BronzeIngot:ItemId.None;
-        public bool CanSmelt => !slots[Ore].Empty && SmeltResult(slots[Ore].item)!=ItemId.None &&
+        static ItemId SmeltResult(ItemId input)=>input==ItemId.LiquidObsidian?ItemId.ObsidianIngot:input==ItemId.IronOre?ItemId.IronIngot:input==ItemId.MiststoneOre?ItemId.MistIngot:input==ItemId.BloodstoneDust?ItemId.BloodstoneIngot:input==ItemId.BronzeDust?ItemId.BronzeIngot:ItemId.None;
+        bool AllowsOre(ItemId item)=>SmeltResult(item)!=ItemId.None &&
+            (item!=ItemId.LiquidObsidian || SupportsLiquidObsidian);
+        public bool CanSmelt => !slots[Ore].Empty && AllowsOre(slots[Ore].item) &&
             (slots[Output].Empty || Has(Output,SmeltResult(slots[Ore].item))&&slots[Output].amount<InventoryModel.MaxStack);
         public void Normalize()
         {
@@ -39,7 +45,7 @@ namespace Unlimited.Items
             for(int i=0;i<5;i++)slots[i].Normalize();
             burnRemaining=double.IsNaN(burnRemaining)?0:Math.Max(0,Math.Min(burnRemaining,CoalSeconds));
             smeltProgress=double.IsNaN(smeltProgress)?0:Math.Max(0,Math.Min(smeltProgress,RequiredTime));
-            if(slots[Ore].Empty || SmeltResult(slots[Ore].item)==ItemId.None)smeltProgress=0;
+            if(slots[Ore].Empty || !AllowsOre(slots[Ore].item))smeltProgress=0;
         }
         void Consume(int i)
         {
@@ -78,18 +84,18 @@ namespace Unlimited.Items
                 {
                     if(CanSmelt && HasFuel)LoadFuel();
                     // Bronze needs two logs; keep partial progress if the fire goes out.
-                    else if(slots[Ore].item!=ItemId.BronzeDust && slots[Ore].item!=ItemId.IronOre)smeltProgress=0;
+                    else if(slots[Ore].item!=ItemId.BronzeDust && slots[Ore].item!=ItemId.IronOre && slots[Ore].item!=ItemId.LiquidObsidian)smeltProgress=0;
                 }
                 // At a zero-length boundary a completed ore is processed above.
                 if(step<=0 && !CanSmelt)break;
             }
             return true;
         }
-        static bool Accepts(int index,ItemId id)
+        bool Accepts(int index,ItemId id)
         {
             return index==Fuel?FuelDuration(id)>0f:
                 index==IgnitionA||index==IgnitionB?id==ItemId.Stick||IsTinder(id):
-                index==Ore&&SmeltResult(id)!=ItemId.None;
+                index==Ore&&AllowsOre(id);
         }
         public bool Click(InventoryModel model,int i,bool split,bool quick)
         {

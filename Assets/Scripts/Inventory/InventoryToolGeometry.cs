@@ -111,7 +111,7 @@ namespace Unlimited.Items
             bool isBlood=ItemCatalog.IsBloodstoneTool(id);
             bool isCrab=ItemCatalog.IsCrabTool(id);
             bool isBronze=ItemCatalog.IsBronzeTool(id),isIron=ItemCatalog.IsIronTool(id);
-            Material[] palette={wood,leather,ItemCatalog.IsMantisSword(id)?mantis:ItemCatalog.IsStaff(id)?ophanim:isIron?forgedIron:isBronze?bronze:isCrab?crab:isBlood?blood:alloy?mist:flint,ItemCatalog.IsMantisSword(id)?mantisEdge:ItemCatalog.IsStaff(id)?ophanimEdge:isIron?forgedIronEdge:isBronze?bronzeEdge:isCrab?crabEdge:isBlood?bloodEdge:alloy?mistEdge:flintEdge,alloy?iron:wood};
+            Material[] palette={wood,leather,ItemCatalog.IsMantisTool(id)?mantis:ItemCatalog.IsStaff(id)?ophanim:isIron?forgedIron:isBronze?bronze:isCrab?crab:isBlood?blood:alloy?mist:flint,ItemCatalog.IsMantisTool(id)?mantisEdge:ItemCatalog.IsStaff(id)?ophanimEdge:isIron?forgedIronEdge:isBronze?bronzeEdge:isCrab?crabEdge:isBlood?bloodEdge:alloy?mistEdge:flintEdge,alloy?iron:wood};
             var mats=new Material[model.slots.Length];
             for(int i=0;i<mats.Length;i++)mats[i]=palette[model.slots[i]];
             r.sharedMaterials=mats;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=true;

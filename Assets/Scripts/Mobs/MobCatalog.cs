@@ -40,6 +40,8 @@ namespace Unlimited.Mobs
         public const bool UseCrabProceduralMaterial = true;
 
         // Centralized definitions shared by the editor catalog and Play Mode fallback.
+        public const float WyvernHoverHeight = 8f;
+        public const string ObsidianGolemName = "Obsidian golem";
         public static readonly string[] CreatureIds = { "CrystalCrab", "ShellBeetle", "BladeMantis", "ArmoredRhino", "Jellyfish", "Ophanim", "Wyvern", "Treant", "Velociraptor", "Sandworm", "FoxFurZombie", "Troglodyte", "Troll2", "UrsaMajor", "UrsaCub", "FireVortex", "Magnetar", "UndeadCat", "MoonWolf", "UndeadHorse" };
         public static bool IsNativeFbx(string id) => id=="Troll2";
         public static bool IsRetiredPreview(string name) => name=="Tuskmore Pose A" || name=="Tuskmore Pose B" || name=="SCAR-M16" || name=="TuskmorePoseA" || name=="TuskmorePoseB" || name=="ScarM16";
@@ -82,14 +84,41 @@ namespace Unlimited.Mobs
             if(id=="Jellyfish"){e.height=1.65f*1.3f;e.radius=.76f*1.3f;e.visualScale=6f*1.3f;e.hoverHeight=0f;}
             if(id=="Ophanim"){e.height=3.02f;e.radius=1.05f;e.visualScale=.65f;e.hoverHeight=1f;
                 e.hoverSoleCurve=OphanimSoleCurve;e.hoverClipLength=9.458333f;}
-            if(id=="Wyvern"){e.height=2.05f*4f;e.radius=.88f*4f;e.visualScale=.1f*4f;e.hoverHeight=1f;
-                e.hoverSoleCurve=WyvernSoleCurve;e.hoverClipLength=2.4166667f;e.hoverIdleClip="metarigflaping";
+            if(id=="Wyvern"){e.height=2.05f*4f;e.radius=.88f*4f;e.visualScale=.1f*4f;e.hoverHeight=WyvernHoverHeight;
+                ConfigureWyvernHover(e);
                 e.visualOffset=new Vector3(0,0,.4f*4f);}
-            if(id=="Treant"){e.height=8.7f;e.radius=2.25f;e.visualScale=2.1f;e.attackRange=6.9f;
+            if(id=="Treant"){float h=3.6f/2.5f*1.5f*.9f*.8f*.8f; e.height=h;e.radius=2.25f*h/8.7f;e.visualScale=2.1f*h/8.7f;e.attackRange=1f;
                 e.sourceGrounding=true;e.sourceGroundSole=-.06975f;}
             if(id=="Velociraptor"){e.height=4.1f;e.radius=1.1f;e.visualScale=2f;e.attackRange=4.6f;}
             if(id=="Sandworm"){e.height=2.7f;e.radius=1.1f;e.visualScale=1f;}
             return e;
+        }
+
+        internal static void ConfigureWyvernHover(Entry entry)
+        {
+            entry.hoverHeight=WyvernHoverHeight;
+            entry.hoverSoleCurve=WyvernSoleCurve;
+            entry.hoverClipLength=2.4166667f;
+            entry.hoverIdleClip="metarigflaping";
+        }
+
+        internal static Entry CreateObsidianGolem(Entry source)
+        {
+            const float scale=2f;
+            return new Entry {
+                name=ObsidianGolemName, humanoid=source.humanoid, simpleAnimations=source.simpleAnimations,
+                staticPreview=source.staticPreview, model=source.model, material=source.material,
+                surfaceMaterials=source.surfaceMaterials, avatar=source.avatar, controller=source.controller,
+                clips=source.clips, crabMotion=source.crabMotion, morphMotion=source.morphMotion,
+                attack=source.attack, walk=source.walk, animationRoot=source.animationRoot,
+                animationRootOnPivot=source.animationRootOnPivot, directSampling=source.directSampling,
+                animationModelName=source.animationModelName, hoverHeight=source.hoverHeight,
+                sourceGrounding=source.sourceGrounding, sourceGroundSole=source.sourceGroundSole,
+                sourceSoleProbe=source.sourceSoleProbe, hoverSoleCurve=source.hoverSoleCurve,
+                hoverClipLength=source.hoverClipLength, hoverIdleClip=source.hoverIdleClip,
+                height=source.height*scale, radius=source.radius*scale, visualScale=source.visualScale*scale,
+                visualOffset=source.visualOffset*scale, attackRange=Mathf.Clamp(source.attackRange,0f,.55f)
+            };
         }
 
         // Use the imported geometry, including child transforms but excluding the

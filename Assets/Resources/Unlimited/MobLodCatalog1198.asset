@@ -1,0 +1,873 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2111fcd7de964b04cbfd5ac77a580aa0, type: 3}
+  m_Name: MobLodCatalog1198
+  m_EditorClassIdentifier: Assembly-CSharp::Unlimited.Mobs.MobLodCatalog1198
+  entries:
+  - source: {fileID: 3004595450374573098, guid: 55f0504dfbef4718b32e940463a9b299, type: 3}
+    lod1: {fileID: 4300000, guid: 1c00eedd5a42a1c439d6c2b9b6793ebd, type: 2}
+    lod2: {fileID: 4300000, guid: 1663d924dc3ae7242b5f0cd0829be368, type: 2}
+    lod3: {fileID: 4300000, guid: 964608815943e854cbd42aaaa3a3cd52, type: 2}
+    sourceVertices: 46840
+    sourceSubmeshes: 1
+    sourceTriangles: 79999
+    triangles1: 39999
+    triangles2: 19999
+    triangles3: 12987
+    dependencyHash: 25f7e4d3d259ee43c809067a068ec3de
+  - source: {fileID: -1803954371874286292, guid: 337a7a8947fa46749b90f88830b0dca4, type: 3}
+    lod1: {fileID: 4300000, guid: cd411b10a6bf4fe4b9a0776c943ffdd0, type: 2}
+    lod2: {fileID: 4300000, guid: 95d9a43a84efc084ba0c30e75cc3f105, type: 2}
+    lod3: {fileID: 4300000, guid: 47ac2d15e9e11a649961364bfc33531c, type: 2}
+    sourceVertices: 46925
+    sourceSubmeshes: 1
+    sourceTriangles: 79999
+    triangles1: 39999
+    triangles2: 19999
+    triangles3: 13185
+    dependencyHash: 2949f6728f4ddbf5e571d421cb42c734
+  - source: {fileID: 4206271177272164483, guid: 26b1267343a249389721efc2e0fbdc99, type: 3}
+    lod1: {fileID: 4300000, guid: 70fdb05fa8993f84991e20be1bd5166f, type: 2}
+    lod2: {fileID: 4300000, guid: 661b04364218490498ba0c77c49d591c, type: 2}
+    lod3: {fileID: 4300000, guid: 9c043273a1c55524888b839db7dd8aac, type: 2}
+    sourceVertices: 49244
+    sourceSubmeshes: 1
+    sourceTriangles: 79999
+    triangles1: 39999
+    triangles2: 19999
+    triangles3: 17061
+    dependencyHash: 95d390514893721be118b829e8cbf807
+  - source: {fileID: -6800451065101306985, guid: 5efc16590fbe4e82b5745c9c02995d45, type: 3}
+    lod1: {fileID: 4300000, guid: dcfa3941fad98ba49ba4d2887c70f573, type: 2}
+    lod2: {fileID: 4300000, guid: 17fd2b14a966115499c028188fd21072, type: 2}
+    lod3: {fileID: 4300000, guid: 0cda5f94f42b67447bbfc70763a8eebb, type: 2}
+    sourceVertices: 2337
+    sourceSubmeshes: 1
+    sourceTriangles: 4096
+    triangles1: 2048
+    triangles2: 1024
+    triangles3: 452
+    dependencyHash: af1623196cbf6543e0315e681c87d08c
+  - source: {fileID: -3226298787547497012, guid: 50241f6f86c94be08953790d7dacd144, type: 3}
+    lod1: {fileID: 4300000, guid: 263e2f2ffd63767409c2a9dcfad8108d, type: 2}
+    lod2: {fileID: 4300000, guid: ca7349a3f671f5d45b79cec8b3616160, type: 2}
+    lod3: {fileID: 4300000, guid: ca7349a3f671f5d45b79cec8b3616160, type: 2}
+    sourceVertices: 1409
+    sourceSubmeshes: 1
+    sourceTriangles: 2206
+    triangles1: 1102
+    triangles2: 568
+    triangles3: 568
+    dependencyHash: 10098c48804d2546a1bd547151a0016b
+  - source: {fileID: -5777794715461502707, guid: 858cf7408f0640d1aef4e81df80d10ee, type: 3}
+    lod1: {fileID: 4300000, guid: 4a01e57c7efcd5e41a21b5fc5f27c0f9, type: 2}
+    lod2: {fileID: 4300000, guid: 4a01e57c7efcd5e41a21b5fc5f27c0f9, type: 2}
+    lod3: {fileID: 4300000, guid: 4a01e57c7efcd5e41a21b5fc5f27c0f9, type: 2}
+    sourceVertices: 12214
+    sourceSubmeshes: 1
+    sourceTriangles: 14160
+    triangles1: 8152
+    triangles2: 8152
+    triangles3: 8152
+    dependencyHash: 1cd1e795f30a1ebaef33d9f69f681445
+  - source: {fileID: -4548177866511423301, guid: 992b61d52b494b74ae6479caee6f5587, type: 3}
+    lod1: {fileID: 4300000, guid: 4043dbf028c81db4ebccc6f0dc836af5, type: 2}
+    lod2: {fileID: 4300000, guid: 4043dbf028c81db4ebccc6f0dc836af5, type: 2}
+    lod3: {fileID: 4300000, guid: 4043dbf028c81db4ebccc6f0dc836af5, type: 2}
+    sourceVertices: 4423
+    sourceSubmeshes: 1
+    sourceTriangles: 2926
+    triangles1: 2368
+    triangles2: 2368
+    triangles3: 2368
+    dependencyHash: 368dd54a545edae5b00cff7c11f9f5d7
+  - source: {fileID: 8471348987369441356, guid: f3863625ba8d6af4dabc5b33f38c7d1b, type: 3}
+    lod1: {fileID: 4300000, guid: 30bd5845b1ae0c342ad4d234ef4433a3, type: 2}
+    lod2: {fileID: 4300000, guid: f12fbb45c412d9c4ebe132037492c2d4, type: 2}
+    lod3: {fileID: 4300000, guid: febc73801bd71634eb21e5ea8a5b529b, type: 2}
+    sourceVertices: 5856
+    sourceSubmeshes: 1
+    sourceTriangles: 9680
+    triangles1: 4840
+    triangles2: 2420
+    triangles3: 2084
+    dependencyHash: 851a44449bd62fbb85802fa34ac46ec7
+  - source: {fileID: -1680924891347584411, guid: 6da63cbce7484b568975508bfb118904, type: 3}
+    lod1: {fileID: 4300000, guid: 5fb0f17282ba9294b9471d716fd0c89b, type: 2}
+    lod2: {fileID: 4300000, guid: 5fb0f17282ba9294b9471d716fd0c89b, type: 2}
+    lod3: {fileID: 4300000, guid: 5fb0f17282ba9294b9471d716fd0c89b, type: 2}
+    sourceVertices: 8663
+    sourceSubmeshes: 1
+    sourceTriangles: 9991
+    triangles1: 5177
+    triangles2: 5177
+    triangles3: 5177
+    dependencyHash: 60a497b416c294902d514ec9bc682b2a
+  - source: {fileID: 4300252, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 1f7f44dc578e5fe498ba8df7f217e976, type: 2}
+    lod2: {fileID: 4300000, guid: d86fc6be40470294ab15b83fce465d39, type: 2}
+    lod3: {fileID: 4300000, guid: d86fc6be40470294ab15b83fce465d39, type: 2}
+    sourceVertices: 253
+    sourceSubmeshes: 1
+    sourceTriangles: 386
+    triangles1: 192
+    triangles2: 108
+    triangles3: 108
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300216, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: f4c9c2b7eac964746affa037efb0ca5f, type: 2}
+    lod2: {fileID: 4300000, guid: 31e1b74b6afc2684da50e5458e33a370, type: 2}
+    lod3: {fileID: 4300000, guid: 31e1b74b6afc2684da50e5458e33a370, type: 2}
+    sourceVertices: 364
+    sourceSubmeshes: 1
+    sourceTriangles: 453
+    triangles1: 227
+    triangles2: 205
+    triangles3: 205
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300040, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 6ee16b593faa14c4dba351b91829b1e0, type: 2}
+    lod2: {fileID: 4300000, guid: 673409bce8bb7af4883ea523afb2661a, type: 2}
+    lod3: {fileID: 4300000, guid: 673409bce8bb7af4883ea523afb2661a, type: 2}
+    sourceVertices: 172
+    sourceSubmeshes: 1
+    sourceTriangles: 240
+    triangles1: 120
+    triangles2: 110
+    triangles3: 110
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300214, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 953b9ca84769c7442ad5d26dcbb1b5f6, type: 2}
+    lod2: {fileID: 4300000, guid: 56bf7b44372a0124fb0261e825166dc5, type: 2}
+    lod3: {fileID: 4300000, guid: 56bf7b44372a0124fb0261e825166dc5, type: 2}
+    sourceVertices: 879
+    sourceSubmeshes: 1
+    sourceTriangles: 1242
+    triangles1: 620
+    triangles2: 464
+    triangles3: 464
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300008, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: a13e57b94cf3bea4cb1f6498317919d5, type: 2}
+    lod2: {fileID: 4300000, guid: 531c68f5e151eaf4698d1e1883a858d0, type: 2}
+    lod3: {fileID: 4300000, guid: 531c68f5e151eaf4698d1e1883a858d0, type: 2}
+    sourceVertices: 205
+    sourceSubmeshes: 1
+    sourceTriangles: 305
+    triangles1: 153
+    triangles2: 97
+    triangles3: 97
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300006, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 16fa1e989802bf24d96011c87893ec43, type: 2}
+    lod2: {fileID: 4300000, guid: b0a10e69ef734cb49b4d1a170c0c5cc1, type: 2}
+    lod3: {fileID: 4300000, guid: b0a10e69ef734cb49b4d1a170c0c5cc1, type: 2}
+    sourceVertices: 436
+    sourceSubmeshes: 1
+    sourceTriangles: 612
+    triangles1: 306
+    triangles2: 202
+    triangles3: 202
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300000, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 490ec9823d403aa41b5f7d1731b19837, type: 2}
+    lod2: {fileID: 4300000, guid: 25dfd20ae57959842af8d21374ba6bce, type: 2}
+    lod3: {fileID: 4300000, guid: 25dfd20ae57959842af8d21374ba6bce, type: 2}
+    sourceVertices: 895
+    sourceSubmeshes: 1
+    sourceTriangles: 1230
+    triangles1: 614
+    triangles2: 430
+    triangles3: 430
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300010, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 598bb414a8978cc48b5883158f8dd9f6, type: 2}
+    lod2: {fileID: 4300000, guid: e48bb54b18396be47a8d9945f3c7e502, type: 2}
+    lod3: {fileID: 4300000, guid: e48bb54b18396be47a8d9945f3c7e502, type: 2}
+    sourceVertices: 150
+    sourceSubmeshes: 1
+    sourceTriangles: 226
+    triangles1: 112
+    triangles2: 64
+    triangles3: 64
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300020, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 799ed9ae58d89744583f033a996a867f, type: 2}
+    lod2: {fileID: 4300000, guid: 3a87f6e98ba80a84388d05c55c082691, type: 2}
+    lod3: {fileID: 4300000, guid: 3a87f6e98ba80a84388d05c55c082691, type: 2}
+    sourceVertices: 168
+    sourceSubmeshes: 1
+    sourceTriangles: 240
+    triangles1: 120
+    triangles2: 114
+    triangles3: 114
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300018, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 9fe920970f63a104da178e00915c0cb6, type: 2}
+    lod2: {fileID: 4300000, guid: 1d5fa9960b9e33240a638a2edeef2a13, type: 2}
+    lod3: {fileID: 4300000, guid: 6ca59d536214ac044b5fb8aee908b9a8, type: 2}
+    sourceVertices: 1742
+    sourceSubmeshes: 1
+    sourceTriangles: 2763
+    triangles1: 1381
+    triangles2: 691
+    triangles3: 671
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300244, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: f76719a806a6d0f478fd52f3a0e9188b, type: 2}
+    lod2: {fileID: 4300000, guid: 59210aeb49e52144297e73189075e502, type: 2}
+    lod3: {fileID: 4300000, guid: 13fd725bbc3fa7546960a52aab878343, type: 2}
+    sourceVertices: 1094
+    sourceSubmeshes: 1
+    sourceTriangles: 1955
+    triangles1: 977
+    triangles2: 489
+    triangles3: 237
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300242, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: c2b00b45c0a0b5f4582d13fe535d9ae2, type: 2}
+    lod2: {fileID: 4300000, guid: 9be1a74cedc760d44a4a75e66b38d695, type: 2}
+    lod3: {fileID: 4300000, guid: 3451447aab3c82f4997881ec36686499, type: 2}
+    sourceVertices: 171
+    sourceSubmeshes: 1
+    sourceTriangles: 306
+    triangles1: 152
+    triangles2: 76
+    triangles3: 38
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300240, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 18f3f402d91e9ec49ab3e36f4132bc5a, type: 2}
+    lod2: {fileID: 4300000, guid: e49445f5ab9122342b7e6f7fa4a1a505, type: 2}
+    lod3: {fileID: 4300000, guid: 5d263268cb45d9948b4bc77ecaa61432, type: 2}
+    sourceVertices: 1088
+    sourceSubmeshes: 1
+    sourceTriangles: 1918
+    triangles1: 958
+    triangles2: 480
+    triangles3: 270
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300238, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 1c320bbf4b0d4b34f9540075b377a79e, type: 2}
+    lod2: {fileID: 4300000, guid: c779f4bb59bd3ae44944a644ea1bf150, type: 2}
+    lod3: {fileID: 4300000, guid: 8ce6abf354ae261498756917eeab3cb4, type: 2}
+    sourceVertices: 2168
+    sourceSubmeshes: 1
+    sourceTriangles: 3909
+    triangles1: 1955
+    triangles2: 977
+    triangles3: 477
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300236, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: e96c1890a08535646866a6bc45a18350, type: 2}
+    lod2: {fileID: 4300000, guid: 4a3bbf29d683875438a96f06fc55517c, type: 2}
+    lod3: {fileID: 4300000, guid: 2cb363be64b6ee14198634d6a254d3fa, type: 2}
+    sourceVertices: 176
+    sourceSubmeshes: 1
+    sourceTriangles: 306
+    triangles1: 152
+    triangles2: 76
+    triangles3: 40
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300234, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: d9b350a5515cfa446ab9df12346b0058, type: 2}
+    lod2: {fileID: 4300000, guid: 3da47e27c531fd9449fdffc36eafc310, type: 2}
+    lod3: {fileID: 4300000, guid: 0f7c0c9bdd724204097cf00c6560b3c6, type: 2}
+    sourceVertices: 346
+    sourceSubmeshes: 1
+    sourceTriangles: 610
+    triangles1: 304
+    triangles2: 152
+    triangles3: 88
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300250, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: a2683f925c607754f934165dc8553b43, type: 2}
+    lod2: {fileID: 4300000, guid: 57e1f08f4af27ba4ea6f7e75f83de5d8, type: 2}
+    lod3: {fileID: 4300000, guid: b09d93e7fc65ca14e8f06fe17767ccd6, type: 2}
+    sourceVertices: 736
+    sourceSubmeshes: 1
+    sourceTriangles: 1224
+    triangles1: 612
+    triangles2: 306
+    triangles3: 248
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300164, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 64116c7bf761a4949ade6a3e62f8c0b0, type: 2}
+    lod2: {fileID: 4300000, guid: 86665af5c720dbe40937a56a78043b23, type: 2}
+    lod3: {fileID: 4300000, guid: 86665af5c720dbe40937a56a78043b23, type: 2}
+    sourceVertices: 172
+    sourceSubmeshes: 1
+    sourceTriangles: 240
+    triangles1: 120
+    triangles2: 104
+    triangles3: 104
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300228, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: ce7fe0e22cfb0704e8b047c55c21ce42, type: 2}
+    lod2: {fileID: 4300000, guid: 272335c57526d004ea55e3489d6b041d, type: 2}
+    lod3: {fileID: 4300000, guid: 272335c57526d004ea55e3489d6b041d, type: 2}
+    sourceVertices: 554
+    sourceSubmeshes: 1
+    sourceTriangles: 855
+    triangles1: 427
+    triangles2: 235
+    triangles3: 235
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300108, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 12ea1cacd4185d4438fb68ee5768ce00, type: 2}
+    lod2: {fileID: 4300000, guid: 64958e55baf36e241b097c577a1573b3, type: 2}
+    lod3: {fileID: 4300000, guid: 64958e55baf36e241b097c577a1573b3, type: 2}
+    sourceVertices: 172
+    sourceSubmeshes: 1
+    sourceTriangles: 240
+    triangles1: 120
+    triangles2: 100
+    triangles3: 100
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300080, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: c367545676c3ac44a89b8523dc9003f4, type: 2}
+    lod2: {fileID: 4300000, guid: 40e57a2858b982b4da554c06a240e4bb, type: 2}
+    lod3: {fileID: 4300000, guid: 40e57a2858b982b4da554c06a240e4bb, type: 2}
+    sourceVertices: 172
+    sourceSubmeshes: 1
+    sourceTriangles: 240
+    triangles1: 120
+    triangles2: 114
+    triangles3: 114
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300060, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 8fc63024555d24f4aac1e787bfc353e7, type: 2}
+    lod2: {fileID: 4300000, guid: edae38174f20c5b47858c9227a90080f, type: 2}
+    lod3: {fileID: 4300000, guid: edae38174f20c5b47858c9227a90080f, type: 2}
+    sourceVertices: 172
+    sourceSubmeshes: 1
+    sourceTriangles: 240
+    triangles1: 120
+    triangles2: 116
+    triangles3: 116
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: 4300226, guid: 528fd6cf38d74ddaaf10b02407921fa4, type: 3}
+    lod1: {fileID: 4300000, guid: 98b044362e784ac4c894b974094f8382, type: 2}
+    lod2: {fileID: 4300000, guid: 8e1f27ad6685e6f46a6cda49bfbe48a3, type: 2}
+    lod3: {fileID: 4300000, guid: 8e1f27ad6685e6f46a6cda49bfbe48a3, type: 2}
+    sourceVertices: 563
+    sourceSubmeshes: 1
+    sourceTriangles: 802
+    triangles1: 400
+    triangles2: 274
+    triangles3: 274
+    dependencyHash: 8a420ab16b4e0fb07d9d66e3c215f2bf
+  - source: {fileID: -74148774698683493, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: afd74bdc6bbb6a34cb67e96868b056fc, type: 2}
+    lod2: {fileID: 4300000, guid: f62b5d831f48ae14588ef6cdeb899e41, type: 2}
+    lod3: {fileID: 4300000, guid: 76967ca40e255544b955d6ca53d60f7b, type: 2}
+    sourceVertices: 5328
+    sourceSubmeshes: 1
+    sourceTriangles: 8640
+    triangles1: 4320
+    triangles2: 2160
+    triangles3: 1946
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: 2732848114602740050, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: fce2a188a9ad78f41a42c7ba899bf359, type: 2}
+    lod2: {fileID: 4300000, guid: 66c53ec59baa37f48acebf51e29070f8, type: 2}
+    lod3: {fileID: 4300000, guid: d9c25abed62d6344d8c0d2dcbbab09c2, type: 2}
+    sourceVertices: 10530
+    sourceSubmeshes: 1
+    sourceTriangles: 17856
+    triangles1: 8928
+    triangles2: 4464
+    triangles3: 2836
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: 5295448724113902163, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: 3a436fef08c14464c81b8d9184441396, type: 2}
+    lod2: {fileID: 4300000, guid: 98207cce6851ffa48a97a47e51dbb82d, type: 2}
+    lod3: {fileID: 4300000, guid: 98207cce6851ffa48a97a47e51dbb82d, type: 2}
+    sourceVertices: 1170
+    sourceSubmeshes: 1
+    sourceTriangles: 1728
+    triangles1: 864
+    triangles2: 576
+    triangles3: 576
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: -8541487453210407730, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: e98f563e8e10e00469f91d94a6608f0a, type: 2}
+    lod2: {fileID: 4300000, guid: 121c03f77a5c2f646984d1e91c1c1b49, type: 2}
+    lod3: {fileID: 4300000, guid: 5c9230c48890dfd4e9a906f66555a13d, type: 2}
+    sourceVertices: 11880
+    sourceSubmeshes: 1
+    sourceTriangles: 19188
+    triangles1: 9594
+    triangles2: 4796
+    triangles3: 4446
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: -270911448702512215, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: 8ff0e07d0e978f84ba05114992508c95, type: 2}
+    lod2: {fileID: 4300000, guid: 3230859f0dc1b204c8d50b8eeef6897d, type: 2}
+    lod3: {fileID: 4300000, guid: 92d626d0e8af72545b7832635b770d6f, type: 2}
+    sourceVertices: 5328
+    sourceSubmeshes: 1
+    sourceTriangles: 8640
+    triangles1: 4320
+    triangles2: 2160
+    triangles3: 1944
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: 1330866825054001843, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: 3bccf7e4728b28f4da48d322a4daa18c, type: 2}
+    lod2: {fileID: 4300000, guid: fc27b1167865cce4d93a6f75f6fc0fa9, type: 2}
+    lod3: {fileID: 4300000, guid: efed49711060906449a367ab34612b0f, type: 2}
+    sourceVertices: 10530
+    sourceSubmeshes: 1
+    sourceTriangles: 17856
+    triangles1: 8928
+    triangles2: 4464
+    triangles3: 2850
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: -1613788330267100959, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: c0287656d93914644bea26e2ad612060, type: 2}
+    lod2: {fileID: 4300000, guid: 08723852dcc8fac45aa410c95f2aab3d, type: 2}
+    lod3: {fileID: 4300000, guid: 08723852dcc8fac45aa410c95f2aab3d, type: 2}
+    sourceVertices: 1170
+    sourceSubmeshes: 1
+    sourceTriangles: 1728
+    triangles1: 864
+    triangles2: 576
+    triangles3: 576
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: 2663816722520664577, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: f03740eb3b7a7784d86a4514c8c6be4e, type: 2}
+    lod2: {fileID: 4300000, guid: a4d6ea49a0c944e46942a80104c999e1, type: 2}
+    lod3: {fileID: 4300000, guid: 722e71695ceef6e4096e79aed44d3ab5, type: 2}
+    sourceVertices: 11880
+    sourceSubmeshes: 1
+    sourceTriangles: 19188
+    triangles1: 9594
+    triangles2: 4796
+    triangles3: 4446
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: 4156808345433524407, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: da4501e3c8d16284bb721d7d59ba6115, type: 2}
+    lod2: {fileID: 4300000, guid: c39d141d44d7a024aac553d2736f03ce, type: 2}
+    lod3: {fileID: 4300000, guid: 3683048a5b654124f9a19e9015c30901, type: 2}
+    sourceVertices: 5328
+    sourceSubmeshes: 1
+    sourceTriangles: 8640
+    triangles1: 4320
+    triangles2: 2160
+    triangles3: 1946
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: -4345344767717509302, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: 79e1157bc0d944a419fc8a311dfaef90, type: 2}
+    lod2: {fileID: 4300000, guid: 5b5185f5a3e54454983f6b791cbc2af0, type: 2}
+    lod3: {fileID: 4300000, guid: 7785bf92cd8fd9e48bd9889c5eac0321, type: 2}
+    sourceVertices: 10530
+    sourceSubmeshes: 1
+    sourceTriangles: 17856
+    triangles1: 8928
+    triangles2: 4464
+    triangles3: 2854
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: -2134467717872648873, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: 9e2edc6b1cbae774797fe978f985283e, type: 2}
+    lod2: {fileID: 4300000, guid: 35296d8474db23047bb561272a525d0d, type: 2}
+    lod3: {fileID: 4300000, guid: 35296d8474db23047bb561272a525d0d, type: 2}
+    sourceVertices: 1170
+    sourceSubmeshes: 1
+    sourceTriangles: 1728
+    triangles1: 864
+    triangles2: 576
+    triangles3: 576
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: 9221673993380617354, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: 770baeebcf7299f43bd0157fd330df0c, type: 2}
+    lod2: {fileID: 4300000, guid: 02afd0c94cfbbda4f85be3d4ff9bc89a, type: 2}
+    lod3: {fileID: 4300000, guid: d0880519e04eaf4438b5f6b600287fc2, type: 2}
+    sourceVertices: 11880
+    sourceSubmeshes: 1
+    sourceTriangles: 19188
+    triangles1: 9594
+    triangles2: 4796
+    triangles3: 4452
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: 7973324786219908228, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: 60114fc93b753c24c9aee7b74653546a, type: 2}
+    lod2: {fileID: 4300000, guid: 3b6c85543ff9ce64e800c2d9085db6d3, type: 2}
+    lod3: {fileID: 4300000, guid: fbf81e6dea59c2243b45489dd22d3662, type: 2}
+    sourceVertices: 296
+    sourceSubmeshes: 1
+    sourceTriangles: 480
+    triangles1: 240
+    triangles2: 120
+    triangles3: 108
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: -3249655823331702673, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: d4b5c2a83c768fe48a0ca5bf79015b8e, type: 2}
+    lod2: {fileID: 4300000, guid: 4f52339c79788c64db950486a4e658c3, type: 2}
+    lod3: {fileID: 4300000, guid: 73b1b52245debe94da6975bf499561d5, type: 2}
+    sourceVertices: 570
+    sourceSubmeshes: 1
+    sourceTriangles: 1028
+    triangles1: 514
+    triangles2: 256
+    triangles3: 118
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: -7435131529415822815, guid: e2e149406db345839e04e02a1e7c2645, type: 3}
+    lod1: {fileID: 4300000, guid: 668232dc926f41e4ab20dfcc143a5fe3, type: 2}
+    lod2: {fileID: 4300000, guid: 54ae2cab0139c534882550783ca7c4f1, type: 2}
+    lod3: {fileID: 4300000, guid: 119a1713cc0cddf4188efcf283f16c90, type: 2}
+    sourceVertices: 585
+    sourceSubmeshes: 1
+    sourceTriangles: 992
+    triangles1: 496
+    triangles2: 248
+    triangles3: 158
+    dependencyHash: 92c0210ada6f119f57ad327767c37019
+  - source: {fileID: -4006121885439795030, guid: 9bd6d5c0a5a54c408294aaf167fe5c94, type: 3}
+    lod1: {fileID: 4300000, guid: 74a652225945a4847bf5cc3f34cbbf91, type: 2}
+    lod2: {fileID: 4300000, guid: c1835e574460d1947bbc315f33699df2, type: 2}
+    lod3: {fileID: 4300000, guid: c1835e574460d1947bbc315f33699df2, type: 2}
+    sourceVertices: 806
+    sourceSubmeshes: 1
+    sourceTriangles: 1245
+    triangles1: 623
+    triangles2: 375
+    triangles3: 375
+    dependencyHash: e026e76768520177e4b0747a6727d435
+  - source: {fileID: -2958273135482832379, guid: ce2c11a51bdf4f88bb96a172ee8ceb22, type: 3}
+    lod1: {fileID: 4300000, guid: 29271011271a3164d834648832f56559, type: 2}
+    lod2: {fileID: 4300000, guid: 8c24949cd22303349993f08c3da0f5db, type: 2}
+    lod3: {fileID: 4300000, guid: a367e849eefcfa141ae51455a90eb7ac, type: 2}
+    sourceVertices: 47547
+    sourceSubmeshes: 1
+    sourceTriangles: 80000
+    triangles1: 40000
+    triangles2: 20000
+    triangles3: 14222
+    dependencyHash: ac24feaf37a6edd030548b0fd0b21379
+  - source: {fileID: -6734620852318575487, guid: f29e0de771f8c634ba4e2fcf53b533b2, type: 3}
+    lod1: {fileID: 4300000, guid: c8e14587f73ceab48a46379905c5d198, type: 2}
+    lod2: {fileID: 4300000, guid: c8e14587f73ceab48a46379905c5d198, type: 2}
+    lod3: {fileID: 4300000, guid: c8e14587f73ceab48a46379905c5d198, type: 2}
+    sourceVertices: 13010
+    sourceSubmeshes: 1
+    sourceTriangles: 8294
+    triangles1: 8082
+    triangles2: 8082
+    triangles3: 8082
+    dependencyHash: ac3ebe2a2b8471eb6d9d5fe191612a39
+  - source: {fileID: -2201390565522722263, guid: 2eb79951234c4a028c87f9c41efb855f, type: 3}
+    lod1: {fileID: 4300000, guid: b4cee636b723f1c409c5318861bd859d, type: 2}
+    lod2: {fileID: 4300000, guid: 012bd1ec735d9b94daaf76db00f4dbe5, type: 2}
+    lod3: {fileID: 4300000, guid: ca736d65a5e9aa14c8a594fc221640ec, type: 2}
+    sourceVertices: 3012
+    sourceSubmeshes: 1
+    sourceTriangles: 5438
+    triangles1: 2718
+    triangles2: 1360
+    triangles3: 578
+    dependencyHash: 812f547322d4738ba80620e8deaacdd4
+  - source: {fileID: -8208244941744126863, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: b623cb8d452a96942985f1b8ffec85bd, type: 2}
+    lod2: {fileID: 4300000, guid: a0e2c6d61e10f3045ace366606186d5c, type: 2}
+    lod3: {fileID: 4300000, guid: 6ce6b17089844df4f809a585f7f445e4, type: 2}
+    sourceVertices: 6923
+    sourceSubmeshes: 1
+    sourceTriangles: 12264
+    triangles1: 6132
+    triangles2: 3066
+    triangles3: 1576
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: 4454316465019678332, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: 0719d7044d332df44a8e50d3b41d866f, type: 2}
+    lod2: {fileID: 4300000, guid: c6233cec36dbd4a43998e80d3c6a49dd, type: 2}
+    lod3: {fileID: 4300000, guid: 3988214b03620ec42ac57aeace777b8a, type: 2}
+    sourceVertices: 166
+    sourceSubmeshes: 1
+    sourceTriangles: 290
+    triangles1: 144
+    triangles2: 72
+    triangles3: 38
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: 6628070923155180723, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: 47cd96853db37014c8107435720fafc6, type: 2}
+    lod2: {fileID: 4300000, guid: f04093fac0aa24f42a6a341ab9252a56, type: 2}
+    lod3: {fileID: 4300000, guid: 7f1930ed9438e9b44a022ea1369cb112, type: 2}
+    sourceVertices: 654
+    sourceSubmeshes: 1
+    sourceTriangles: 1192
+    triangles1: 596
+    triangles2: 298
+    triangles3: 120
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: 8848333335695127299, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: d6b766611a982f547a44393de3d8a58a, type: 2}
+    lod2: {fileID: 4300000, guid: 7dbda8fa6845cf24194d5475dba7af7e, type: 2}
+    lod3: {fileID: 4300000, guid: 3f35c8bbe98977747ac0d65079e1cb92, type: 2}
+    sourceVertices: 264
+    sourceSubmeshes: 1
+    sourceTriangles: 476
+    triangles1: 238
+    triangles2: 118
+    triangles3: 48
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: 3892047273994430882, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: 97db8627d60b0ef43b82b252d819fb6b, type: 2}
+    lod2: {fileID: 4300000, guid: edf2ce7d406aa97419f84aa8a53bfb09, type: 2}
+    lod3: {fileID: 4300000, guid: d5479d8d7888ae84887eeddb920999a3, type: 2}
+    sourceVertices: 261
+    sourceSubmeshes: 1
+    sourceTriangles: 464
+    triangles1: 232
+    triangles2: 116
+    triangles3: 62
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: -4334860704605477919, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: f7bdd98ee482e71459f4b0ffe5dc809f, type: 2}
+    lod2: {fileID: 4300000, guid: 744e5e1daeb50034e993c065c7cd9cc0, type: 2}
+    lod3: {fileID: 4300000, guid: 0051a2ff937382246908a586a88ea59b, type: 2}
+    sourceVertices: 392
+    sourceSubmeshes: 1
+    sourceTriangles: 716
+    triangles1: 358
+    triangles2: 178
+    triangles3: 72
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: -5662732271284507570, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: a80eff8e35fab3b44a44edaf635f01f3, type: 2}
+    lod2: {fileID: 4300000, guid: a41faba371cf86f449d39a06f572daad, type: 2}
+    lod3: {fileID: 4300000, guid: e2d0921088a284b4d9b9b0df79fd7db7, type: 2}
+    sourceVertices: 215
+    sourceSubmeshes: 1
+    sourceTriangles: 376
+    triangles1: 188
+    triangles2: 94
+    triangles3: 50
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: -1856532159368125435, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: 3484002f5377bba4d87bdc6b1a9d2631, type: 2}
+    lod2: {fileID: 4300000, guid: b924bf9fc324b0a47b3187403dfc18ed, type: 2}
+    lod3: {fileID: 4300000, guid: 7e5bacb09e1089f47802ba0f8fd7bf76, type: 2}
+    sourceVertices: 220
+    sourceSubmeshes: 1
+    sourceTriangles: 384
+    triangles1: 192
+    triangles2: 96
+    triangles3: 54
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: -6002613478123069181, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: 087bead1d4c97fb4291560e11f0e2c0a, type: 2}
+    lod2: {fileID: 4300000, guid: 853393ac56a4b3a4cae40deef344b3a6, type: 2}
+    lod3: {fileID: 4300000, guid: 124eec7b20c40e54dbb03db2119e9d70, type: 2}
+    sourceVertices: 237
+    sourceSubmeshes: 1
+    sourceTriangles: 420
+    triangles1: 210
+    triangles2: 104
+    triangles3: 48
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: -544316540950379610, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: 0de21d9df5068d741a3a2c5482fb4b71, type: 2}
+    lod2: {fileID: 4300000, guid: be97d86a8fb4c16418709e3af3971f70, type: 2}
+    lod3: {fileID: 4300000, guid: deb6c513485a8f54192f7a23f25c0336, type: 2}
+    sourceVertices: 228
+    sourceSubmeshes: 1
+    sourceTriangles: 404
+    triangles1: 202
+    triangles2: 100
+    triangles3: 50
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: -8344582621468684709, guid: 6f9b4ef8a338422c808299c3a474e7c2, type: 3}
+    lod1: {fileID: 4300000, guid: 9c9e16c6524abe444b05d8e47adb7946, type: 2}
+    lod2: {fileID: 4300000, guid: 4d4bd6e6aff5cc44a9f20ee5a414bbd3, type: 2}
+    lod3: {fileID: 4300000, guid: 14de1d5a2af0dbd429d8072be552be3b, type: 2}
+    sourceVertices: 124
+    sourceSubmeshes: 1
+    sourceTriangles: 222
+    triangles1: 110
+    triangles2: 56
+    triangles3: 24
+    dependencyHash: b1443e74ba1775d12ce56ee7019fa669
+  - source: {fileID: -8545447256379345787, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    lod1: {fileID: 4300000, guid: 81e0cbadac2f5b845959af7827f7548b, type: 2}
+    lod2: {fileID: 4300000, guid: 3ec2120518a519f44b339ce4984319ea, type: 2}
+    lod3: {fileID: 4300000, guid: 3ec2120518a519f44b339ce4984319ea, type: 2}
+    sourceVertices: 3763
+    sourceSubmeshes: 1
+    sourceTriangles: 4403
+    triangles1: 2201
+    triangles2: 2137
+    triangles3: 2137
+    dependencyHash: 64db80de06f838177dd4547ece016110
+  - source: {fileID: -8399087074567058951, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    lod1: {fileID: 4300000, guid: 0465eced8788d3143bfe599842f068cd, type: 2}
+    lod2: {fileID: 4300000, guid: 0465eced8788d3143bfe599842f068cd, type: 2}
+    lod3: {fileID: 4300000, guid: 0465eced8788d3143bfe599842f068cd, type: 2}
+    sourceVertices: 330
+    sourceSubmeshes: 1
+    sourceTriangles: 370
+    triangles1: 198
+    triangles2: 198
+    triangles3: 198
+    dependencyHash: 64db80de06f838177dd4547ece016110
+  - source: {fileID: 4072520601609552072, guid: 544b17abcfc74ddab274e0e34a892e2a, type: 3}
+    lod1: {fileID: 4300000, guid: 30ed969a98f63194483017bce51f08c3, type: 2}
+    lod2: {fileID: 4300000, guid: 30ed969a98f63194483017bce51f08c3, type: 2}
+    lod3: {fileID: 4300000, guid: 30ed969a98f63194483017bce51f08c3, type: 2}
+    sourceVertices: 330
+    sourceSubmeshes: 1
+    sourceTriangles: 370
+    triangles1: 198
+    triangles2: 198
+    triangles3: 198
+    dependencyHash: 64db80de06f838177dd4547ece016110
+  - source: {fileID: 7440060824574487853, guid: b7422b33256f433db99d6a41004f1b7a, type: 3}
+    lod1: {fileID: 4300000, guid: 5d1f3fc0e528e67499205641dee65b61, type: 2}
+    lod2: {fileID: 4300000, guid: 0ba45d1a757d611429622c08809c037c, type: 2}
+    lod3: {fileID: 4300000, guid: e0dbd9eb465c18a4ebbbee6d2808298e, type: 2}
+    sourceVertices: 3619
+    sourceSubmeshes: 1
+    sourceTriangles: 5814
+    triangles1: 2906
+    triangles2: 1454
+    triangles3: 1156
+    dependencyHash: 0be0fb667a7fe9aac2b290b810cb21e4
+  - source: {fileID: 1015643908880619731, guid: fa7991a1d1c3424895b531e10be0a19b, type: 3}
+    lod1: {fileID: 4300000, guid: 14e3eb39a9147e14ca6c4c74960a3e48, type: 2}
+    lod2: {fileID: 4300000, guid: 14e3eb39a9147e14ca6c4c74960a3e48, type: 2}
+    lod3: {fileID: 4300000, guid: 14e3eb39a9147e14ca6c4c74960a3e48, type: 2}
+    sourceVertices: 10607
+    sourceSubmeshes: 1
+    sourceTriangles: 9916
+    triangles1: 6884
+    triangles2: 6884
+    triangles3: 6884
+    dependencyHash: 8aa3163757a5a2f8c5a7dab1702f59f8
+  - source: {fileID: -2815747648909576731, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    lod1: {fileID: 4300000, guid: fa360e7cfe8440e47be5045166dc7cc7, type: 2}
+    lod2: {fileID: 4300000, guid: 93f2a1788e114514992c4182497d06e2, type: 2}
+    lod3: {fileID: 4300000, guid: 20835737e1373c6499935053f9e7fd86, type: 2}
+    sourceVertices: 1257
+    sourceSubmeshes: 1
+    sourceTriangles: 2182
+    triangles1: 1090
+    triangles2: 546
+    triangles3: 338
+    dependencyHash: 34bed368b3e73aaf6ddf6eb272550dee
+  - source: {fileID: 5010833070942724794, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    lod1: {fileID: 4300000, guid: 3b98302bde1b0594dbe5a9fa645f6a04, type: 2}
+    lod2: {fileID: 4300000, guid: 3b98302bde1b0594dbe5a9fa645f6a04, type: 2}
+    lod3: {fileID: 4300000, guid: 3b98302bde1b0594dbe5a9fa645f6a04, type: 2}
+    sourceVertices: 163
+    sourceSubmeshes: 1
+    sourceTriangles: 208
+    triangles1: 106
+    triangles2: 106
+    triangles3: 106
+    dependencyHash: 34bed368b3e73aaf6ddf6eb272550dee
+  - source: {fileID: 9121141683241311739, guid: ca9284fbd88d4b28982971e268667782, type: 3}
+    lod1: {fileID: 4300000, guid: 0dffdf31d32d2fa40a8a0cb9fe2be222, type: 2}
+    lod2: {fileID: 4300000, guid: c8ddbcb072654c849bd4a88c88a4f526, type: 2}
+    lod3: {fileID: 4300000, guid: e5f16607a17ae284d8f39d6fae94958d, type: 2}
+    sourceVertices: 3104
+    sourceSubmeshes: 1
+    sourceTriangles: 5118
+    triangles1: 2558
+    triangles2: 1280
+    triangles3: 980
+    dependencyHash: 34bed368b3e73aaf6ddf6eb272550dee
+  - source: {fileID: -6800451065101306985, guid: 95c4cbfe26be448e8bad9c86eb68140b, type: 3}
+    lod1: {fileID: 4300000, guid: 698444fd8b2f39344b5c66551ac311a5, type: 2}
+    lod2: {fileID: 4300000, guid: 9db68e378e9aa5e4f8acf1ca4415d383, type: 2}
+    lod3: {fileID: 4300000, guid: 22ba66c8e8ca90440ad3333fc17c1d12, type: 2}
+    sourceVertices: 6468
+    sourceSubmeshes: 1
+    sourceTriangles: 10566
+    triangles1: 5282
+    triangles2: 2642
+    triangles3: 2116
+    dependencyHash: 6e22a226038319e684862f0c3771b067
+  - source: {fileID: 6764054414897774624, guid: 95c4cbfe26be448e8bad9c86eb68140b, type: 3}
+    lod1: {fileID: 4300000, guid: b12391f3ba1050d4d9788ae7171e78c3, type: 2}
+    lod2: {fileID: 4300000, guid: 3e9d7998a11d6fa419817698a011526c, type: 2}
+    lod3: {fileID: 4300000, guid: 3e9d7998a11d6fa419817698a011526c, type: 2}
+    sourceVertices: 3027
+    sourceSubmeshes: 1
+    sourceTriangles: 4532
+    triangles1: 2266
+    triangles2: 1382
+    triangles3: 1382
+    dependencyHash: 6e22a226038319e684862f0c3771b067
+  - source: {fileID: 1714410009333070757, guid: c6ff3dd574934499a2e4eaaf795ad99c, type: 3}
+    lod1: {fileID: 4300000, guid: 8affb240f3d701e46b381f8fc37dd9e5, type: 2}
+    lod2: {fileID: 4300000, guid: c0aa7af11713d40478b236d17961ce0d, type: 2}
+    lod3: {fileID: 4300000, guid: c0aa7af11713d40478b236d17961ce0d, type: 2}
+    sourceVertices: 1566
+    sourceSubmeshes: 1
+    sourceTriangles: 2280
+    triangles1: 1140
+    triangles2: 680
+    triangles3: 680
+    dependencyHash: 9509921746018debe852f556c1e54775
+  - source: {fileID: -7914242140040430983, guid: c6ff3dd574934499a2e4eaaf795ad99c, type: 3}
+    lod1: {fileID: 4300000, guid: 01f8340923b3c924e80c38eea4f3cb30, type: 2}
+    lod2: {fileID: 4300000, guid: b8a2f45723fb584448e4da5d8f6a4565, type: 2}
+    lod3: {fileID: 4300000, guid: b8a2f45723fb584448e4da5d8f6a4565, type: 2}
+    sourceVertices: 1566
+    sourceSubmeshes: 1
+    sourceTriangles: 2280
+    triangles1: 1140
+    triangles2: 688
+    triangles3: 688
+    dependencyHash: 9509921746018debe852f556c1e54775
+  - source: {fileID: 6755455466384642187, guid: c6ff3dd574934499a2e4eaaf795ad99c, type: 3}
+    lod1: {fileID: 4300000, guid: e0ffea4af7b05b44ba76d56a16163cf6, type: 2}
+    lod2: {fileID: 4300000, guid: 8debfafc1a22365468dc2afe45c6f4da, type: 2}
+    lod3: {fileID: 4300000, guid: 354da898befd9484ab487e9178eec2a4, type: 2}
+    sourceVertices: 13163
+    sourceSubmeshes: 1
+    sourceTriangles: 21714
+    triangles1: 10856
+    triangles2: 5428
+    triangles3: 4466
+    dependencyHash: 9509921746018debe852f556c1e54775
+  - source: {fileID: -3389083193162227065, guid: c6ff3dd574934499a2e4eaaf795ad99c, type: 3}
+    lod1: {fileID: 4300000, guid: c0310940489ed41459ad27c73db8224b, type: 2}
+    lod2: {fileID: 4300000, guid: dd2ca39d8a542594d848fba217270a3a, type: 2}
+    lod3: {fileID: 4300000, guid: dd2ca39d8a542594d848fba217270a3a, type: 2}
+    sourceVertices: 656
+    sourceSubmeshes: 1
+    sourceTriangles: 1024
+    triangles1: 512
+    triangles2: 292
+    triangles3: 292
+    dependencyHash: 9509921746018debe852f556c1e54775
+  - source: {fileID: -85078666774812047, guid: c6ff3dd574934499a2e4eaaf795ad99c, type: 3}
+    lod1: {fileID: 4300000, guid: ec90a1b4b3357d646b1ae407b900ba6c, type: 2}
+    lod2: {fileID: 4300000, guid: ec90a1b4b3357d646b1ae407b900ba6c, type: 2}
+    lod3: {fileID: 4300000, guid: ec90a1b4b3357d646b1ae407b900ba6c, type: 2}
+    sourceVertices: 456
+    sourceSubmeshes: 1
+    sourceTriangles: 576
+    triangles1: 332
+    triangles2: 332
+    triangles3: 332
+    dependencyHash: 9509921746018debe852f556c1e54775
+  - source: {fileID: 3057955746293584252, guid: c6ff3dd574934499a2e4eaaf795ad99c, type: 3}
+    lod1: {fileID: 4300000, guid: 80c65f1df67ccce4eb6df41b6b48f909, type: 2}
+    lod2: {fileID: 4300000, guid: 6dc1e521f560ec0448bee9e70b2c4fdb, type: 2}
+    lod3: {fileID: 4300000, guid: 84799b9a1e919df489ffecd90472b29f, type: 2}
+    sourceVertices: 450
+    sourceSubmeshes: 1
+    sourceTriangles: 832
+    triangles1: 416
+    triangles2: 208
+    triangles3: 84
+    dependencyHash: 9509921746018debe852f556c1e54775

@@ -62,7 +62,7 @@ namespace Unlimited.Mobs
                 Debug.Log("[MobSurface101] Prepared renderer prefab entries: "+(current.entries?.Length??0));
         }
 
-        internal static GameObject Resolve(MobCatalog.Entry e)
+        internal static GameObject Resolve(MobCatalog.Entry e,bool record=true)
         {
             if(current && current.entries!=null)
                 foreach(var binding in current.entries)
@@ -73,11 +73,11 @@ namespace Unlimited.Mobs
 #endif
                     if(binding.Matches(e))
                     {
-                        Unlimited.DigTiming.Count("101.preparedPrefabHit",1);
+                        if(record)Unlimited.DigTiming.Count("101.preparedPrefabHit",1);
                         return binding.prepared;
                     }
                 }
-            Unlimited.DigTiming.Count("101.sourcePrefab",1);
+            if(record)Unlimited.DigTiming.Count("101.sourcePrefab",1);
             return e.model;
         }
 

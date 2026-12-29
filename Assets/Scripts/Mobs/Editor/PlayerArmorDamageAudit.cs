@@ -39,8 +39,8 @@ namespace Unlimited.Mobs
             CheckSet(model,ItemId.MistHelmet,80,67,178,mantis,eye);
             CheckSet(model,ItemId.CrabHelmet,86,47,124,mantis,eye);
             CheckSet(model,ItemId.BloodstoneHelmet,86,47,124,mantis,eye);
-            CheckMetalSet(model,ItemId.BronzeHelmet,93f,70,200);
-            CheckMetalSet(model,ItemId.IronHelmet,96.5f,35,300);
+            CheckMetalSet(model,ItemId.BronzeHelmet,93f,70,500);
+            CheckMetalSet(model,ItemId.IronHelmet,96.5f,35,600);
             CheckMetalSet(model,ItemId.BeetleHelmet,ItemCatalog.BeetleFullProtection,53,1000);
 
             model.armor[0]=new ItemStack(ItemId.MistHelmet,1);

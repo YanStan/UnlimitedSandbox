@@ -48,7 +48,7 @@ namespace Unlimited
             return null; // genuine first run only
         }
 
-        static void RestoreValidatedCopy(string source,string path)
+        internal static void RestoreValidatedCopy(string source,string path)
         {
             string suffix=Guid.NewGuid().ToString("N");
             string recovery=path+".recover-"+suffix;

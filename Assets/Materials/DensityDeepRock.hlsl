@@ -76,7 +76,8 @@ float3 UnlimitedDensityRockLit(float3 P,float3 N,float worldScale,float brightne
 {
     // The same original 3D stone on excavated terrain and cave walls.
     float3 color=RockColor(P,worldScale);
-    color=UnlimitedOreOverlay(color,P,N,oreMode,oreDx,oreDy);
+    float3 oreEmission;
+    color=UnlimitedOreOverlay(color,P,N,oreMode,oreDx,oreDy,oreEmission);
     color*=brightness;
     Light mainLight=GetMainLight();
     float3 L=normalize(mainLight.direction);
@@ -85,7 +86,7 @@ float3 UnlimitedDensityRockLit(float3 P,float3 N,float worldScale,float brightne
     float diffuse=max(dot(N,L),0.0);
     float ambientLight=0.32+0.68*max(N.y,0.0);
     float specular=pow(max(dot(N,H),0.0),75.0)*0.009;
-    return color*(0.32+0.68*diffuse)*ambientLight+specular.xxx;
+    return color*(0.32+0.68*diffuse)*ambientLight+specular.xxx+oreEmission;
 }
 #endif // UNLIMITED_DENSITY_DEEP_ROCK
 #endif

@@ -60,7 +60,7 @@ namespace Unlimited.Items
                 Check(preferred!=ItemId.None,"material tool mapping "+material);
                 foreach(ItemId tool in Enum.GetValues(typeof(ItemId))) {
                     if(!ItemCatalog.IsTool(tool))continue;
-                    float expected=ItemCatalog.IsMantisSword(tool)?2f/3.375f:ItemCatalog.IsIronTool(tool)?2f/2.25f:(ItemCatalog.IsBloodstoneTool(tool)||ItemCatalog.IsBronzeTool(tool))?2f/1.5f:ItemCatalog.IsCrabTool(tool)?2f:ItemCatalog.IsMistTool(tool)?3f:(tool==preferred || (material==ItemId.Gravel && tool==ItemId.FlintShovel))?4f:(material==ItemId.Soil||material==ItemId.Gravel?10f:20f);
+                    float expected=ItemCatalog.IsMantisTool(tool)?2f/3.375f:ItemCatalog.IsIronTool(tool)?2f/2.25f:(ItemCatalog.IsBloodstoneTool(tool)||ItemCatalog.IsBronzeTool(tool))?2f/1.5f:ItemCatalog.IsCrabTool(tool)?2f:ItemCatalog.IsMistTool(tool)?3f:(tool==preferred || (material==ItemId.Gravel && tool==ItemId.FlintShovel))?4f:(material==ItemId.Soil||material==ItemId.Gravel?10f:20f);
                     if(material==ItemId.Log)expected*=.5f;
                     Check(ItemCatalog.MiningSeconds(material,tool)==expected,"correct tool only: "+material+" / "+tool);
                 }
@@ -98,7 +98,7 @@ namespace Unlimited.Items
             TestBeetleAndMagic();
             TestMantisAndEquipmentRecovery();
             foreach(ItemId id in Enum.GetValues(typeof(ItemId)))if(ItemCatalog.IsTool(id))
-                Check(ItemCatalog.MaxDurability(id)==(ItemCatalog.IsStaff(id)?1000:(ItemCatalog.IsIronTool(id)||ItemCatalog.IsMantisSword(id))?300:ItemCatalog.IsBronzeTool(id)?200:ItemCatalog.IsCrabTool(id)?750:ItemCatalog.IsAlloyTool(id)?150:15),"tool durability "+id);
+                Check(ItemCatalog.MaxDurability(id)==(ItemCatalog.IsStaff(id)?1000:(ItemCatalog.IsIronTool(id)||ItemCatalog.IsMantisTool(id))?300:ItemCatalog.IsBronzeTool(id)?200:ItemCatalog.IsCrabTool(id)?750:ItemCatalog.IsAlloyTool(id)?150:15),"tool durability "+id);
             var legacy=JsonUtility.FromJson<ItemStack>("{\"item\":13,\"amount\":1}");
             legacy.Normalize();Check(legacy.Durability==15,"migrate old tool save");
             TestFurnaceFacing();
@@ -321,7 +321,7 @@ namespace Unlimited.Items
             float protection=0,bronzeProtection=0;
             for(int i=0;i<4;i++) {
                 var iron=(ItemId)((int)ItemId.IronHelmet+i);
-                Check(ItemCatalog.ArmorSlot(iron)==i && ItemCatalog.MaxDurability(iron)==300,"iron armor");
+                Check(ItemCatalog.ArmorSlot(iron)==i && ItemCatalog.MaxDurability(iron)==600,"iron armor");
                 protection+=ItemCatalog.ArmorProtectionExact(iron);
                 bronzeProtection+=ItemCatalog.ArmorProtectionExact((ItemId)((int)ItemId.BronzeHelmet+i));
             }
@@ -398,13 +398,13 @@ namespace Unlimited.Items
             {
                 var id=(ItemId)((int)ItemId.BronzeHelmet+i);
                 armor.armor[i]=new ItemStack(id,1);
-                Check(ItemCatalog.ArmorSlot(id)==i&&armor.armor[i].Durability==200,"bronze armor slot");
+                Check(ItemCatalog.ArmorSlot(id)==i&&armor.armor[i].Durability==500,"bronze armor slot");
             }
             Check(Mathf.Abs((100f-armor.EquippedArmorProtectionExact)*2f-14f)<.0001f,"twice effective health vs crab");
             Check(armor.EquippedArmorProtection<100,"bronze does not grant immunity");
             Check(Unlimited.Mobs.PlayerCombat.CalculateReceivedDamage(3000,armor.EquippedArmorProtectionExact)==210,"exact bronze damage");
-            for(int i=0;i<200;i++)Check(armor.WearArmor(),"bronze armor wears");
-            Check(armor.EquippedArmorProtection==0,"bronze armor breaks on hit 200");
+            for(int i=0;i<500;i++)Check(armor.WearArmor(),"bronze armor wears");
+            Check(armor.EquippedArmorProtection==0,"bronze armor breaks on hit 500");
             Check(ItemCatalog.OreDrop(ItemId.CoalOre)==ItemId.Coal &&
                 ItemCatalog.OreDrop(ItemId.CopperOre)==ItemId.CopperDust &&
                 ItemCatalog.OreDrop(ItemId.TinOre)==ItemId.TinDust,"ore drops");
@@ -503,6 +503,17 @@ namespace Unlimited.Items
             Check(Mathf.Approximately(ItemCatalog.ToolCombatMultiplier(ItemId.MantisSword),
                 ItemCatalog.ToolCombatMultiplier(ItemId.IronSword)*1.5f),"mantis sword damage bonus");
             Check(!ItemCatalog.Placeable(ItemId.MantisBlade) && !ItemCatalog.Placeable(ItemId.MantisSword),"not building blocks");
+            for(int i=0;i<4;i++){
+                var mantis=(ItemId)((int)ItemId.MantisPickaxe+i);
+                var iron=(ItemId)((int)ItemId.IronPickaxe+i);
+                Check(ItemCatalog.Valid(mantis)&&ItemCatalog.IsTool(mantis)&&!ItemCatalog.Placeable(mantis),"mantis tool catalog");
+                Check(ItemCatalog.ToolShape(mantis)==ItemCatalog.ToolShape(iron),"mantis tool shape");
+                Check(ItemCatalog.MaxDurability(mantis)==ItemCatalog.MaxDurability(iron),"mantis tool durability");
+                Check(Mathf.Approximately(ItemCatalog.ToolCombatMultiplier(mantis),ItemCatalog.ToolCombatMultiplier(iron)*1.5f),"mantis tool damage");
+                Check(Mathf.Approximately(ItemCatalog.MiningSeconds(ItemId.Stone,mantis)*1.5f,ItemCatalog.MiningSeconds(ItemId.Stone,iron)),"mantis tool mining");
+                Check(ItemCatalog.CanMine(ItemId.ObsidianOre,mantis)==(i==0),"mantis ore tool");
+                TestWear(mantis,300);
+            }
             var m=new InventoryModel();
             m.craft[0]=new ItemStack(ItemId.MantisBlade,1);
             m.craft[3]=new ItemStack(ItemId.Stick,1);

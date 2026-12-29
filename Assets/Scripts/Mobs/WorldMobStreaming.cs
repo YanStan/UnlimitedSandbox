@@ -18,8 +18,10 @@ namespace Unlimited.Mobs
             float radius=LoadRadiusFor(name);
             return radius*radius;
         }
-        const float StarterRadius=150f;
-        const float InsectRadius=400f;
+        const float StarterRadius=100f;
+        const float CrabRadius=250f;
+        const float InsectRadius=350f;
+        const float OphanimRadius=450f;
         const float SpawnMin = 15f;
         const float SpawnMax = 23f;
         const float SpawnLimit = 28f; // headroom before the exact 30m unload boundary
@@ -63,14 +65,15 @@ namespace Unlimited.Mobs
         {
             public MobCatalog.Entry entry;
             public bool pack,bloodstone,starter,cave,fox,longRange;
-            public int weight,rateWeight,zoneMask;
+            public int weight,rateWeight,zoneMask,caveMask;
+            public bool night;
             public float failedUntil;
         }
 
         readonly Transform player;
         readonly Vector3 home;
         readonly Rule[] catalog,caveCatalog;
-        readonly Rule[][] surfaceByZone=new Rule[3][];
+        readonly Rule[][] surfaceByZone=new Rule[5][];
         readonly Func<MobCatalog.Entry, Vector3, Quaternion, GameObject, TestMonster> create;
         readonly List<Live> active = new List<Live>(16);
         readonly Vector3[] positions = new Vector3[5];
@@ -134,7 +137,7 @@ namespace Unlimited.Mobs
             this.create = create;
             var rules=new List<Rule>(entries.Length);
             var caves=new List<Rule>(2);
-            var zones=new[]{new List<Rule>(),new List<Rule>(),new List<Rule>()};
+            var zones=new[]{new List<Rule>(),new List<Rule>(),new List<Rule>(),new List<Rule>(),new List<Rule>()};
             // Parse species names and calculate weights exactly once.
             foreach(var entry in entries)
             {
@@ -147,15 +150,24 @@ namespace Unlimited.Mobs
                     bloodstone=golem,starter=golem||crab,cave=cavePower>0f,
                     fox=cavePower>0f&&cavePower<2f,longRange=tier==10
                 };
-                rule.zoneMask=rule.cave?0:(4|(rule.starter?1:0)|(tier>0?2:0));
+                string n=entry.name.Replace(" ","").ToLowerInvariant();
+                rule.zoneMask=(golem?3:0)|(crab?2:0)|(golem||IsTreant(entry.name)||n=="shellbeetle"||n=="blademantis"||n=="jellyfish"?4:0)|(tier==10?24:0)|(n=="wyvern"||n=="undeadcat"?16:0);
+                rule.night=n=="undeadcat"||n=="silvercat"||n=="necromancer"||n=="moonwolf"||n=="undeadhorse"||n=="firevortex"||n=="magnetar";
+                if(rule.night)rule.zoneMask|=28;
+                rule.caveMask=(cavePower>0?1:0)|(IsObsidianGolem(entry)?2:0)|(n=="sandworm"||n=="armoredrhino"?4:0)|(tier==10?8:0)|(n=="troglodyte"||n=="creaturerhinoceros"||n=="firevortex"?16:0);
                 rule.rateWeight=RateWeight(rule);
                 rules.Add(rule);
-                if(rule.cave)caves.Add(rule);
-                else for(int z=0;z<3;z++)if((rule.zoneMask&(1<<z))!=0)zones[z].Add(rule);
+                if(rule.caveMask!=0){
+                    var underground=new Rule{entry=entry,cave=true,caveMask=rule.caveMask,fox=rule.fox,weight=rule.weight,rateWeight=rule.rateWeight};
+                    caves.Add(underground);
+                }
+                for(int z=0;z<5;z++)if((rule.zoneMask&(1<<z))!=0)zones[z].Add(rule);
             }
             catalog=rules.ToArray();caveCatalog=caves.ToArray();
-            for(int z=0;z<3;z++)surfaceByZone[z]=zones[z].ToArray();
+            for(int z=0;z<5;z++)surfaceByZone[z]=zones[z].ToArray();
         }
+
+        internal static bool IsTreant(string name) => string.Equals(name,"Treant",StringComparison.OrdinalIgnoreCase) || string.Equals(name,"Treeant",StringComparison.OrdinalIgnoreCase);
 
         internal static bool IsBloodstone(MobCatalog.Entry e)
         {
@@ -166,6 +178,8 @@ namespace Unlimited.Mobs
                 n.Equals("Bloodstone golem",StringComparison.OrdinalIgnoreCase);
         }
 
+        internal static bool IsObsidianGolem(MobCatalog.Entry e) =>
+            e!=null && e.humanoid && string.Equals(e.name,MobCatalog.ObsidianGolemName,StringComparison.OrdinalIgnoreCase);
         internal static bool IsCrab(MobCatalog.Entry e) =>
             e!=null && string.Equals(e.name,"Crystal Crab",StringComparison.OrdinalIgnoreCase);
         internal static float CavePower(string name) {
@@ -193,18 +207,29 @@ namespace Unlimited.Mobs
             if(n.Contains("beetle") || n=="armoredrhino" || n.Contains("jellyfish"))return 2;
             return 0;
         }
+        int StarterCap(int cap) => cap<=0?0:Mathf.Min(cap,Mathf.Max(1,cap/2)*2);
         int Zone(Vector3 position)
         {
             float d=HorizontalSquared(position,home);
-            return d<=StarterRadius*StarterRadius?0:d<=InsectRadius*InsectRadius?1:2;
+            return d<StarterRadius*StarterRadius?0:d<CrabRadius*CrabRadius?1:d<InsectRadius*InsectRadius?2:d<OphanimRadius*OphanimRadius?3:4;
         }
-        static bool AllowedInZone(Rule rule,int zone,bool cave) =>
-            cave?rule.cave:!rule.cave && (rule.zoneMask&(1<<zone))!=0;
+        static int CaveBand(Vector3 p) {
+            if(!TerrainHeightSource.TrySample(new double3(p.x,0,p.z),double3.zero,out float h))return -1;
+            float d=h-p.y;
+            return d<150f?0:d<250f?1:d<350f?2:d<450f?3:4;
+        }
+        static bool Night => RenderSettings.sun && RenderSettings.sun.transform.forward.y>0f;
+        static bool SurfaceAllowed(Rule rule,int zone) => (rule.zoneMask&(1<<zone))!=0 && (!rule.night || Night || (zone==4 && string.Equals(rule.entry.name,"Undead Cat",StringComparison.OrdinalIgnoreCase)));
+        bool AllowedInZone(Rule rule,Vector3 pos,bool cave) {
+            if(!cave)return SurfaceAllowed(rule,Zone(pos));
+            int band=CaveBand(pos);
+            return band>=0 && (rule.caveMask&(1<<band))!=0;
+        }
 
         // Golems spawn in groups of 1–4; worm packs retain their 2–5 range.
         internal static bool IsPack(MobCatalog.Entry e)
         {
-            if(e == null || IsCaveSpecies(e)) return false;
+            if(e == null || IsCaveSpecies(e) || IsTreant(e.name)) return false;
             string name = e.name ?? "";
             return e.humanoid || name.Equals("Stone Sentinel",StringComparison.OrdinalIgnoreCase) ||
                 name.Equals("Stone Golem",StringComparison.OrdinalIgnoreCase) ||
@@ -235,6 +260,7 @@ namespace Unlimited.Mobs
         void TickCore(int limit,float interval,float maxSpawnSpeed,bool allowSurface)
         {
             if(!player){Clear();return;}
+            CrystalCrabMotionPlayer.PollPreparation1194();
             float now=Time.unscaledTime;
             Vector3 origin=player.position;
             // Flight suppression is just a squared-distance check. No physics
@@ -261,6 +287,17 @@ namespace Unlimited.Mobs
             // population validation while native work is still in flight.
             if(Unlimited.DigTiming.Recording)
                 Unlimited.DigTiming.StartupState("87.pendingMembers",pendingRule87!=null?pendingCount87-pendingCreated87:0);
+            // Geometry is the priority, not another expensive model clone or
+            // physics-heavy spawn probe. Maintain/cull existing creatures above.
+            bool geometryBusy=HybridDensityPatchProbe.PrioritizeCaveGeometry(origin) ||
+                (caveWorld && caveWorld.PrioritizeNearbyGeometry(origin));
+            if(geometryBusy)
+            {
+                if(pendingRule87!=null && pendingClone87==null)CancelPending87();
+                // An already issued native async operation cannot be cancelled
+                // cheaply; let it finish, then publish it after geometry is ready.
+                return;
+            }
             if(pendingRule87!=null)
             {
                 if(now-pendingStarted87>15f ||
@@ -308,9 +345,9 @@ namespace Unlimited.Mobs
             if(surfaceDue)
             {
                 nextProbe=now+MinimumProbeGap;
-                nextSurfaceProbe=now+SurfaceProbeInterval;
+                nextSurfaceProbe=now+(Zone(origin)<=1?SurfaceProbeInterval*.5f:SurfaceProbeInterval);
                 int totalFree=cap-active.Count;
-                int starterFree=Mathf.Max(0,Mathf.Min(totalFree,baselinePerSpecies-starters));
+                int starterFree=Mathf.Max(0,Mathf.Min(totalFree,StarterCap(cap)-starters));
                 ProbeSurface(origin,starterFree,totalFree,interval,now);
             }
         }
@@ -345,7 +382,7 @@ namespace Unlimited.Mobs
                 lastLimit=cap;
                 int starters=0;
                 foreach(var m in active)if(m.starterSpecies)starters++;
-                TrimPopulation(true,cap>0?Mathf.Max(1,cap/2):0,ref starters);
+                TrimPopulation(true,StarterCap(cap),ref starters);
                 // Only necessary when the inspector changes the global limit.
                 while(active.Count>cap)
                 {
@@ -409,7 +446,9 @@ namespace Unlimited.Mobs
         void ProbeCave(Vector3 origin,bool foxFree,bool trollFree,float now)
         {
             using var timing=Unlimited.DigTiming.Measure("85.caveMobSpawnSlice");
-            var rule=PickCave(foxFree,trollFree,now);
+            int band=CaveBand(origin);
+            if(band<0)return;
+            var rule=PickCave(foxFree,trollFree,now,band);
             if(rule==null)return;
             // Keep the old weighted lottery (fox 1, troll 4), including
             // when either species is at its cap. With the 1.30x cadence,
@@ -436,17 +475,17 @@ namespace Unlimited.Mobs
             if(!QueueEncounter87(rule,1,true))rule.failedUntil=now+2f;
         }
 
-        Rule PickCave(bool foxFree,bool trollFree,float now)
+        Rule PickCave(bool foxFree,bool trollFree,float now,int band)
         {
             int total=0;
             foreach(var rule in caveCatalog)
-                if(rule.entry.model && now>=rule.failedUntil && (rule.fox?foxFree:trollFree))
+                if((rule.caveMask&(1<<band))!=0 && rule.entry.model && now>=rule.failedUntil && (rule.fox?foxFree:trollFree))
                     total+=rule.fox?1:FoxDensityDivisor;
             if(total==0)return null;
             int roll=random.Next(total);
             foreach(var rule in caveCatalog)
             {
-                if(!rule.entry.model || now<rule.failedUntil || !(rule.fox?foxFree:trollFree))continue;
+                if((rule.caveMask&(1<<band))==0 || !rule.entry.model || now<rule.failedUntil || !(rule.fox?foxFree:trollFree))continue;
                 roll-=rule.fox?1:FoxDensityDivisor;
                 if(roll<0)return rule;
             }
@@ -461,7 +500,12 @@ namespace Unlimited.Mobs
             int weight=rule.weight*(rule.bloodstone?BloodstoneSpawnMultiplier:OtherMobDensityMultiplier);
             int previous=IsCrab(rule.entry)?10*weight:rule.starter?17*weight:34*weight;
             bool reduced=rule.longRange || TestMonster.IsJellyfishName(rule.entry.name);
-            return reduced?previous:previous*OphanimJellyfishRateDivisor;
+            int scaled=(reduced?previous:previous*OphanimJellyfishRateDivisor)*15;
+            string name=rule.entry.name.Replace(" ","").ToLowerInvariant();
+            if(rule.starter)return scaled*4;
+            if(name=="blademantis")return scaled*2/5;
+            if(name=="shellbeetle")return scaled*2/3;
+            return scaled;
         }
         Rule Pick(int starterFree,int otherFree,float now,int zone,out float cadence)
         {
@@ -469,8 +513,8 @@ namespace Unlimited.Mobs
             var rules=surfaceByZone[zone];
             foreach(var rule in rules)
             {
-                if(!Eligible(rule,rule.starter?starterFree:otherFree,now))continue;
-                baseline+=34*rule.weight*OphanimJellyfishRateDivisor;
+                if(!SurfaceAllowed(rule,zone) || !Eligible(rule,rule.starter?starterFree:otherFree,now))continue;
+                baseline+=34*rule.weight*OphanimJellyfishRateDivisor*15;
                 boosted+=rule.rateWeight;
             }
             cadence=boosted>0?(float)baseline/boosted:1f;
@@ -478,7 +522,7 @@ namespace Unlimited.Mobs
             int roll=random.Next(boosted);
             foreach(var rule in rules)
             {
-                if(!Eligible(rule,rule.starter?starterFree:otherFree,now))continue;
+                if(!SurfaceAllowed(rule,zone) || !Eligible(rule,rule.starter?starterFree:otherFree,now))continue;
                 roll-=rule.rateWeight;
                 if(roll<0)return rule;
             }
@@ -502,12 +546,12 @@ namespace Unlimited.Mobs
             bool golem=rule.bloodstone;
             bool starterSpecies=rule.starter;
             float separation=Mathf.Max(cave?(rule.fox?4f*Mathf.Sqrt(FoxDensityDivisor):4f):golem?EncounterSeparation/Mathf.Sqrt(3f):EncounterSeparation/Mathf.Sqrt(OtherMobDensityMultiplier),entry.radius*2f+3f);
-            if(starterSpecies)separation*=Mathf.Sqrt(2f);
+            // Starter encounters use the unpenalized separation for doubled density.
             foreach(var current in active)
             {
                 if(current.caveSpecies!=cave)continue;
                 float required=current.bloodstone?Mathf.Max(EncounterSeparation/Mathf.Sqrt(3f),separation):separation;
-                if(starterSpecies && current.starterSpecies)required=Mathf.Max(required,EncounterSeparation/Mathf.Sqrt(1.5f));
+                if(!cave && starterSpecies && current.starterSpecies)required=Mathf.Max(entry.radius*2f+3f,EncounterSeparation/Mathf.Sqrt(6f));
                 if(current.mob && (cave?(current.mob.transform.position-center).sqrMagnitude:HorizontalSquared(current.mob.transform.position,center))<required*required)
                     return false;
             }
@@ -521,7 +565,7 @@ namespace Unlimited.Mobs
                 if(!TryGround(candidate,origin,rule,cave,out Vector3 pos))return false;
                 // Check each member, not merely its encounter centre. No non-starter species
                 // can spawn on the starter-zone side of the boundary.
-                if(!AllowedInZone(rule,Zone(pos),cave))return false;
+                if(!AllowedInZone(rule,pos,cave))return false;
                 foreach(var current in active)
                 {
                     if(!current.mob || current.caveSpecies!=cave)continue;
@@ -596,6 +640,7 @@ namespace Unlimited.Mobs
 
         bool GroundStillValid(Vector3 feet,Vector3 origin,Rule rule,bool cave)
         {
+            if(!AllowedInZone(rule,feet,cave))return false;
             float spawnLimit=!cave && rule.longRange?OphanimSpawnLimit:SpawnLimit;
             if((feet-origin).sqrMagnitude>spawnLimit*spawnLimit ||
                 HorizontalSquared(feet,origin)<(cave?49f:SpawnMin*SpawnMin))return false;
@@ -652,7 +697,7 @@ namespace Unlimited.Mobs
             {
                 int starters=0;
                 foreach(var item in active)if(item.starterSpecies)starters++;
-                if(starters+pendingCount87>Mathf.Max(1,Mathf.Min(16,limit)/2))return false;
+                if(starters+pendingCount87>StarterCap(Mathf.Min(16,limit)))return false;
             }
             return true;
         }
@@ -668,6 +713,15 @@ namespace Unlimited.Mobs
             {
                 if(pendingClone87==null)
                 {
+                    // No expensive motion parsing inside root.SetActive or
+                    // on the frame that requests the native model clone.
+                    // The reserved encounter remains invisible while preparing.
+                    if((entry.simpleAnimations || entry.name=="Troglodyte") && entry.crabMotion &&
+                        !CrystalCrabMotionPlayer.PrepareForSpawn1194(entry.crabMotion))
+                    {
+                        Unlimited.DigTiming.Count("1194.motionWait",1);
+                        return;
+                    }
                     using var timing=Unlimited.DigTiming.Measure("87.cloneRequest");
                     // An inactive, temporary parent prevents rendering, physics
                     // and imported script activation until the common factory.
@@ -710,6 +764,11 @@ namespace Unlimited.Mobs
                 using(Unlimited.DigTiming.Measure("87.finishMob"))
                     mob=create(entry,positions[pendingCreated87],Quaternion.Euler(0,Unit()*360f,0),result[0]);
                 if(!mob)throw new InvalidOperationException("Mob factory returned null.");
+                if(!pendingCave87 && Zone(positions[pendingCreated87])==4)
+                {
+                    if(InsectTier(entry.name)==10)TestMonsterSpawner.ApplyVariantTint(mob.gameObject,2);
+                    else if(string.Equals(entry.name,"Wyvern",StringComparison.OrdinalIgnoreCase))TestMonsterSpawner.ApplyVariantTint(mob.gameObject,3);
+                }
                 staged[pendingCreated87++]=mob;
                 if((mob.transform.position-player.position).sqrMagnitude>RuleLoadRadiusSquared(rule))
                     throw new InvalidOperationException("Spawned mob outside the load radius.");

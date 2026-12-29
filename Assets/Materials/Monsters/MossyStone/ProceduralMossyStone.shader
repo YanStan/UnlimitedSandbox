@@ -5,6 +5,7 @@ Shader "Unlimited/Mobs/ProceduralMossyStone"
         _PatternScale ("Pattern scale", Range(0.25,4)) = 1
         _BumpDepth ("Relief depth (meters)", Range(0,0.06)) = 0.012
         _MossAmount ("Moss coverage", Range(0,1)) = 0.58
+        _UnlimitedHueVariant ("Species palette", Float) = 0
         _Smoothness ("Smoothness", Range(0,1)) = 0.2
     }
     SubShader
@@ -13,7 +14,7 @@ Shader "Unlimited/Mobs/ProceduralMossyStone"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        float _PatternScale, _BumpDepth, _MossAmount, _Smoothness;
+        float _PatternScale, _BumpDepth, _MossAmount, _Smoothness, _UnlimitedHueVariant;
         CBUFFER_END
         ENDHLSL
         Pass
@@ -87,6 +88,10 @@ Shader "Unlimited/Mobs/ProceduralMossyStone"
                 float tiny=(grain-.5)*DetailFade(uv*285);
                 float mossTone=saturate(medium*.45+fine*.30+grain*.10+.075+fibers*.29+tiny*.12);
                 float3 redMoss=lerp(float3(.23,.025,.045),float3(.72,.16,.18),mossTone);
+                // Only the original red moss palette changes, before lighting.
+                // Original grey stone, coverage, microrelief and normals stay identical.
+                if (_UnlimitedHueVariant > 3.5)
+                    redMoss=lerp(float3(.16,.025,.29),float3(.58,.18,.90),mossTone);
                 redMoss*=1+fibers*.18;
                 c=lerp(stone,redMoss,moss);
                 float baseHeight=rock*.55+(1-v.x)*.17+medium*.13+fine*.10+grain*.045+moss*(fine*.13-.09);

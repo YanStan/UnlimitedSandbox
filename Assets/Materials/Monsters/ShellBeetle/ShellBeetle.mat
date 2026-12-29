@@ -38,6 +38,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _UnlimitedHueVariant: 1
     - _BumpDepth: 0.014
     - _OriginalNormalStrength: 1
     - _NormalYSign: -1

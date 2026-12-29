@@ -12,6 +12,7 @@ internal sealed class CavePortSeams {
  const float PlaneEpsilon = 0.0001f;
  static readonly Vector3Int[] Axes={Vector3Int.right,Vector3Int.up,new Vector3Int(0,0,1)};
  readonly Dictionary<(Vector3Int,int),GameObject> bridges=new Dictionary<(Vector3Int,int),GameObject>();
+ readonly Dictionary<(Vector3Int,int),(GameObject a,GameObject b)> bridgeOwners=new();
  // A deterministic module/rotation pair has identical sleeve geometry at every world address.
  // Bounded lifetime cache: never destroy a shared mesh while a live port uses it.
  const int CacheLimit=256;
@@ -21,7 +22,20 @@ internal sealed class CavePortSeams {
  readonly HashSet<(Vector3Int,int)> pendingPorts=new();
  internal readonly CaveSourceSnapshots69 Snapshots = new();
  public bool HasPending => pendingPorts.Count>0;
- public void Clear(){pendingPorts.Clear();foreach(var go in bridges.Values) Dispose(go);bridges.Clear();}
+ internal void AppendHolePorts(System.Text.StringBuilder b,HashSet<Vector3Int> cells,Vector3 focus){
+  b.AppendLine($"  PORT REGISTRY bridges={bridges.Count} pending={pendingPorts.Count} geometryCache={geometryCache.Count} outlineJobs={outlineJobs.Count}");
+  var keys=new HashSet<(Vector3Int,int)>();
+  foreach(var cell in cells)for(int axis=0;axis<3;axis++){keys.Add((cell,axis));keys.Add((cell-Axes[axis],axis));}
+  foreach(var key in keys){
+   var center=(Vector3)key.Item1*50+Vector3.one*25+(Vector3)Axes[key.Item2]*25;
+   bool tracked=bridges.TryGetValue(key,out var go),pending=pendingPorts.Contains(key);
+   if(!tracked&&!pending&&(center-focus).sqrMagnitude>35*35)continue;
+   var f=go?go.GetComponent<MeshFilter>():null;var c=go?go.GetComponent<MeshCollider>():null;
+   b.AppendLine($"    port={key.Item1} axis={key.Item2} center={center} pending={pending} tracked={tracked} bridgeAlive={(bool)go} active={(go&&go.activeInHierarchy)} verts={(f&&f.sharedMesh?f.sharedMesh.vertexCount:0)} collider={(c&&c.enabled&&c.sharedMesh)}");
+  }
+ }
+
+ public void Clear(){pendingPorts.Clear();foreach(var go in bridges.Values) Dispose(go);bridges.Clear();bridgeOwners.Clear();}
  public void ReleaseCache(){Clear();foreach(var mesh in cachedMeshes)if(mesh)Object.Destroy(mesh);cachedMeshes.Clear();geometryCache.Clear();outlineCache.Clear();outlineJobs.Clear();Snapshots.Release();}
  void Dispose(GameObject go){if(!go)return;go.SetActive(false);var f=go.GetComponent<MeshFilter>();if(f&&f.sharedMesh&&!cachedMeshes.Contains(f.sharedMesh))Object.Destroy(f.sharedMesh);Object.Destroy(go);}
  static Mesh SourceMesh(GameObject go){var clip=go.GetComponent<CaveReplacementClip>();return clip?clip.Source:go.GetComponent<MeshFilter>().sharedMesh;}
@@ -35,11 +49,14 @@ internal sealed class CavePortSeams {
    var center=(Vector3)cell*50+Vector3.one*25+(Vector3)Axes[axis]*25;
    var size=Vector3.one*10;size[axis]=Overlap+0.004f;var bounds=new Bounds(center,size);
    if(!active.TryGetValue(cell,out var a)||!a||!active.TryGetValue(cell+Axes[axis],out var b)||!b||blocked(bounds)){
-    if(bridges.TryGetValue(key,out var old)){Dispose(old);bridges.Remove(key);}continue;
+    if(bridges.TryGetValue(key,out var old)){Dispose(old);bridges.Remove(key);}bridgeOwners.Remove(key);continue;
    }
    if(bridges.TryGetValue(key,out var existing)){
-    if(existing){var renderer=existing.GetComponent<MeshRenderer>();if(renderer&&renderer.sharedMaterial!=mat)renderer.sharedMaterial=mat;}
-    continue;
+    if(bridgeOwners.TryGetValue(key,out var live)&&live.a==a&&live.b==b){
+     if(existing){var renderer=existing.GetComponent<MeshRenderer>();if(renderer&&renderer.sharedMaterial!=mat)renderer.sharedMaterial=mat;}
+     continue;
+    }
+    Dispose(existing);bridges.Remove(key);bridgeOwners.Remove(key);
    }
    var cacheKey=(SourceMesh(a),a.transform.rotation,SourceMesh(b),b.transform.rotation,axis);
    if(!geometryCache.TryGetValue(cacheKey,out var mesh)){
@@ -55,7 +72,7 @@ internal sealed class CavePortSeams {
     using var timing=Unlimited.DigTiming.Measure("cavePortAttach");
     go=new GameObject(mesh.name);go.transform.SetParent(parent,false);go.transform.position=center;go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=mat;go.AddComponent<MeshCollider>().sharedMesh=mesh;
    }
-   bridges[key]=go;
+   bridges[key]=go;bridgeOwners[key]=(a,b);
   }
   Unlimited.DigTiming.Count("caveDirtyPorts",dirtyPorts.Count);
   Unlimited.DigTiming.Count("cavePortBuilds",builds);

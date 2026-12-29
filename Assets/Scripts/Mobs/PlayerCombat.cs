@@ -14,11 +14,18 @@ namespace Unlimited.Mobs
         private float regenerationRemainder;
         private CombatKnockback knockback;
         private CharacterController knockbackController;
+        public const int MagmaDamagePerSecond=70, MagmaFireDamagePerSecond=40;
+        public const float MagmaResidualFireSeconds=2f;
+        private bool touchingMagma, magmaBurning;
+        private float nextMagmaProbe, nextMagmaDamage, nextMagmaFireDamage, magmaBurnUntil;
+        private CaveMobFire magmaFire;
+        private readonly RaycastHit[] magmaGroundHits=new RaycastHit[16];
         public int Health { get; private set; }=MaxHealth;
         public bool CanBeHit => player && !player.IsFlying && !player.IsWaitingForWorld && Time.time>=protectedUntil;
         private global::PlayerController player;
         private global::LionGuardianPlayerVisual visual;
         private Camera cam;
+        internal Camera GameplayCamera1197=>cam;
         private TestMonster target;
         // A queued swing must be authorized by this frame's desktop aim or
         // the consumed touch (including an explicit mobile lock).
@@ -186,16 +193,27 @@ namespace Unlimited.Mobs
             float protection=InventoryRuntime.ArmorProtectionExact;
             // 2. Reduce the raw attack by that percentage; only then reduce HP.
             int received=CalculateReceivedDamage(damage,protection);
-            int remainingHealth=Mathf.Max(0,Health-received);
-            Health=remainingHealth;
-            // 3. Every equipped piece loses durability after protecting this hit.
-            InventoryRuntime.WearEquippedArmor();
+            ApplyHealthDamage(received,true,attackerPosition);
+        }
+
+        // Heat is direct environmental HP damage, not a physical mob strike:
+        // no armor protection, durability loss or combat knockback.
+        void TakeMagmaDamage(int damage)
+        {
+            if(CanBeHit && damage>0)ApplyHealthDamage(damage,false,null);
+        }
+        void ApplyHealthDamage(int received,bool wearArmor,Vector3? attackerPosition)
+        {
+            Health=Mathf.Max(0,Health-received);
+            // Every equipped piece loses durability after protecting a normal hit.
+            if(wearArmor)InventoryRuntime.WearEquippedArmor();
             if(Health==0)
             {
                 // Temporarily retain the inventory according to the inventory
                 // death rule. Block further hits during respawn.
                 protectedUntil=Time.time+5f;
                 knockback.Clear();
+                ResetMagmaStatus();
                 InventoryRuntime.DropAllOnDeath(transform.position);
                 Health=MaxHealth;
                 regenerationRemainder=0f;
@@ -203,6 +221,93 @@ namespace Unlimited.Mobs
             }
             else if(attackerPosition.HasValue)ReceiveKnockback(attackerPosition.Value);
         }
+        void ResetMagmaStatus()
+        {
+            touchingMagma=false;nextMagmaProbe=0;
+            nextMagmaDamage=nextMagmaFireDamage=magmaBurnUntil=0f;
+            if(magmaBurning && magmaFire)magmaFire.SetBurning(false,knockbackController);
+            magmaBurning=false;
+        }
+
+        bool MagmaUnderFoot(Vector3 foot)
+        {
+            // Select only the actual nearest supporting surface, not a magma
+            // floor through a player-built bridge or another collider.
+            int n=Physics.RaycastNonAlloc(foot+Vector3.up*.35f,Vector3.down,magmaGroundHits,.53f,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            if(n==magmaGroundHits.Length)return false;
+            float nearest=float.PositiveInfinity;
+            RaycastHit ground=default;
+            for(int i=0;i<n;i++)
+            {
+                var hit=magmaGroundHits[i];
+                if(!hit.collider || hit.collider.transform==transform || hit.collider.transform.IsChildOf(transform))continue;
+                if(hit.distance>=nearest)continue;
+                nearest=hit.distance;ground=hit;
+            }
+            return ground.collider && ground.normal.y>.35f &&
+                Unlimited.HybridWorld.WorldOre.IsMagmaAtHit(ground);
+        }
+        bool StandingOnMagma()
+        {
+            if(!knockbackController || !knockbackController.enabled || !knockbackController.isGrounded)return false;
+            Bounds b=knockbackController.bounds;
+            Vector3 foot=new Vector3(b.center.x,b.min.y,b.center.z);
+            if(!Unlimited.HybridWorld.WorldOre.MayHaveMagma(foot))return false;
+            if(MagmaUnderFoot(foot))return true;
+            // Small footprint test catches stepping onto the edge of a patch.
+            float x=b.extents.x*.60f,z=b.extents.z*.60f;
+            return MagmaUnderFoot(foot+new Vector3(x,0,0)) ||
+                   MagmaUnderFoot(foot-new Vector3(x,0,0)) ||
+                   MagmaUnderFoot(foot+new Vector3(0,0,z)) ||
+                   MagmaUnderFoot(foot-new Vector3(0,0,z));
+        }
+        void TickMagma()
+        {
+            if(!CanBeHit || Unlimited.WorldStartupGate.Loading || !knockbackController || !knockbackController.enabled)
+            {ResetMagmaStatus();return;}
+            float now=Time.time;
+            // No per-frame geometry scan. Shallow terrain uses just the
+            // existing cached height atlas and skips all physics probes.
+            if(now>=nextMagmaProbe)
+            {
+                nextMagmaProbe=now+.1f;
+                bool contact=StandingOnMagma();
+                if(contact && !touchingMagma)nextMagmaDamage=now+1f;
+                touchingMagma=contact;
+                if(touchingMagma)
+                {
+                    magmaBurnUntil=now+MagmaResidualFireSeconds;
+                    if(!magmaBurning)
+                    {
+                        magmaBurning=true;nextMagmaFireDamage=now+1f;
+                        if(!magmaFire)magmaFire=GetComponent<CaveMobFire>();
+                        if(!magmaFire)magmaFire=gameObject.AddComponent<CaveMobFire>();
+                        magmaFire.SetBurning(true,knockbackController);
+                    }
+                }
+            }
+            if(touchingMagma && now>=nextMagmaDamage)
+            {
+                nextMagmaDamage=now+1f;
+                TakeMagmaDamage(MagmaDamagePerSecond);
+                if(!CanBeHit)return; // death/reset may have occurred
+            }
+            if(magmaBurning)
+            {
+                if(!touchingMagma && now>=magmaBurnUntil)
+                {
+                    magmaBurning=false;
+                    if(magmaFire)magmaFire.SetBurning(false,knockbackController);
+                }
+                else if(now>=nextMagmaFireDamage)
+                {
+                    nextMagmaFireDamage=now+1f;
+                    TakeMagmaDamage(MagmaFireDamagePerSecond);
+                }
+            }
+        }
+
         // The legacy creatures' attack-contact events still have no damage,
         // but their actual connected strikes now push the player too.
         internal void ReceiveKnockback(Vector3 attackerPosition)
@@ -217,6 +322,7 @@ namespace Unlimited.Mobs
             // Do not put input after the knockback/health guard: those
             // conditions are unrelated to an accepted staff cast.
             HandleDesktopStaffInput();
+            TickMagma();
             // PlayerController moves first; apply the impulse before the
             // avatar/camera LateUpdate so they follow the same position.
             if(!CanBeHit || !knockbackController || !knockbackController.enabled)
@@ -404,10 +510,11 @@ namespace Unlimited.Mobs
             bool found=false;
             foreach(var r in mobileAimRenderers)
             {
-                if(!r || !r.enabled || r.forceRenderingOff || r.name=="TargetOutline" ||
+                if(!r || !r.enabled || MobRenderDiagnostics1196.GameplayHidden(r) || MobLodRuntime1198.IsProxy(r) || r.name=="TargetOutline" ||
                    (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)))continue;
-                if(found)bounds.Encapsulate(r.bounds);
-                else {bounds=r.bounds;found=true;}
+                Bounds partBounds=MobLodRuntime1198.GameplayBounds11910(r);
+                if(found)bounds.Encapsulate(partBounds);
+                else {bounds=partBounds;found=true;}
             }
             mobileAimRenderers.Clear();
             if(found)return true;
@@ -548,7 +655,7 @@ namespace Unlimited.Mobs
             if(!target || !outlineMaterial)return;
             foreach(var original in target.GetComponentsInChildren<Renderer>(false))
             {
-                if(!original.enabled || original.forceRenderingOff)continue;
+                if(!original.enabled || MobLodRuntime1198.IsProxy(original) || MobRenderDiagnostics1196.GameplayHidden(original))continue;
                 var child=new GameObject("TargetOutline");
                 child.layer=original.gameObject.layer;child.transform.SetParent(original.transform,false);
                 Renderer r=null;Mesh mesh=null;
@@ -556,7 +663,8 @@ namespace Unlimited.Mobs
                 {
                     var output=child.AddComponent<SkinnedMeshRenderer>();
                     output.sharedMesh=mesh=skin.sharedMesh;output.bones=skin.bones;output.rootBone=skin.rootBone;
-                    output.localBounds=skin.localBounds;output.updateWhenOffscreen=true;output.quality=skin.quality;
+                    output.localBounds=MobLodRuntime1198.GameplayLocalBounds11910(skin);
+                    output.updateWhenOffscreen=true;output.quality=skin.quality;
                     r=output;
                 }
                 else if(original is MeshRenderer && original.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh)
@@ -567,6 +675,7 @@ namespace Unlimited.Mobs
                 var materials=new Material[mesh.subMeshCount];for(int i=0;i<materials.Length;i++)materials[i]=outlineMaterial;
                 r.sharedMaterials=materials;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
                 outlined.Add(r);
+                MobRenderDiagnostics1196.RegisterOutline(r);
             }
         }
         // Accumulate fractional HP so regeneration is independent of FPS.
@@ -586,6 +695,7 @@ namespace Unlimited.Mobs
         }
         void LateUpdate()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.playerCombatLate");
         using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("PlayerCombat.LateUpdate",false):default;
 
             RegenerateHealth();
@@ -600,7 +710,7 @@ namespace Unlimited.Mobs
                 // authorizes the attack, HUD and outline. With no action,
                 // evaluate the final rendered camera in LateUpdate.
                 if(!Application.isFocused){ClearTarget();return;}
-                Select(ResolveDesktopAim(out _));
+                using(Unlimited.DigTiming.Measure("1195.desktopAimLate"))Select(ResolveDesktopAim(out _));
             }
         }
         void OnGUI()
@@ -643,7 +753,7 @@ namespace Unlimited.Mobs
             }
             if(position.z<=0 || position.x<0 || position.x>Screen.width || position.y<0 || position.y>Screen.height)return;
             int max=target.MaxHitPoints;
-            string name=target is HumanoidGolemTest?"Bloodstone golem":target.DisplayName;
+            string name=target.DisplayName;
             var targetBar=new Rect(position.x-bw*.5f,Screen.height-position.y-bh,bw,bh);
             DrawBar(targetBar,target.Health,max,name,scale);
             if(!DesktopInput)

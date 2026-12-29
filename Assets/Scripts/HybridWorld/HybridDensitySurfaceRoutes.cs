@@ -26,10 +26,48 @@ namespace Unlimited.HybridWorld
         {
             foreach(var address in route.bands.Keys) {
                 var w=coordinator.FindPatch(new double3(address.x,0,address.y));
-                if(!w||!w.ValidTileLease()||!w.appliedRouteSeeds.Contains(route.root))return false;
+                if(!w||!w.patch.activeInHierarchy||!w.ValidTileLease()||!w.appliedRouteSeeds.Contains(route.root))return false;
                 foreach(int y in route.bands[address])if(!w.meshBands.Contains(y)||!w.importedBands.Contains(y))return false;
             }
             return true;
+        }
+
+        static float RouteDistanceSquared(UndergroundCaveWorld.SurfaceRoute route,Vector3 position)
+        {
+            float best=float.PositiveInfinity;
+            if(route==null)return best;
+            foreach(var entry in route.bands)
+            {
+                float horizontal=RestoreColumnDistance79(entry.Key.x,entry.Key.y,position);
+                if(horizontal>=best)continue;
+                foreach(int y in entry.Value)
+                {
+                    float dy=Mathf.Max(0f,Mathf.Max(y-position.y,position.y-y-16));
+                    best=Mathf.Min(best,horizontal+dy*dy);
+                }
+            }
+            return best;
+        }
+        internal static bool PrioritizeCaveGeometry(Vector3 position)
+        {
+            var c=startupCoordinator;
+            if(!c||!c.startupIndexReady||c.shuttingDown)return false;
+            if(NearbyRoute79(c.processingRoute,position))return true;
+            foreach(var r in c.routeQueue.Values)if(NearbyRoute79(r,position))return true;
+            return false;
+        }
+
+        // The mouth can be near the player even though the authored root is
+        // several modules down. Keep the root for the whole entrance traversal.
+        internal static bool KeepSurfaceRoot(UndergroundCaveWorld world,Vector3Int root,Vector3 position)
+        {
+            var c=startupCoordinator;
+            if(!c)return false;
+            bool Near(UndergroundCaveWorld.SurfaceRoute r)=>r!=null&&r.world==world&&r.root==root&&
+                r.RootAlive&&RouteDistanceSquared(r,position)<=50f*50f;
+            if(Near(c.processingRoute))return true;
+            if(c.routeQueue.TryGetValue(root,out var queued)&&Near(queued))return true;
+            return c.unifiedRoutes.TryGetValue(root,out var ready)&&Near(ready);
         }
 
         internal static bool TryReuseSurfaceRoute(UndergroundCaveWorld world,GameObject module,Vector3Int root)
@@ -42,7 +80,7 @@ namespace Unlimited.HybridWorld
             if(c.routeQueue.TryGetValue(root,out var queued)&&queued.world==world&&queued.Current) {
                 queued.module=module;return true;
             }
-            if(c.unifiedRoutes.TryGetValue(root,out var ready)&&ready.world==world&&RouteComplete(c,ready)) {
+            if(c.unifiedRoutes.TryGetValue(root,out var ready)&&ready.world==world&&ready.Current&&RouteComplete(c,ready)) {
                 ready.module=module;return true;
             }
             return false;
@@ -144,8 +182,8 @@ namespace Unlimited.HybridWorld
             }
         }
 
-        IEnumerator BuildGeometryBudgeted() =>
-            BuildGeometryCore(activeField,activeKey,activeBaseY,activeTopY,patch,meshes,null,false,true);
+        IEnumerator BuildGeometryBudgeted(Dictionary<Vector2Int,HybridDensityPatchProbe> futureOwners=null) =>
+            BuildGeometryCore(activeField,activeKey,activeBaseY,activeTopY,patch,meshes,null,false,true,futureOwners:futureOwners);
 
         sealed class RouteMember
         {
@@ -201,11 +239,22 @@ namespace Unlimited.HybridWorld
                     // Existing edits are captured exactly as the autosave would.
                     // They are not erased, and virgin members remain unsaved.
                     var snapshot=m.previous?Capture(m.previous):null;
+                    StreamingSliceAvailable();
                     using(Unlimited.DigTiming.Measure("64.prepareColumn"))
                         w.PreparePatch(false,new Vector3(m.address.x+8,0,m.address.y+8),snapshot);
                     preparedColumns92++;
-                    yield return null;
-                    var e=w.BuildGeometryBudgeted();
+                    w.SealCubicField();
+                    if(!StreamingSliceAvailable())yield return null;
+                }
+                // Prepare every future authoritative field before scheduling
+                // any mesh. Both sides of a seam now see the SAME owners,
+                // independent of the nearest-first build order.
+                var futureOwners=new Dictionary<Vector2Int,HybridDensityPatchProbe>();
+                foreach(var m in members)futureOwners.Add(m.address,m.prepared);
+                foreach(var m in members) {
+                    if(!Valid())yield break;
+                    var w=m.prepared;
+                    var e=w.BuildGeometryBudgeted(futureOwners);
                     try {while(Valid()&&e.MoveNext())yield return e.Current;}
                     finally {(e as IDisposable)?.Dispose();}
                     if(!Valid())yield break;
@@ -213,7 +262,7 @@ namespace Unlimited.HybridWorld
                     sealedColumns92++;
                 }
                 if(!Valid())yield break;
-                yield return null;
+                if(!StreamingSliceAvailable())yield return null;
                 if(!Valid())yield break;
                 foreach(var a in route.affected.Keys)
                     if(!addresses.Contains(a)&&FindPatch(new double3(a.x,0,a.y))){abortReason92="NewAffectedColumn";yield break;}
@@ -292,6 +341,15 @@ namespace Unlimited.HybridWorld
             }
         }
 
+        void AbortRouteForUrgentRestore()
+        {
+            if(routeWork==null)return;
+            var route=processingRoute;
+            (routeWork as IDisposable)?.Dispose();
+            routeWork=null;processingRoute=null;
+            if(route!=null&&route.RootAlive&&route.Current)routeQueue[route.root]=route;
+            else if(route!=null&&route.RootAlive&&route.world)route.world.RetryUnifiedSurfaceRoute(route.module,route.root);
+        }
         void CancelUnifiedRoutes()
         {
             if(routeWork is IDisposable disposable)disposable.Dispose();
@@ -493,6 +551,15 @@ namespace Unlimited.HybridWorld
             if(worker||shuttingDown||loadFailed||!startupIndexReady||restoreWork70!=null||routeWorkFrame==Time.frameCount)return;
             routeWorkFrame=Time.frameCount;
             if(routeWork!=null) {
+                // If the player has moved away, a newly reached entrance
+                // must not wait behind a distant multi-column transaction.
+                var focus=WorldFocus(FindPlayerCamera());
+                bool preempt=false;
+                if(!Unlimited.WorldStartupGate.Loading && RouteDistanceSquared(processingRoute,focus)>50f*50f)
+                    foreach(var queued in routeQueue.Values)
+                        if(queued.RootAlive&&queued.Current&&!RouteWaitsForSave94(queued)&&RouteDistanceSquared(queued,focus)<20f*20f)
+                        {preempt=true;break;}
+                if(preempt){AbortRouteForUrgentRestore();return;}
                 bool more=false;
                 try {more=routeWork.MoveNext();}
                 catch(Exception e){Unlimited.DigTiming.Count("92.routeException",1);Debug.LogWarning("[CaveUnifiedDensity64] preparation failed: "+e);}
@@ -521,7 +588,10 @@ namespace Unlimited.HybridWorld
                     // see its dependencies and TryReuseSurfaceRoute can
                     // reuse it. Other ready routes still use the old ranking.
                     if(RouteWaitsForSave94(r)){waitingForSave94++;continue;}
-                    float d=((Vector3)r.root*50+Vector3.one*25-focus).sqrMagnitude;
+                    // Rank by the actual entrance chain, not its potentially deep root.
+                    float d=RouteDistanceSquared(r,focus);
+                    // Stable tie-break toward the closest root.
+                    d+=.00001f*((Vector3)r.root*50+Vector3.one*25-focus).sqrMagnitude;
                     if(d>=best)continue;next=r;best=d;
                 }
                 if(dead!=null)foreach(var key in dead)routeQueue.Remove(key);
@@ -537,7 +607,7 @@ namespace Unlimited.HybridWorld
             var unloadCamera99=FindPlayerCamera();
             var pos=WorldFocus(unloadCamera99);
             foreach(var r in unifiedRoutes.Values)
-                if(r.RootAlive&&!RouteComplete(this,r)&&!routeQueue.ContainsKey(r.root)){
+                if(r.RootAlive&&(!r.Current||!RouteComplete(this,r))&&!routeQueue.ContainsKey(r.root)){
                     if(r.world)r.world.RetryUnifiedSurfaceRoute(r.module,r.root);
                     // The retry coroutine will replan against current MapMagic tiles.
                     nextRouteUnload=Time.unscaledTime+2f;return;

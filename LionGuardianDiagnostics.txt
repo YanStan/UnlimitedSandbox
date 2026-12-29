@@ -1,29 +1,28 @@
 LionGuardian V5 / explicit combat routing
-Selected item: IronSword
+Selected item: MistPickaxe
 Recent actual action clips (newest last):
-169 COMBAT item=IronSword source=sword clip=Combat09_Combo target=none
-1547 COMBAT item=IronSword source=sword clip=Combat02_OriginalAttack2 target=none
-1569 COMBAT item=IronSword source=mob FoxFurZombie clip=Combat03_OriginalAttack3 target=FoxFurZombie
-1587 COMBAT item=IronSword source=mob FoxFurZombie clip=Combat06_OriginalAttack6 target=FoxFurZombie
-1617 COMBAT item=IronSword source=mob FoxFurZombie clip=Combat07_UpwardThrust target=FoxFurZombie
-1641 COMBAT item=IronSword source=sword clip=Combat08_Horizontal target=none
-1765 COMBAT item=IronSword source=mob Troll clip=Combat05_OriginalAttack5 target=Troll
-1784 COMBAT item=IronSword source=mob Troll clip=Combat10_OutwardSlash target=Troll
-1804 COMBAT item=IronSword source=mob Troll clip=Combat04_OriginalAttack4 target=Troll
-1821 COMBAT item=IronSword source=mob Troll clip=Combat01_OriginalAttack1 target=Troll
-1858 COMBAT item=IronSword source=sword clip=Combat02_OriginalAttack2 target=none
-Requested action=NONE clip=none last played clip=Combat02_OriginalAttack2
+42 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+100 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+252 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+281 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+309 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+329 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+438 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+465 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+492 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+519 WORK item=MistPickaxe source=resource hit clip=Work01_Downward target=none
+Requested action=NONE clip=none last played clip=Work01_Downward
 Active clip: Idle1 weight=1
-Player: (227.99, 72.31, -931.06) scale=(1.00, 1.00, 1.00)
-Avatar: (227.99, 72.31, -931.06) scale=(0.85, 0.85, 0.85)
-Camera: PlayerCamera pos=(227.93, 72.49, -930.92) mask=-1
-Body2 active=True enabled=True visible=True bounds=Center: (228.01, 73.16, -931.10), Extents: (0.42, 0.85, 0.26) viewport=(0.50, 0.38, 0.69)
+Player: (76.67, 25.40, 128.46) scale=(1.00, 1.00, 1.00)
+Avatar: (76.67, 25.40, 128.46) scale=(0.85, 0.85, 0.85)
+Camera: PlayerCamera pos=(76.75, 28.66, 128.70) mask=-1
+Body2 active=True enabled=True visible=True bounds=Center: (76.67, 26.24, 128.42), Extents: (0.35, 0.86, 0.42) viewport=(0.50, 0.47, 2.43)
   material=M_LionGuard_Body shader=Universal Render Pipeline/Lit
-Eyes active=True enabled=True visible=True bounds=Center: (228.04, 73.91, -931.17), Extents: (0.04, 0.01, 0.03) viewport=(0.50, 0.44, 1.44)
+Eyes active=True enabled=True visible=True bounds=Center: (76.65, 27.00, 128.32), Extents: (0.04, 0.01, 0.02) viewport=(0.49, 0.54, 1.70)
   material=M_LionGuard_Eye shader=Universal Render Pipeline/Lit
-mouth1 active=True enabled=True visible=True bounds=Center: (228.04, 73.84, -931.16), Extents: (0.04, 0.02, 0.04) viewport=(0.50, 0.44, 1.37)
+mouth1 active=True enabled=True visible=True bounds=Center: (76.65, 26.93, 128.33), Extents: (0.03, 0.02, 0.04) viewport=(0.50, 0.53, 1.77)
   material=M_LionGuard_Body shader=Universal Render Pipeline/Lit
-mouth2 active=True enabled=True visible=True bounds=Center: (228.04, 73.86, -931.17), Extents: (0.04, 0.01, 0.03) viewport=(0.50, 0.44, 1.39)
+mouth2 active=True enabled=True visible=True bounds=Center: (76.65, 26.95, 128.33), Extents: (0.03, 0.01, 0.03) viewport=(0.50, 0.54, 1.75)
   material=M_LionGuard_Body shader=Universal Render Pipeline/Lit
-tongue active=True enabled=True visible=True bounds=Center: (228.04, 73.84, -931.16), Extents: (0.03, 0.01, 0.03) viewport=(0.50, 0.44, 1.38)
+tongue active=True enabled=True visible=True bounds=Center: (76.66, 26.93, 128.34), Extents: (0.02, 0.01, 0.03) viewport=(0.50, 0.53, 1.76)
   material=M_LionGuard_Body shader=Universal Render Pipeline/Lit

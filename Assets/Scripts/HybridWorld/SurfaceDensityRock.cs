@@ -18,6 +18,7 @@ namespace Unlimited.HybridWorld
             public Vector3 radii;
             public float yaw, exponent, roughness, phase;
             public int kind;
+            public bool outcrop121;
         }
         [Serializable] internal sealed class Cut
         {
@@ -50,6 +51,10 @@ namespace Unlimited.HybridWorld
         readonly Dictionary<ulong,int> edges = new Dictionary<ulong,int>();
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly List<int> triangles = new List<int>();
+        // Initialization runs on the main thread, one rock at a time.
+        // Reuse this bounded scratch instead of allocating per rock.
+        static bool[] connected121=Array.Empty<bool>();
+        static readonly List<int> flood121=new List<int>(1024);
 
         internal bool Initialize(SurfaceDensityRockStreamer manager, Vector2Int cell, Terrain terrain,
             Vector3 ground, Form form, float resolution, ItemId resource, Material material, List<Cut> previous)
@@ -71,6 +76,9 @@ namespace Unlimited.HybridWorld
             field=new float[nx*ny*nz];
             float a=form.yaw*Mathf.Deg2Rad, c=Mathf.Cos(a), s=Mathf.Sin(a);
             float amplitude=Mathf.Min(form.radii.x,Mathf.Min(form.radii.y,form.radii.z));
+            // The new shape consists of connected fractured rock masses.
+            // Prepare their planes once, not during every density sample.
+            Outcrop121 outcrop=form.outcrop121?BuildOutcrop121(form):default;
             for(int z=0;z<nz;z++) for(int y=0;y<ny;y++) for(int x=0;x<nx;x++)
             {
                 int id=Id(x,y,z);
@@ -81,6 +89,12 @@ namespace Unlimited.HybridWorld
                 // Samples far outside the volume need no erosion noise.
                 if(Mathf.Abs(q.x)>1.46f||Mathf.Abs(q.y)>1.38f||Mathf.Abs(q.z)>1.38f)
                 { field[id]=-step; continue; }
+                if(form.outcrop121)
+                {
+                    field[id]=ClampSign(OutcropDensity121(q,outcrop)*amplitude);
+                    continue;
+                }
+                // Keep the exact original generator for legacy mined rocks.
                 float d=1-SuperLength(q,form.exponent);
                 if(form.kind==4) {
                     // Smoothly united lobes, with a wider base than top.
@@ -95,6 +109,10 @@ namespace Unlimited.HybridWorld
                 d+=(n-.5f)*form.roughness + q.y*q.x*.055f;
                 field[id]=ClampSign(d*amplitude);
             }
+            // A coarsely sampled fracture can occasionally leave a detached
+            // positive voxel. Remove disconnected material BEFORE replaying
+            // the player's cuts; never delete pieces produced by mining.
+            if(form.outcrop121)KeepConnectedOutcrop121();
             if(previous!=null) foreach(var edit in previous) {
                 Apply(edit,null,out _);
                 // Older saves did not carry a grid flag. Recognize their
@@ -106,6 +124,165 @@ namespace Unlimited.HybridWorld
             }
             return Rebuild();
         }
+        void QueueConnected121(int index)
+        {
+            if(field[index]<=0f||connected121[index])return;
+            connected121[index]=true;
+            flood121.Add(index);
+        }
+        void KeepConnectedOutcrop121()
+        {
+            int root=-1;
+            float deepest=0f;
+            for(int i=0;i<field.Length;i++)
+                if(field[i]>deepest){root=i;deepest=field[i];}
+            if(root<0)return;
+            if(connected121.Length<field.Length)connected121=new bool[field.Length];
+            else Array.Clear(connected121,0,field.Length);
+            flood121.Clear();
+            QueueConnected121(root);
+            int yStride=nx,zStride=nx*ny;
+            // The 6 tetrahedra use axis edges and same-sign diagonals.
+            // Every reachable positive sample is interior, so these offsets
+            // are safe without extra coordinate divisions or edge clamps.
+            for(int k=0;k<flood121.Count;k++)
+            {
+                int a=flood121[k];
+                QueueConnected121(a-1);QueueConnected121(a+1);
+                QueueConnected121(a-yStride);QueueConnected121(a+yStride);
+                QueueConnected121(a-zStride);QueueConnected121(a+zStride);
+                QueueConnected121(a-yStride-1);QueueConnected121(a+yStride+1);
+                QueueConnected121(a-zStride-1);QueueConnected121(a+zStride+1);
+                QueueConnected121(a-zStride-yStride);QueueConnected121(a+zStride+yStride);
+                QueueConnected121(a-zStride-yStride-1);QueueConnected121(a+zStride+yStride+1);
+            }
+            for(int i=0;i<field.Length;i++)
+                if(field[i]>0f&&!connected121[i])field[i]=-field[i];
+            flood121.Clear();
+        }
+
+        // A tectonic block described by intersecting planes rather than a
+        // sphere. Broad faces, angled corners, a sloping fracture roof and
+        // a slightly flared foot retain their character at the old mesh LOD.
+        struct FaultBlock121
+        {
+            public Vector3 center, invRadii;
+            public float cos,sin,leanX,leanZ,roofX,roofZ,taper,scale;
+
+            public float Density(Vector3 q)
+            {
+                Vector3 v=q-center;
+                float x=(cos*v.x+sin*v.z)*invRadii.x;
+                float z=(-sin*v.x+cos*v.z)*invRadii.z;
+                float y=v.y*invRadii.y;
+                x-=leanX*y;
+                z-=leanZ*y;
+                float flare=taper*y;
+                float sides=Mathf.Max(Mathf.Abs(x+.16f*z),Mathf.Abs(z-.12f*x))+flare;
+                float corners=Mathf.Max(Mathf.Abs(.72f*x+.77f*z),
+                    Mathf.Abs(.74f*x-.69f*z))+flare*.65f;
+                // Two intersecting fracture planes make an off-center ridge
+                // instead of a symmetric pyramidal peak.
+                float roof=Mathf.Max(y+roofX*x+roofZ*z,
+                    y*.93f-.21f*x+.17f*z+.06f);
+                float plane=Mathf.Max(Mathf.Max(sides,corners),Mathf.Max(roof,-y));
+                return (1f-plane)*scale;
+            }
+        }
+
+        struct Outcrop121
+        {
+            public FaultBlock121 foot,main,side,rib;
+            public float phase,fractureY,fractureX,fractureZ,roughness;
+        }
+
+        static FaultBlock121 Block121(Form form,int index,Vector3 center,Vector3 radii)
+        {
+            // Deterministic, independent of UnityEngine.Random and of spawn
+            // order. Small differences in joint orientation between masses.
+            float a=Mathf.Sin(form.phase*.93f+index*2.39996f);
+            float b=Mathf.Sin(form.phase*1.71f+index*4.173f+1.3f);
+            float c=Mathf.Sin(form.phase*.61f+index*3.117f+2.6f);
+            center+=new Vector3(a*.045f,b*.035f,c*.045f);
+            float angle=(a*.20f+c*.07f);
+            return new FaultBlock121 {
+                center=center,invRadii=new Vector3(1f/radii.x,1f/radii.y,1f/radii.z),
+                cos=Mathf.Cos(angle),sin=Mathf.Sin(angle),
+                leanX=.14f*b,leanZ=.15f*c,roofX=.30f*a,roofZ=.28f*b,
+                taper=.12f+.045f*c,
+                scale=Mathf.Min(radii.x,Mathf.Min(radii.y,radii.z))
+            };
+        }
+
+        static Outcrop121 BuildOutcrop121(Form f)
+        {
+            Outcrop121 m=new Outcrop121 {
+                // Continuous underground foot joins all the visible ribs.
+                foot=Block121(f,0,new Vector3(0,-.43f,0),new Vector3(.88f,.62f,.83f)),
+                phase=f.phase,
+                fractureY=.18f+.11f*Mathf.Sin(f.phase*1.3f),
+                fractureX=.19f+.10f*Mathf.Sin(f.phase*.83f+1f),
+                fractureZ=.14f*Mathf.Sin(f.phase*.77f),
+                roughness=.13f+f.roughness*.12f
+            };
+            switch(f.kind)
+            {
+                // A low, layered ledge: broad offset shelves.
+                case 1:
+                    m.main=Block121(f,1,new Vector3(-.18f,.02f,-.12f),new Vector3(.78f,.82f,.71f));
+                    m.side=Block121(f,2,new Vector3(.39f,-.22f,.20f),new Vector3(.61f,.66f,.72f));
+                    m.rib=Block121(f,3,new Vector3(-.09f,.30f,-.31f),new Vector3(.56f,.58f,.50f));
+                    break;
+                // Upturned steep rock spine, broken off on one side.
+                case 2:
+                    m.main=Block121(f,1,new Vector3(-.18f,.06f,-.08f),new Vector3(.61f,.98f,.62f));
+                    m.side=Block121(f,2,new Vector3(.38f,-.12f,.25f),new Vector3(.54f,.76f,.56f));
+                    m.rib=Block121(f,3,new Vector3(-.43f,-.28f,.31f),new Vector3(.51f,.58f,.55f));
+                    break;
+                // Narrow fractured rock fin, with a broken shoulder.
+                case 3:
+                    m.main=Block121(f,1,new Vector3(-.22f,.00f,-.09f),new Vector3(.73f,.91f,.65f));
+                    m.side=Block121(f,2,new Vector3(.42f,-.23f,.23f),new Vector3(.54f,.59f,.66f));
+                    m.rib=Block121(f,3,new Vector3(-.38f,.22f,.09f),new Vector3(.49f,.73f,.48f));
+                    break;
+                // Two adjoining broken peaks, with an uneven saddle.
+                case 4:
+                    m.main=Block121(f,1,new Vector3(-.29f,-.02f,-.13f),new Vector3(.67f,.87f,.71f));
+                    m.side=Block121(f,2,new Vector3(.37f,.03f,.21f),new Vector3(.62f,.86f,.65f));
+                    m.rib=Block121(f,3,new Vector3(.09f,-.28f,-.49f),new Vector3(.65f,.54f,.43f));
+                    break;
+                // A rugged broad ridge with a stepped frontal buttress.
+                default:
+                    m.main=Block121(f,1,new Vector3(-.25f,.02f,-.07f),new Vector3(.70f,.94f,.69f));
+                    m.side=Block121(f,2,new Vector3(.40f,-.14f,.04f),new Vector3(.58f,.68f,.77f));
+                    m.rib=Block121(f,3,new Vector3(.08f,-.19f,.47f),new Vector3(.61f,.51f,.43f));
+                    break;
+            }
+            return m;
+        }
+
+        static float OutcropDensity121(Vector3 q,in Outcrop121 m)
+        {
+            float d=Mathf.Max(Mathf.Max(m.foot.Density(q),m.main.Density(q)),
+                Mathf.Max(m.side.Density(q),m.rib.Density(q)));
+            // A shallow tilted fracture seam across all exposed masses.
+            // Its broad profile survives the current mobile-friendly sample
+            // spacing, and it does not split the continuous buried core.
+            if(Mathf.Abs(d)<.24f)
+            {
+                float seam=1f-Mathf.Clamp01(Mathf.Abs(q.y-m.fractureY-q.x*m.fractureX-q.z*m.fractureZ)/.23f);
+                d-=seam*.055f;
+                // One low-frequency noise layer, only near the boundary;
+                // no per-vertex random spikes or extra collider objects.
+                d+=(Noise(q*3.1f+new Vector3(m.phase,9.1f,17.7f))-.5f)*m.roughness;
+            }
+            // Stay strictly inside the existing density-volume bound even
+            // after the fracture/shear/noise, preventing edge clipping.
+            float limit=Mathf.Min(1.37f-Mathf.Abs(q.x),
+                Mathf.Min(1.32f-Mathf.Abs(q.y),1.32f-Mathf.Abs(q.z)));
+            return Mathf.Min(d,limit);
+        }
+
         static float SuperLength(Vector3 p,float n) => Mathf.Pow(
             Mathf.Pow(Mathf.Abs(p.x),n)+Mathf.Pow(Mathf.Abs(p.y),n)+Mathf.Pow(Mathf.Abs(p.z),n),1/n);
         static float Noise(Vector3 p)

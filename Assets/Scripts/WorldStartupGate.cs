@@ -14,9 +14,7 @@ namespace Unlimited
         public static bool CoverActive111 { get; private set; }
         GameObject screen;
         Text label;
-        float began, nextLog;
-        bool terrainSeen, started, targetReported75;
-        string lastReason;
+        bool terrainSeen, started;
         string diagnosticDetail;
         internal const float CriticalRadius75=2f;
         internal const float TargetSeconds75=20f;
@@ -27,9 +25,7 @@ namespace Unlimited
 
         internal void Begin()
         {
-            started=true;Loading=true;CoverActive111=true;began=Time.unscaledTime;nextLog=began;
-            targetReported75=false;
-            StartupDiagnostics.Mark("WorldStartupGate.Begin STEP75 criticalRadius=2m target=20s; no unsafe timeout");
+            started=true;Loading=true;CoverActive111=true;
             screen=new GameObject("Unlimited - world loading",typeof(RectTransform),
                 typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             var canvas=screen.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
@@ -48,7 +44,6 @@ namespace Unlimited
             label=MakeText(background.transform,"Loading world...",26,new Vector2(0,-5),Color.white,false);
             MakeText(background.transform,"Preparing a safe starting point...",21,new Vector2(0,-66),
                 new Color(.65f,.74f,.82f),false);
-            Debug.Log("[WorldStartup] Waiting only for a safe starting point; other content streams later.",this);
         }
         Text MakeText(Transform parent,string value,int size,Vector2 center,Color color,bool bold)
         {
@@ -70,19 +65,9 @@ namespace Unlimited
         }
         void Report(string reason)
         {
-            StartupDiagnostics.Reason(reason,diagnosticDetail);
             float elapsed=Elapsed75;
-            if(elapsed>=TargetSeconds75 && !targetReported75)
-            {
-                targetReported75=true;
-                StartupDiagnostics.Mark("STEP75 TARGET MISSED; still waiting for safety: "+reason);
-            }
             if(label)label.text=reason+"  ·  "+Mathf.FloorToInt(elapsed)+" s"+
                 (DeadlineReached75 && !Application.isMobilePlatform ? "\nF6: return to home spawn (optional)" : "");
-            if(reason!=lastReason || Time.unscaledTime>=nextLog)
-            {
-                Debug.Log("[WorldStartup] "+reason,this);lastReason=reason;nextLog=Time.unscaledTime+5f;
-            }
         }
 
         // Only the actual terrain footprint under the spawn can block
@@ -172,8 +157,6 @@ namespace Unlimited
             if(!started)return;
             started=false;Loading=false;CoverActive111=false;
             if(screen){screen.SetActive(false);Destroy(screen);}
-            Debug.Log("[WorldStartup] Ready after "+Elapsed75.ToString("F1")+" seconds.",this);
-            StartupDiagnostics.Mark("STEP75 critical startup completed elapsed="+Elapsed75.ToString("F1")+"s target="+TargetSeconds75+"s");
             StartupDiagnostics.Complete();
             Destroy(this);
         }

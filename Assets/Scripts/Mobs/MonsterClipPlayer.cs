@@ -60,19 +60,28 @@ namespace Unlimited.Mobs
             Tick(0f);
         }
 
-        public void Tick(float dt)
+        public void Tick(float dt, bool applyPose=true)
         {
             if (active < 0 || !animator) return;
             int old = 1 - active;
             if (sample)
             {
                 Advance(active, dt);
-                clips[active].SampleAnimation(animator.gameObject, times[active]);
+                if(applyPose)clips[active].SampleAnimation(animator.gameObject, times[active]);
                 return;
             }
             Advance(active, dt);
-            nodes[active].SetTime(times[active]);
             blend = Mathf.Min(BlendTime, blend + dt);
+            // Advance both logical clocks and blend time even when no bone
+            // transforms are applied. Play(...) still evaluates Tick(0)
+            // immediately on every state change. When a full sample returns,
+            // both clips are at the correct present time, not a delayed phase.
+            if(!applyPose)
+            {
+                if(nodes[old].IsValid())Advance(old,dt);
+                return;
+            }
+            nodes[active].SetTime(times[active]);
             float weight = blend / BlendTime;
             mixer.SetInputWeight(active, weight);
             if (nodes[old].IsValid())

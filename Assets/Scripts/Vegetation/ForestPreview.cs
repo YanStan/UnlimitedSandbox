@@ -17,7 +17,7 @@ public sealed class ForestPreview : MonoBehaviour {
  [Range(0,90)] public float maxSlope=35;
  [Min(1)] public int spawnBudget=16;
  public float previewRadius=272; public int maxLiveTrees=700; public float colliderRadius=30;
- public float groundSinkDepth=.5f; public bool profileTrees=true;
+ public float groundSinkDepth=.5f; public bool profileTrees=false;
  [Tooltip("Expensive full renderer/triangle inventory; enable only for detailed debugging.")]
  public bool detailedTreeProfile=false;
  public float minimumScale=.8f, maximumScale=1.2f;
@@ -60,7 +60,7 @@ public sealed class ForestPreview : MonoBehaviour {
  float DistanceSq(Vector2Int k, Vector3 p){float dx=k.x*GridStep-p.x,dz=k.y*GridStep-p.z;return dx*dx+dz*dz;}
  float baseY; int groundMissing; float nextCollider;
  PlayerController player; float nextScan; GameObject source; Transform staging; float nextReport; int spawned, rejected, missing;
- void Start(){LoadCuts();radius=Mathf.Max(radius,2000f);if(!template){foreach(var t in FindObjectsByType<TreeDamagePreview>(FindObjectsInactive.Include)){if(t.gameObject.scene==gameObject.scene && !t.forestInstance && t.wood && t.leaves && t.GetComponent<TreeDistanceLod>()){template=t;break;}}} if(!template){Debug.LogError("[Vegetation] No baked tree template found.");enabled=false;return;} source=template.gameObject;startupTime=Time.unscaledTime;gameObject.AddComponent<ForestBenchmark>().autoRun=false;nextGroundPass=startupTime+3;
+ void Start(){LoadCuts();radius=Mathf.Max(radius,2000f);if(!template){foreach(var t in FindObjectsByType<TreeDamagePreview>(FindObjectsInactive.Include)){if(t.gameObject.scene==gameObject.scene && !t.forestInstance && t.wood && t.leaves && t.GetComponent<TreeDistanceLod>()){template=t;break;}}} if(!template){Debug.LogError("[Vegetation] No baked tree template found.");enabled=false;return;} source=template.gameObject;startupTime=Time.unscaledTime;nextGroundPass=startupTime+3;
  Species.Add(template); if(mixedTemplates!=null)foreach(var t in mixedTemplates)if(t && t.wood && t.leaves && t.GetComponent<TreeDistanceLod>() && t.GetComponent<TreeDistanceLod>().impostor && !Species.Contains(t))Species.Add(t);
  foreach(var t in Species)Bases.Add(MeasureBase(t));
  baseY=Bases[0];
@@ -77,7 +77,7 @@ public sealed class ForestPreview : MonoBehaviour {
  return baseY;}
  internal static uint Hash(int x,int z,int seed){unchecked{uint h=(uint)x*374761393u+(uint)z*668265263u+(uint)seed*2246822519u;h=(h^(h>>13))*1274126177u;return h^(h>>16);}}
  internal static float Unit(uint h){return (h&0xffffff)/16777216f;}
- void Update(){if(Unlimited.WorldStartupGate.Loading)return;using var profile53 = Unlimited.DigTiming.Measure("ForestPreview.Update");if(ForestBenchmark.Running)return;using(var sample=ForestMetrics.Measure(0)){UpdateForest();} if(profileTrees)ReportProfile();}
+ void Update(){if(Unlimited.WorldStartupGate.Loading)return;using var profile53 = Unlimited.DigTiming.Measure("ForestPreview.Update");if(ForestBenchmark.Running)return;using(var sample=ForestMetrics.Measure(0)){UpdateForest();}}
  void UpdateForest(){if(!SpeciesReady)return; if(!player)player=FindAnyObjectByType<PlayerController>(); if(!source)return; if(!player){if(Time.unscaledTime>=nextReport){nextReport=Time.unscaledTime+5;Debug.LogWarning("[Forest] Waiting for PlayerController");}return;} var pos=player.transform.position;
  if(!spawnClearingReady){var cc=player.GetComponent<CharacterController>();if(cc&&!cc.enabled)return;spawnClearingReady=true;}
  float step=GridStep;

@@ -16,7 +16,11 @@ namespace Unlimited.HybridWorld
         const float IronRadius=5.5f, IronMinimumDepth=110f;
         const float IronPatchScale=1.5f;
         static int worldSeed=12345;
-        static readonly Material[] dropMaterials=new Material[4];
+        public const float ObsidianMinimumDepth=160f;
+        // Salted 6m patches: 341 / 1024 = 33.30% of natural rock.
+        // Domain warp breaks planar seams. Same math in WorldOre.hlsl.
+        const uint MagmaSalt=0xA6DB7E29u, ObsidianSalt=0xB917C645u;
+        static readonly Material[] dropMaterials=new Material[5];
         static bool texturesReady;
         // Step84 diagnostic only: the ore overlay has its own shader uniform.
         // Keep texturesReady and every CPU geology/depth query intact.
@@ -64,6 +68,7 @@ namespace Unlimited.HybridWorld
             TerrainCallbacks.heightmapChanged-=GroundHeightChanged;
             TerrainCallbacks.heightmapChanged+=GroundHeightChanged;
             Shader.SetGlobalFloat("_UnlimitedOreGroundCount",0f);
+            Shader.SetGlobalFloat("_UnlimitedDeepOreCeiling",-1e9f);
             for(int i=0;i<dropMaterials.Length;i++)dropMaterials[i]=null;
             Shader.SetGlobalFloat("_UnlimitedOreReady",0f);
         }
@@ -138,15 +143,55 @@ namespace Unlimited.HybridWorld
             float rough=.35f*Mathf.Sin(x*2.3f+y*1.7f)*Mathf.Sin(z*2.1f-y*1.3f);
             return d<IronRadius+rough;
         }
+        static Vector3 DeepWarp(Vector3 p)=>p+new Vector3(
+            1.6f*Mathf.Sin(p.y*.31f+p.z*.23f),
+            1.6f*Mathf.Sin(p.x*.27f-p.z*.35f),
+            1.6f*Mathf.Sin(p.x*.29f+p.y*.21f));
+        static bool MagmaRegion(Vector3 p,int seed)
+        {
+            p=DeepWarp(p)/6f;
+            return (Hash(Mathf.FloorToInt(p.x),Mathf.FloorToInt(p.y),Mathf.FloorToInt(p.z),
+                seed^unchecked((int)MagmaSalt))&1023u)<341u;
+        }
+        static bool ObsidianRegion(Vector3 p,int seed)
+        {
+            // Independent wider warp removes world-aligned ore-free planes,
+            // including vertical module walls at region boundaries.
+            p/=1.25f;
+            p+=new Vector3(4.2f*Mathf.Sin(p.y*.16f+p.z*.19f),
+                4.2f*Mathf.Sin(p.x*.19f+p.z*.13f),
+                4.2f*Mathf.Sin(p.x*.14f-p.y*.18f));
+            int rx=Mathf.FloorToInt(p.x/14f),ry=Mathf.FloorToInt(p.y/14f),rz=Mathf.FloorToInt(p.z/14f);
+            uint h=Hash(rx,ry,rz,seed^unchecked((int)ObsidianSalt));
+            if((h&255u)>=160u)return false;
+            int axis=(int)((h>>8)%3u);
+            float x=p.x-rx*14-(axis==0?7:6+(int)((h>>10)%3u));
+            float y=p.y-ry*14-(axis==1?7:6+(int)((h>>14)%3u));
+            float z=p.z-rz*14-(axis==2?7:6+(int)((h>>18)%3u));
+            float d=Mathf.Sqrt(x*x*(axis==0?1:3)+y*y*(axis==1?1:3)+z*z*(axis==2?1:3));
+            float rough=.35f*Mathf.Sin(x*2.3f+y*1.7f)*Mathf.Sin(z*2.1f-y*1.3f);
+            return d<5.5f+rough;
+        }
+        public static bool MagmaAtDepth(Vector3 p,int seed,float depth)=>
+            depth>=ObsidianMinimumDepth && MagmaRegion(p,seed);
+
         // Explicit-depth deterministic helper for editor tests; public old geological
         // probe is preserved for the pre-existing ore distribution audit.
         public static ItemId AtDepth(Vector3 pos,int seed,float depth) {
+            if(depth>=ObsidianMinimumDepth){
+                if(MagmaRegion(pos,seed))return ItemId.None;
+                if(ObsidianRegion(pos,seed))return ItemId.ObsidianOre;
+            }
             var ore=AtPosition(pos,seed);
             if(ore==ItemId.CopperOre && depth<50f)ore=ItemId.None;
             return ore==ItemId.None && depth>=IronMinimumDepth && IronRegion(pos,seed)?ItemId.IronOre:ore;
         }
         static ItemId AtWorld(Vector3 pos) {
             if(!texturesReady)return ItemId.None;
+            if(HasDepth(pos,ObsidianMinimumDepth)){
+                if(MagmaRegion(pos,worldSeed))return ItemId.None;
+                if(ObsidianRegion(pos,worldSeed))return ItemId.ObsidianOre;
+            }
             var ore=AtPosition(pos,worldSeed);
             if(ore!=ItemId.CopperOre && ore!=ItemId.None)return ore;
             if(ore==ItemId.CopperOre && HasDepth(Vector3Int.FloorToInt(pos+Vector3.one*.5f),50f))return ore;
@@ -161,6 +206,7 @@ namespace Unlimited.HybridWorld
         static readonly Vector4[] groundBounds=new Vector4[9];
         static readonly float[] groundPixels=new float[129*129];
         static readonly float[][] groundCache=new float[9][];
+        static readonly float[] groundMax=new float[9];
         static int groundCount;
         static float nextGround;
         static int lastDepthState=-1;
@@ -172,7 +218,7 @@ namespace Unlimited.HybridWorld
         internal static void UpdateGround(Vector3 position) {
             // Existing caller runs every frame. Handle input even on frames
             // on which the regular 0.5s depth atlas refresh is throttled.
-            HandleVisualTest84();
+            // Legacy ore A/B profiler disabled.
             Unlimited.DigTiming.StartupState("84.oreVisualsOff",visualsOff84?1:0);
             Unlimited.DigTiming.StartupState("84.oreShaderReady",texturesReady && !visualsOff84?1:0);
             Unlimited.DigTiming.StartupState("84.oreAtlasTiles",groundCount);
@@ -200,7 +246,14 @@ namespace Unlimited.HybridWorld
                     using var tileTiming84=Unlimited.DigTiming.Measure("84.oreGroundTile");
                     Unlimited.DigTiming.Count("84.oreGroundRefreshedTile",1);
                     using(Unlimited.DigTiming.Measure("84.oreGroundSample"))
-                        for(int z=0;z<129;z++)for(int x=0;x<129;x++)groundPixels[z*129+x]=o.y+t.terrainData.GetInterpolatedHeight(x/128f,z/128f);
+                    {
+                        float maximum=float.NegativeInfinity;
+                        for(int z=0;z<129;z++)for(int x=0;x<129;x++){
+                            float h=o.y+t.terrainData.GetInterpolatedHeight(x/128f,z/128f);
+                            groundPixels[z*129+x]=h;maximum=Mathf.Max(maximum,h);
+                        }
+                        groundMax[count]=maximum;
+                    }
                     if(groundCache[count]==null)groundCache[count]=new float[129*129];
                     System.Array.Copy(groundPixels,groundCache[count],groundPixels.Length);
                     ground.SetPixelData(groundPixels,0,count);groundTiles[count]=t;groundBounds[count]=bounds;
@@ -221,6 +274,11 @@ namespace Unlimited.HybridWorld
             groundCount=count;
             Unlimited.DigTiming.StartupState("84.oreAtlasTiles",groundCount);
             Shader.SetGlobalFloat("_UnlimitedOreGroundCount",count);
+            // Cheap conservative shader rejection for all fragments ABOVE
+            // the highest possible deep-ore plane on the active atlas.
+            float ceiling=-1e9f;
+            for(int i=0;i<count;i++)ceiling=Mathf.Max(ceiling,groundMax[i]-ObsidianMinimumDepth);
+            Shader.SetGlobalFloat("_UnlimitedDeepOreCeiling",ceiling);
             ReportIronDepth(position);
         }
         static bool HasDepth(Vector3 position,float minimumDepth) =>
@@ -262,26 +320,42 @@ namespace Unlimited.HybridWorld
         {
             return Vector3Int.RoundToInt(GridBrush.Cell(hit.point-GridBrush.Face(hit.normal)*.01f));
         }
+        static bool IsNaturalRockHit(RaycastHit hit,Material rendered)
+        {
+            if(!rendered || !rendered.shader)return false;
+            // Only rock actually drawn by the natural ore shader. Placed
+            // stone and forced debris materials do not become magma or ore.
+            if(rendered.shader.name=="Unlimited/Rock V13")
+                return !rendered.HasProperty("_UnlimitedOreMode") || rendered.GetFloat("_UnlimitedOreMode")==0f;
+            return rendered.IsKeywordEnabled("UNLIMITED_DENSITY_DEEP_ROCK") &&
+                HybridDensityPatchProbe.TryHitUv2(hit,out Vector2 depth) &&
+                depth.y>=.5f && depth.x>=rendered.GetFloat("_DensityRockDepth");
+        }
         internal static ItemId ResourceAtHit(RaycastHit hit,Material rendered)
         {
-            if(!rendered || !rendered.shader)return ItemId.None;
-            // Only the rock actually drawn in a cave or a deep density section.
-            // Placed stone uses mode -1; never infer ore from its coordinates.
-            if(rendered.shader.name=="Unlimited/Rock V13") {
-                if(rendered.HasProperty("_UnlimitedOreMode") && rendered.GetFloat("_UnlimitedOreMode")!=0f)
-                    return ItemId.None;
-            } else {
-                if(!rendered.IsKeywordEnabled("UNLIMITED_DENSITY_DEEP_ROCK") ||
-                    !HybridDensityPatchProbe.TryHitUv2(hit,out Vector2 depth))return ItemId.None;
-                if(depth.y<.5f || depth.x<rendered.GetFloat("_DensityRockDepth"))return ItemId.None;
+            return IsNaturalRockHit(hit,rendered)?AtWorld(hit.point-hit.normal.normalized*.01f):ItemId.None;
+        }
+        internal static bool MayHaveMagma(Vector3 position)=>texturesReady && HasDepth(position,ObsidianMinimumDepth-.3f);
+        internal static bool IsMagmaAtHit(RaycastHit hit)
+        {
+            if(!texturesReady || !hit.collider)return false;
+            var sample=hit.point-hit.normal.normalized*.01f;
+            if(!HasDepth(sample,ObsidianMinimumDepth) || !MagmaRegion(sample,worldSeed))return false;
+            var marker=hit.collider.GetComponent<DensityMaterialSurface>();
+            if(marker && marker.PaintedAt(hit.triangleIndex))return false;
+            Material drawn=marker?marker.RenderMaterialAt(hit.triangleIndex):null;
+            if(!drawn){
+                var renderer=hit.collider.GetComponent<Renderer>();
+                if(!renderer)renderer=hit.collider.GetComponentInParent<Renderer>();
+                if(renderer)drawn=renderer.sharedMaterial;
             }
-            return AtWorld(hit.point-hit.normal.normalized*.01f);
+            return IsNaturalRockHit(hit,drawn);
         }
 
         internal static Material DebrisMaterial(ItemId id,Material fallback)
         {
             if(!ItemCatalog.IsNaturalOre(id))return fallback;
-            int i=id==ItemId.IronOre?3:(int)id-(int)ItemId.CoalOre;
+            int i=id==ItemId.ObsidianOre?4:id==ItemId.IronOre?3:(int)id-(int)ItemId.CoalOre;
             if(!dropMaterials[i]){
                 var source=Resources.Load<Material>("UnlimitedCaveRock");
                 if(!source)return fallback;

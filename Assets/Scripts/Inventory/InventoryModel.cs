@@ -4,18 +4,19 @@ using UnityEngine;
 namespace Unlimited.Items
 {
     // Stable IDs: append new entries rather than renumbering existing saves.
-    public enum ItemId { None=0, Soil=1, Stone=2, Gravel=3, Log=4, Planks=5, Stick=6, Workbench=7, StoneBrick=8, Aggregate=9, ReinforcedStone=10, WoodLattice=11, Flint=12, FlintPickaxe=13, FlintAxe=14, FlintShovel=15, FlintHoe=16, FlintSword=17, MiststoneOre=18, MistIngot=19, DryLeaves=20, Furnace=21, MistPickaxe=22, MistAxe=23, MistShovel=24, MistHoe=25, MistSword=26, MistHelmet=27, MistChest=28, MistLeggings=29, MistBoots=30, BloodstoneDustPile=31, BloodstoneDust=32, BloodstoneIngot=33, BloodstonePickaxe=34, BloodstoneAxe=35, BloodstoneShovel=36, BloodstoneHoe=37, BloodstoneSword=38, BloodstoneHelmet=39, BloodstoneChest=40, BloodstoneLeggings=41, BloodstoneBoots=42, CrabClaw=43, CrabPickaxe=44, CrabAxe=45, CrabShovel=46, CrabHoe=47, CrabSword=48, CrabHelmet=49, CrabChest=50, CrabLeggings=51, CrabBoots=52, BeetleShell=53, BeetleHelmet=54, BeetleChest=55, BeetleLeggings=56, BeetleBoots=57, JellySlice=58, HealSlice=59, OphanimEssence=60, OphanimStone=61, OphanimStaff=62, CoalOre=63, CopperOre=64, TinOre=65, Coal=66, CopperDust=67, TinDust=68, BronzeDust=69, BronzeIngot=70, BronzePickaxe=71, BronzeAxe=72, BronzeShovel=73, BronzeHoe=74, BronzeSword=75, BronzeHelmet=76, BronzeChest=77, BronzeLeggings=78, BronzeBoots=79, IronOre=80, IronIngot=81, IronFurnace=82, IronPickaxe=83, IronAxe=84, IronShovel=85, IronHoe=86, IronSword=87, IronHelmet=88, IronChest=89, IronLeggings=90, IronBoots=91, FoxPelt=92, WoodenChest=93, MantisBlade=94, MantisSword=95 }
+    public enum ItemId { None=0, Soil=1, Stone=2, Gravel=3, Log=4, Planks=5, Stick=6, Workbench=7, StoneBrick=8, Aggregate=9, ReinforcedStone=10, WoodLattice=11, Flint=12, FlintPickaxe=13, FlintAxe=14, FlintShovel=15, FlintHoe=16, FlintSword=17, MiststoneOre=18, MistIngot=19, DryLeaves=20, Furnace=21, MistPickaxe=22, MistAxe=23, MistShovel=24, MistHoe=25, MistSword=26, MistHelmet=27, MistChest=28, MistLeggings=29, MistBoots=30, BloodstoneDustPile=31, BloodstoneDust=32, BloodstoneIngot=33, BloodstonePickaxe=34, BloodstoneAxe=35, BloodstoneShovel=36, BloodstoneHoe=37, BloodstoneSword=38, BloodstoneHelmet=39, BloodstoneChest=40, BloodstoneLeggings=41, BloodstoneBoots=42, CrabClaw=43, CrabPickaxe=44, CrabAxe=45, CrabShovel=46, CrabHoe=47, CrabSword=48, CrabHelmet=49, CrabChest=50, CrabLeggings=51, CrabBoots=52, BeetleShell=53, BeetleHelmet=54, BeetleChest=55, BeetleLeggings=56, BeetleBoots=57, JellySlice=58, HealSlice=59, OphanimEssence=60, OphanimStone=61, OphanimStaff=62, CoalOre=63, CopperOre=64, TinOre=65, Coal=66, CopperDust=67, TinDust=68, BronzeDust=69, BronzeIngot=70, BronzePickaxe=71, BronzeAxe=72, BronzeShovel=73, BronzeHoe=74, BronzeSword=75, BronzeHelmet=76, BronzeChest=77, BronzeLeggings=78, BronzeBoots=79, IronOre=80, IronIngot=81, IronFurnace=82, IronPickaxe=83, IronAxe=84, IronShovel=85, IronHoe=86, IronSword=87, IronHelmet=88, IronChest=89, IronLeggings=90, IronBoots=91, FoxPelt=92, WoodenChest=93, MantisBlade=94, MantisSword=95, ObsidianOre=96, LiquidObsidian=97, ObsidianIngot=98, MantisPickaxe=99, MantisAxe=100, MantisShovel=101, MantisHoe=102 }
 
     public static class ItemCatalog
     {
-        public static bool Valid(ItemId id) => (int)id>=(int)ItemId.Soil && (int)id<=(int)ItemId.MantisSword;
+        public static bool Valid(ItemId id) => (int)id>=(int)ItemId.Soil && (int)id<=(int)ItemId.MantisHoe;
         public static bool IsBloodstoneArmor(ItemId id)=>id>=ItemId.BloodstoneHelmet && id<=ItemId.BloodstoneBoots;
         public static bool IsCrabArmor(ItemId id)=>id>=ItemId.CrabHelmet && id<=ItemId.CrabBoots;
         public static bool IsBeetleArmor(ItemId id)=>id>=ItemId.BeetleHelmet && id<=ItemId.BeetleBoots;
-        public static bool IsNaturalOre(ItemId id)=>id==ItemId.IronOre || (id>=ItemId.CoalOre && id<=ItemId.TinOre);
-        public static ItemId OreDrop(ItemId id)=>id==ItemId.CoalOre?ItemId.Coal:id==ItemId.CopperOre?ItemId.CopperDust:id==ItemId.TinOre?ItemId.TinDust:id;
+        public static bool IsNaturalOre(ItemId id)=>id==ItemId.ObsidianOre || id==ItemId.IronOre || (id>=ItemId.CoalOre && id<=ItemId.TinOre);
+        public static ItemId OreDrop(ItemId id)=>id==ItemId.ObsidianOre?ItemId.LiquidObsidian:id==ItemId.CoalOre?ItemId.Coal:id==ItemId.CopperOre?ItemId.CopperDust:id==ItemId.TinOre?ItemId.TinDust:id;
         public static bool IsIronArmor(ItemId id)=>id>=ItemId.IronHelmet && id<=ItemId.IronBoots;
         public static bool IsMantisSword(ItemId id)=>id==ItemId.MantisSword;
+        public static bool IsMantisTool(ItemId id)=>IsMantisSword(id)||(id>=ItemId.MantisPickaxe && id<=ItemId.MantisHoe);
         public static bool IsIronTool(ItemId id)=>id>=ItemId.IronPickaxe && id<=ItemId.IronSword;
         public static bool IsFurnace(ItemId id)=>id==ItemId.Furnace || id==ItemId.IronFurnace;
         public static bool IsBronzeArmor(ItemId id)=>id>=ItemId.BronzeHelmet && id<=ItemId.BronzeBoots;
@@ -50,27 +51,27 @@ namespace Unlimited.Items
         public const float BloodstoneCombatMultiplier=CrabCombatMultiplier*1.5f;
         public const float IronCombatMultiplier=CrabCombatMultiplier*2.25f;
         public const float MantisCombatMultiplier=IronCombatMultiplier*1.5f;
-        public static float ToolCombatMultiplier(ItemId id)=>IsMantisSword(id)?MantisCombatMultiplier:IsIronTool(id)?IronCombatMultiplier:IsBronzeTool(id)?CrabCombatMultiplier*1.5f:IsBloodstoneTool(id)?BloodstoneCombatMultiplier:IsCrabTool(id)?CrabCombatMultiplier:1f;
-        public static bool IsAlloyTool(ItemId id)=>IsMantisSword(id)||IsIronTool(id)||IsBronzeTool(id)||IsMistTool(id)||IsBloodstoneGradeTool(id);
+        public static float ToolCombatMultiplier(ItemId id)=>IsMantisTool(id)?MantisCombatMultiplier:IsIronTool(id)?IronCombatMultiplier:IsBronzeTool(id)?CrabCombatMultiplier*1.5f:IsBloodstoneTool(id)?BloodstoneCombatMultiplier:IsCrabTool(id)?CrabCombatMultiplier:1f;
+        public static bool IsAlloyTool(ItemId id)=>IsMantisTool(id)||IsIronTool(id)||IsBronzeTool(id)||IsMistTool(id)||IsBloodstoneGradeTool(id);
         public static bool IsTool(ItemId id) => IsStaff(id) || IsAlloyTool(id) || ((int)id>=(int)ItemId.FlintPickaxe && (int)id<=(int)ItemId.FlintSword);
-        public static ItemId ToolShape(ItemId id) => IsMantisSword(id)?ItemId.FlintSword:IsIronTool(id)?(ItemId)((int)id-(int)ItemId.IronPickaxe+(int)ItemId.FlintPickaxe):IsBronzeTool(id)?(ItemId)((int)id-(int)ItemId.BronzePickaxe+(int)ItemId.FlintPickaxe):IsCrabTool(id)?(ItemId)((int)id-(int)ItemId.CrabPickaxe+(int)ItemId.FlintPickaxe):IsBloodstoneTool(id)?(ItemId)((int)id-(int)ItemId.BloodstonePickaxe+(int)ItemId.FlintPickaxe):IsMistTool(id)?(ItemId)((int)id-(int)ItemId.MistPickaxe+(int)ItemId.FlintPickaxe):id;
-        public static int MaxDurability(ItemId id) => (IsMantisSword(id)||IsIronTool(id)||IsIronArmor(id))?300:(IsBronzeTool(id)||IsBronzeArmor(id))?200:(IsBeetleArmor(id)||IsStaff(id))?1000:(IsCrabTool(id)||IsCrabArmor(id))?750:(IsAlloyTool(id)||IsArmor(id))?150:IsTool(id)?15:0;
+        public static ItemId ToolShape(ItemId id) => IsMantisSword(id)?ItemId.FlintSword:IsMantisTool(id)?(ItemId)((int)id-(int)ItemId.MantisPickaxe+(int)ItemId.FlintPickaxe):IsIronTool(id)?(ItemId)((int)id-(int)ItemId.IronPickaxe+(int)ItemId.FlintPickaxe):IsBronzeTool(id)?(ItemId)((int)id-(int)ItemId.BronzePickaxe+(int)ItemId.FlintPickaxe):IsCrabTool(id)?(ItemId)((int)id-(int)ItemId.CrabPickaxe+(int)ItemId.FlintPickaxe):IsBloodstoneTool(id)?(ItemId)((int)id-(int)ItemId.BloodstonePickaxe+(int)ItemId.FlintPickaxe):IsMistTool(id)?(ItemId)((int)id-(int)ItemId.MistPickaxe+(int)ItemId.FlintPickaxe):id;
+        public static int MaxDurability(ItemId id) => IsIronArmor(id)?600:IsBronzeArmor(id)?500:(IsMantisTool(id)||IsIronTool(id))?300:IsBronzeTool(id)?200:(IsBeetleArmor(id)||IsStaff(id))?1000:(IsCrabTool(id)||IsCrabArmor(id))?750:(IsAlloyTool(id)||IsArmor(id))?150:IsTool(id)?15:0;
         public static int StackLimit(ItemId id) => (IsTool(id)||IsArmor(id))?1:InventoryModel.MaxStack;
-        public static int PickaxeTier(ItemId id) => id==ItemId.IronPickaxe?5:id==ItemId.BronzePickaxe?4:(id==ItemId.BloodstonePickaxe||id==ItemId.CrabPickaxe)?3:id==ItemId.MistPickaxe?2:id==ItemId.FlintPickaxe?1:0;
+        public static int PickaxeTier(ItemId id) => id==ItemId.MantisPickaxe?6:id==ItemId.IronPickaxe?5:id==ItemId.BronzePickaxe?4:(id==ItemId.BloodstonePickaxe||id==ItemId.CrabPickaxe)?3:id==ItemId.MistPickaxe?2:id==ItemId.FlintPickaxe?1:0;
         public static bool CanMine(ItemId material,ItemId equipped) => !IsStaff(equipped) && ((material!=ItemId.MiststoneOre && !IsNaturalOre(material)) || PickaxeTier(equipped)>=1);
         public static ItemId PreferredTool(ItemId material)
         {
             switch(material) {
                 case ItemId.Soil: return ItemId.FlintShovel;
                 case ItemId.WoodenChest: case ItemId.Log: case ItemId.Planks: case ItemId.Workbench: case ItemId.WoodLattice: return ItemId.FlintAxe;
-                case ItemId.IronOre: case ItemId.IronFurnace: case ItemId.CoalOre: case ItemId.CopperOre: case ItemId.TinOre: case ItemId.MiststoneOre: case ItemId.Furnace: case ItemId.Gravel: case ItemId.Stone: case ItemId.StoneBrick: case ItemId.Aggregate: case ItemId.ReinforcedStone: return ItemId.FlintPickaxe;
+                case ItemId.ObsidianOre: case ItemId.IronOre: case ItemId.IronFurnace: case ItemId.CoalOre: case ItemId.CopperOre: case ItemId.TinOre: case ItemId.MiststoneOre: case ItemId.Furnace: case ItemId.Gravel: case ItemId.Stone: case ItemId.StoneBrick: case ItemId.Aggregate: case ItemId.ReinforcedStone: return ItemId.FlintPickaxe;
                 default:return ItemId.None;
             }
         }
         public static float MiningSeconds(ItemId material,ItemId equipped) {
             // All log harvesting (including bare hands) takes half the previous time.
             float timeScale=material==ItemId.Log?.5f:1f;
-            if(IsMantisSword(equipped) && CanMine(material,equipped))return (2f/3.375f)*timeScale;
+            if(IsMantisTool(equipped) && CanMine(material,equipped))return (2f/3.375f)*timeScale;
             if(IsIronTool(equipped) && CanMine(material,equipped))return (2f/2.25f)*timeScale;
             if(IsBronzeTool(equipped) && CanMine(material,equipped))return (2f/1.5f)*timeScale;
             if(IsBloodstoneTool(equipped) && CanMine(material,equipped))return (2f/1.5f)*timeScale;
@@ -84,6 +85,9 @@ namespace Unlimited.Items
         public static Color Tint(ItemId id)
         {
             switch(id) {
+                case ItemId.ObsidianOre:return new Color(.12f,.045f,.21f);
+                case ItemId.LiquidObsidian:return new Color(.45f,.105f,.70f);
+                case ItemId.ObsidianIngot:return new Color(.17f,.065f,.30f);
                 case ItemId.IronOre:return new Color(.52f,.23f,.18f);
                 case ItemId.IronIngot:case ItemId.IronPickaxe:case ItemId.IronAxe:case ItemId.IronShovel:case ItemId.IronHoe:case ItemId.IronSword:case ItemId.IronHelmet:case ItemId.IronChest:case ItemId.IronLeggings:case ItemId.IronBoots:return new Color(.65f,.67f,.69f);
                 case ItemId.IronFurnace:return new Color(.53f,.55f,.57f);
@@ -93,8 +97,8 @@ namespace Unlimited.Items
                 case ItemId.BronzeDust:case ItemId.BronzeIngot:
                 case ItemId.BronzePickaxe:case ItemId.BronzeAxe:case ItemId.BronzeShovel:case ItemId.BronzeHoe:case ItemId.BronzeSword:
                 case ItemId.BronzeHelmet:case ItemId.BronzeChest:case ItemId.BronzeLeggings:case ItemId.BronzeBoots:return new Color(.69f,.43f,.20f);
-                case ItemId.MantisBlade:case ItemId.MantisSword:return new Color(.57f,.76f,.30f);
-                case ItemId.BeetleShell:case ItemId.BeetleHelmet:case ItemId.BeetleChest:case ItemId.BeetleLeggings:case ItemId.BeetleBoots:return new Color(.55f,.30f,.70f);
+                case ItemId.MantisPickaxe:case ItemId.MantisAxe:case ItemId.MantisShovel:case ItemId.MantisHoe:case ItemId.MantisBlade:case ItemId.MantisSword:return new Color(.57f,.76f,.30f);
+                case ItemId.BeetleShell:case ItemId.BeetleHelmet:case ItemId.BeetleChest:case ItemId.BeetleLeggings:case ItemId.BeetleBoots:return new Color(.95f,.70f,.22f);
                 case ItemId.JellySlice:return new Color(.30f,.72f,.92f);
                 case ItemId.HealSlice:return new Color(.36f,.90f,.43f);
                 case ItemId.OphanimEssence:return new Color(.95f,.22f,.17f);
@@ -132,6 +136,9 @@ namespace Unlimited.Items
         public static string Name(ItemId id)
         {
             switch(id) {
+                case ItemId.ObsidianOre:return "Obsidian ore";
+                case ItemId.LiquidObsidian:return "Liquid obsidian";
+                case ItemId.ObsidianIngot:return "Obsidian ingot";
                 case ItemId.IronOre:return "Iron ore";
                 case ItemId.IronIngot:return "Iron ingot";
                 case ItemId.IronFurnace:return "Iron furnace";
@@ -163,6 +170,10 @@ namespace Unlimited.Items
                 case ItemId.BronzeBoots:return "Bronze boots";
                 case ItemId.MantisBlade:return "Mantis blade";
                 case ItemId.MantisSword:return "Mantis sword";
+                case ItemId.MantisPickaxe:return "Mantis pickaxe";
+                case ItemId.MantisAxe:return "Mantis axe";
+                case ItemId.MantisShovel:return "Mantis shovel";
+                case ItemId.MantisHoe:return "Mantis hoe";
                 case ItemId.BeetleShell:return "Beetle shell";
                 case ItemId.BeetleHelmet:return "Beetle helmet";
                 case ItemId.BeetleChest:return "Beetle chest";
@@ -234,7 +245,7 @@ namespace Unlimited.Items
             if(IsStaff(id))return "O. staff";
             if(IsTool(id)) {
                 var shape=ToolShape(id);
-                return (IsIronTool(id)?"Fe. ":IsBronzeTool(id)?"Br. ":IsCrabTool(id)?"C. ":IsBloodstoneTool(id)?"B. ":IsMistTool(id)?"M. ":"")+(shape==ItemId.FlintPickaxe?"Pickaxe":shape==ItemId.FlintAxe?"Axe":shape==ItemId.FlintShovel?"Shovel":shape==ItemId.FlintHoe?"Hoe":"Sword");
+                return (IsMantisTool(id)?"Ma. ":IsIronTool(id)?"Fe. ":IsBronzeTool(id)?"Br. ":IsCrabTool(id)?"C. ":IsBloodstoneTool(id)?"B. ":IsMistTool(id)?"M. ":"")+(shape==ItemId.FlintPickaxe?"Pickaxe":shape==ItemId.FlintAxe?"Axe":shape==ItemId.FlintShovel?"Shovel":shape==ItemId.FlintHoe?"Hoe":"Sword");
             }
             if(IsArmor(id))return (IsIronArmor(id)?"Fe. ":IsBronzeArmor(id)?"Br. ":IsBeetleArmor(id)?"Be. ":IsCrabArmor(id)?"C. ":IsBloodstoneArmor(id)?"B. ":"M. ")+new[]{"Helm","Chest","Legs","Boots"}[ArmorSlot(id)];
             if(id==ItemId.OphanimEssence)return "O. essence";
@@ -547,6 +558,12 @@ namespace Unlimited.Items
             new CraftRecipe(2,3,new[]{I,I,N,T,N,T},ItemId.IronHoe,1),
             new CraftRecipe(2,3,new[]{I,I,T,N,T,N},ItemId.IronHoe,1),
             new CraftRecipe(1,3,new[]{I,I,T},ItemId.IronSword,1),
+            new CraftRecipe(3,3,new[]{ItemId.MantisBlade,ItemId.MantisBlade,ItemId.MantisBlade,N,T,N,N,T,N},ItemId.MantisPickaxe,1),
+            new CraftRecipe(2,3,new[]{ItemId.MantisBlade,ItemId.MantisBlade,ItemId.MantisBlade,T,N,T},ItemId.MantisAxe,1),
+            new CraftRecipe(2,3,new[]{ItemId.MantisBlade,ItemId.MantisBlade,T,ItemId.MantisBlade,T,N},ItemId.MantisAxe,1),
+            new CraftRecipe(1,3,new[]{ItemId.MantisBlade,T,T},ItemId.MantisShovel,1),
+            new CraftRecipe(2,3,new[]{ItemId.MantisBlade,ItemId.MantisBlade,N,T,N,T},ItemId.MantisHoe,1),
+            new CraftRecipe(2,3,new[]{ItemId.MantisBlade,ItemId.MantisBlade,T,N,T,N},ItemId.MantisHoe,1),
             new CraftRecipe(1,3,new[]{ItemId.MantisBlade,ItemId.MantisBlade,T},ItemId.MantisSword,1),
             new CraftRecipe(3,2,new[]{I,I,I,I,N,I},ItemId.IronHelmet,1),
             new CraftRecipe(3,3,new[]{I,N,I,I,I,I,I,I,I},ItemId.IronChest,1),

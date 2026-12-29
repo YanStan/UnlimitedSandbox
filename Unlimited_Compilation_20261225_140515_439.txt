@@ -1,0 +1,236 @@
+﻿13:45:21.702 UTC COMPILATION START
+13:45:59.761 UTC ASSEMBLY BEGIN Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+13:45:59.772 UTC ASSEMBLY END Library/ScriptAssemblies/Assembly-CSharp-Editor.dll ms=15,6 errors=0 warnings=33
+13:45:59.830 UTC ASSEMBLY BEGIN Library/ScriptAssemblies/Assembly-CSharp.dll
+13:45:59.830 UTC ASSEMBLY END Library/ScriptAssemblies/Assembly-CSharp.dll ms=0,4 errors=0 warnings=65
+13:46:00.785 UTC COMPILATION FINISH
+13:46:06.015 UTC BEFORE ASSEMBLY RELOAD
+13:46:47.744 UTC EDITOR DOMAIN INITIALIZED target=Android RAM_MB=8073
+13:46:51.190 UTC AFTER ASSEMBLY RELOAD
+13:46:52.245 UTC IMPORT CALLBACK imported=4 deleted=0 moved=0 sample=Assets/Scripts/HybridWorld/HybridDensityHoleDiagnostics.cs, Assets/Scripts/HybridWorld/HybridDensityFrontierRepair.cs, Assets/Scripts/HybridWorld/HybridDensityRestore70.cs, Assets/Scripts/HybridWorld/HybridDensityPatchProbe.cs
+13:46:54.006 UTC EDITOR UPDATE gapMs=6265 compiling=False updating=False building=False
+13:46:54.133 UTC BEGIN LionGuardianJumpSetup.Ensure
+13:46:54.134 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:46:54.185 UTC END LionGuardianControllerRepair.Ensure ms=51,1
+13:47:07.954 UTC END LionGuardianJumpSetup.Ensure ms=13822,1
+13:47:07.959 UTC BEGIN LionGuardianActionSetup.Ensure
+13:47:07.959 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:47:07.964 UTC END LionGuardianControllerRepair.Ensure ms=5,1
+13:47:07.964 UTC STEP74 action cache absent/rejected
+13:47:07.969 UTC STEP73 LionGuardianActionSetup: full action validation
+13:47:07.969 UTC BEGIN LionGuardianActionSetup.LoadPrefab
+13:47:08.745 UTC END LionGuardianActionSetup.LoadPrefab ms=778,8
+13:47:08.808 UTC BEGIN LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1
+13:47:09.598 UTC END LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1 ms=788,8
+13:47:09.598 UTC BEGIN LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2
+13:47:10.223 UTC END LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2 ms=625,3
+13:47:10.224 UTC BEGIN LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3
+13:47:10.867 UTC END LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3 ms=641,3
+13:47:10.868 UTC BEGIN LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4
+13:47:11.370 UTC END LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4 ms=501,6
+13:47:11.370 UTC BEGIN LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5
+13:47:11.819 UTC END LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5 ms=448,1
+13:47:11.819 UTC BEGIN LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6
+13:47:12.373 UTC END LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6 ms=557,1
+13:47:12.373 UTC BEGIN LionGuardianActionSetup.InstallClip Combat07_UpwardThrust
+13:47:13.220 UTC END LionGuardianActionSetup.InstallClip Combat07_UpwardThrust ms=844,5
+13:47:13.220 UTC BEGIN LionGuardianActionSetup.InstallClip Combat08_Horizontal
+13:47:13.849 UTC END LionGuardianActionSetup.InstallClip Combat08_Horizontal ms=625,8
+13:47:13.849 UTC BEGIN LionGuardianActionSetup.InstallClip Combat09_Combo
+13:47:14.949 UTC END LionGuardianActionSetup.InstallClip Combat09_Combo ms=1103,0
+13:47:14.949 UTC BEGIN LionGuardianActionSetup.InstallClip Combat10_OutwardSlash
+13:47:15.341 UTC END LionGuardianActionSetup.InstallClip Combat10_OutwardSlash ms=390,7
+13:47:15.341 UTC BEGIN LionGuardianActionSetup.InstallClip Work01_Downward
+13:47:15.713 UTC END LionGuardianActionSetup.InstallClip Work01_Downward ms=369,0
+13:47:15.713 UTC BEGIN LionGuardianActionSetup.VerifyRouting
+13:47:15.716 UTC END LionGuardianActionSetup.VerifyRouting ms=1,4
+13:47:15.716 UTC BEGIN LionGuardianActionSetup.VerifyActualPoses
+13:47:16.148 UTC END LionGuardianActionSetup.VerifyActualPoses ms=433,3
+13:47:16.222 UTC BEGIN LionGuardianActionSetup.Signature73
+13:47:17.375 UTC END LionGuardianActionSetup.Signature73 ms=1155,3
+13:47:17.394 UTC STEP74 action cache dirty dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader type=Shader name=Universal Render Pipeline/Lit
+13:47:17.394 UTC END LionGuardianActionSetup.Ensure ms=9433,8
+13:47:17.442 UTC BEGIN LionGuardianFirstPersonArmsSetup.Ensure
+13:47:18.154 UTC END LionGuardianFirstPersonArmsSetup.Ensure ms=710,5
+13:47:18.155 UTC BEGIN CreatureRhinoSetup.Setup
+13:47:19.816 UTC END CreatureRhinoSetup.Setup ms=1664,7
+13:47:19.816 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:47:19.823 UTC END LionGuardianControllerRepair.Ensure ms=2,7
+13:47:26.074 UTC EDITOR UPDATE gapMs=32067 compiling=False updating=False building=False
+13:47:27.954 UTC BEGIN MobCatalogEditor.CacheMatches
+13:47:27.956 UTC BEGIN MobCatalogEditor.ValidationSignature
+13:47:28.018 UTC END MobCatalogEditor.ValidationSignature ms=61,5
+13:47:28.018 UTC STEP73 MobCatalogEditor: verified signature without forced catalog load
+13:47:28.020 UTC END MobCatalogEditor.CacheMatches ms=64,3
+13:47:28.020 UTC MobCatalogEditor: VALIDATED CACHE HIT (Play Mode)
+13:47:28.020 UTC BEGIN LionGuardianJumpSetup.Ensure
+13:47:28.020 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:47:28.023 UTC END LionGuardianControllerRepair.Ensure ms=3,1
+13:47:28.023 UTC END LionGuardianJumpSetup.Ensure ms=4,7
+13:47:28.023 UTC BEGIN LionGuardianActionSetup.Ensure
+13:47:28.023 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:47:28.029 UTC END LionGuardianControllerRepair.Ensure ms=5,9
+13:47:28.032 UTC STEP74 action cache absent/rejected
+13:47:28.032 UTC STEP73 LionGuardianActionSetup: full action validation
+13:47:28.033 UTC BEGIN LionGuardianActionSetup.LoadPrefab
+13:47:28.033 UTC END LionGuardianActionSetup.LoadPrefab ms=0,0
+13:47:28.035 UTC BEGIN LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1
+13:47:28.036 UTC END LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1 ms=0,1
+13:47:28.036 UTC BEGIN LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2
+13:47:28.036 UTC END LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2 ms=0,1
+13:47:28.037 UTC BEGIN LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3
+13:47:28.037 UTC END LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3 ms=0,1
+13:47:28.037 UTC BEGIN LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4
+13:47:28.038 UTC END LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4 ms=0,1
+13:47:28.038 UTC BEGIN LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5
+13:47:28.038 UTC END LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5 ms=0,1
+13:47:28.039 UTC BEGIN LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6
+13:47:28.039 UTC END LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6 ms=0,1
+13:47:28.039 UTC BEGIN LionGuardianActionSetup.InstallClip Combat07_UpwardThrust
+13:47:28.040 UTC END LionGuardianActionSetup.InstallClip Combat07_UpwardThrust ms=0,1
+13:47:28.040 UTC BEGIN LionGuardianActionSetup.InstallClip Combat08_Horizontal
+13:47:28.040 UTC END LionGuardianActionSetup.InstallClip Combat08_Horizontal ms=0,1
+13:47:28.041 UTC BEGIN LionGuardianActionSetup.InstallClip Combat09_Combo
+13:47:28.041 UTC END LionGuardianActionSetup.InstallClip Combat09_Combo ms=0,1
+13:47:28.041 UTC BEGIN LionGuardianActionSetup.InstallClip Combat10_OutwardSlash
+13:47:28.042 UTC END LionGuardianActionSetup.InstallClip Combat10_OutwardSlash ms=0,1
+13:47:28.047 UTC BEGIN LionGuardianActionSetup.InstallClip Work01_Downward
+13:47:28.048 UTC END LionGuardianActionSetup.InstallClip Work01_Downward ms=0,1
+13:47:28.048 UTC BEGIN LionGuardianActionSetup.VerifyRouting
+13:47:28.049 UTC END LionGuardianActionSetup.VerifyRouting ms=0,1
+13:47:28.049 UTC BEGIN LionGuardianActionSetup.VerifyActualPoses
+13:47:28.162 UTC END LionGuardianActionSetup.VerifyActualPoses ms=108,3
+13:47:28.162 UTC BEGIN LionGuardianActionSetup.Signature73
+13:47:28.599 UTC END LionGuardianActionSetup.Signature73 ms=437,6
+13:47:28.619 UTC STEP74 action cache dirty dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader type=Shader name=Universal Render Pipeline/Lit
+13:47:28.619 UTC END LionGuardianActionSetup.Ensure ms=593,7
+13:47:28.620 UTC PLAY MODE ExitingEditMode
+13:47:28.620 UTC BEGIN LionGuardianFirstPersonArmsSetup.Ensure
+13:47:28.621 UTC END LionGuardianFirstPersonArmsSetup.Ensure ms=0,1
+13:47:28.621 UTC BEGIN CreatureRhinoSetup.Setup
+13:47:28.627 UTC END CreatureRhinoSetup.Setup ms=5,8
+13:47:55.280 UTC PLAY MODE EnteredPlayMode
+13:47:55.288 UTC EDITOR UPDATE gapMs=27371 compiling=False updating=False building=False
+13:48:07.348 UTC EDITOR UPDATE gapMs=4055 compiling=False updating=False building=False
+13:52:40.392 UTC EDITOR UPDATE gapMs=6257 compiling=False updating=False building=False
+13:55:19.892 UTC PLAY MODE ExitingPlayMode
+13:55:24.788 UTC PLAY MODE EnteredEditMode
+13:55:25.237 UTC EDITOR UPDATE gapMs=5335 compiling=False updating=False building=False
+13:55:44.680 UTC COMPILATION START
+13:56:09.478 UTC ASSEMBLY BEGIN Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+13:56:09.480 UTC ASSEMBLY END Library/ScriptAssemblies/Assembly-CSharp-Editor.dll ms=6,4 errors=0 warnings=33
+13:56:09.509 UTC ASSEMBLY BEGIN Library/ScriptAssemblies/Assembly-CSharp.dll
+13:56:09.510 UTC ASSEMBLY END Library/ScriptAssemblies/Assembly-CSharp.dll ms=0,8 errors=0 warnings=65
+13:56:10.195 UTC COMPILATION FINISH
+13:56:14.088 UTC BEFORE ASSEMBLY RELOAD
+13:56:23.705 UTC EDITOR DOMAIN INITIALIZED target=Android RAM_MB=8073
+13:56:26.535 UTC AFTER ASSEMBLY RELOAD
+13:56:27.043 UTC IMPORT CALLBACK imported=4 deleted=0 moved=0 sample=Assets/Scripts/HybridWorld/HybridDensityHoleDiagnostics.cs, Assets/Scripts/HybridWorld/HybridDensityFrontierRepair.cs, Assets/Scripts/HybridWorld/HybridDensityRestore70.cs, Assets/Scripts/HybridWorld/HybridDensityPatchProbe.cs
+13:56:27.622 UTC EDITOR UPDATE gapMs=3917 compiling=False updating=False building=False
+13:56:27.802 UTC BEGIN LionGuardianJumpSetup.Ensure
+13:56:27.803 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:56:27.821 UTC END LionGuardianControllerRepair.Ensure ms=17,3
+13:56:40.295 UTC END LionGuardianJumpSetup.Ensure ms=12492,9
+13:56:40.299 UTC BEGIN LionGuardianActionSetup.Ensure
+13:56:40.299 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:56:40.305 UTC END LionGuardianControllerRepair.Ensure ms=4,4
+13:56:40.305 UTC STEP74 action cache absent/rejected
+13:56:40.306 UTC STEP73 LionGuardianActionSetup: full action validation
+13:56:40.307 UTC BEGIN LionGuardianActionSetup.LoadPrefab
+13:56:40.606 UTC END LionGuardianActionSetup.LoadPrefab ms=298,7
+13:56:40.616 UTC BEGIN LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1
+13:56:41.868 UTC END LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1 ms=1251,1
+13:56:41.869 UTC BEGIN LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2
+13:56:42.839 UTC END LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2 ms=970,3
+13:56:42.840 UTC BEGIN LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3
+13:56:43.934 UTC END LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3 ms=1093,9
+13:56:43.934 UTC BEGIN LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4
+13:56:44.248 UTC END LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4 ms=314,3
+13:56:44.249 UTC BEGIN LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5
+13:56:44.535 UTC END LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5 ms=285,5
+13:56:44.536 UTC BEGIN LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6
+13:56:44.973 UTC END LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6 ms=437,8
+13:56:44.985 UTC BEGIN LionGuardianActionSetup.InstallClip Combat07_UpwardThrust
+13:56:45.817 UTC END LionGuardianActionSetup.InstallClip Combat07_UpwardThrust ms=831,0
+13:56:45.817 UTC BEGIN LionGuardianActionSetup.InstallClip Combat08_Horizontal
+13:56:46.301 UTC END LionGuardianActionSetup.InstallClip Combat08_Horizontal ms=483,8
+13:56:46.301 UTC BEGIN LionGuardianActionSetup.InstallClip Combat09_Combo
+13:56:46.869 UTC END LionGuardianActionSetup.InstallClip Combat09_Combo ms=566,6
+13:56:46.870 UTC BEGIN LionGuardianActionSetup.InstallClip Combat10_OutwardSlash
+13:56:47.133 UTC END LionGuardianActionSetup.InstallClip Combat10_OutwardSlash ms=262,7
+13:56:47.134 UTC BEGIN LionGuardianActionSetup.InstallClip Work01_Downward
+13:56:47.484 UTC END LionGuardianActionSetup.InstallClip Work01_Downward ms=349,3
+13:56:47.484 UTC BEGIN LionGuardianActionSetup.VerifyRouting
+13:56:47.487 UTC END LionGuardianActionSetup.VerifyRouting ms=2,0
+13:56:47.487 UTC BEGIN LionGuardianActionSetup.VerifyActualPoses
+13:56:48.038 UTC END LionGuardianActionSetup.VerifyActualPoses ms=551,2
+13:56:48.043 UTC BEGIN LionGuardianActionSetup.Signature73
+13:56:49.025 UTC END LionGuardianActionSetup.Signature73 ms=981,7
+13:56:49.066 UTC STEP74 action cache dirty dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader type=Shader name=Universal Render Pipeline/Lit
+13:56:49.067 UTC END LionGuardianActionSetup.Ensure ms=8767,7
+13:56:49.072 UTC BEGIN LionGuardianFirstPersonArmsSetup.Ensure
+13:56:49.390 UTC END LionGuardianFirstPersonArmsSetup.Ensure ms=317,0
+13:56:49.395 UTC BEGIN CreatureRhinoSetup.Setup
+13:56:50.271 UTC END CreatureRhinoSetup.Setup ms=874,8
+13:56:50.271 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:56:50.274 UTC END LionGuardianControllerRepair.Ensure ms=2,4
+13:56:52.079 UTC EDITOR UPDATE gapMs=24458 compiling=False updating=False building=False
+13:57:09.689 UTC BEGIN MobCatalogEditor.CacheMatches
+13:57:09.692 UTC BEGIN MobCatalogEditor.ValidationSignature
+13:57:09.741 UTC END MobCatalogEditor.ValidationSignature ms=48,3
+13:57:09.742 UTC STEP73 MobCatalogEditor: verified signature without forced catalog load
+13:57:09.742 UTC END MobCatalogEditor.CacheMatches ms=51,1
+13:57:09.742 UTC MobCatalogEditor: VALIDATED CACHE HIT (Play Mode)
+13:57:09.743 UTC BEGIN LionGuardianJumpSetup.Ensure
+13:57:09.743 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:57:09.746 UTC END LionGuardianControllerRepair.Ensure ms=2,5
+13:57:09.747 UTC END LionGuardianJumpSetup.Ensure ms=3,9
+13:57:09.747 UTC BEGIN LionGuardianActionSetup.Ensure
+13:57:09.747 UTC BEGIN LionGuardianControllerRepair.Ensure
+13:57:09.750 UTC END LionGuardianControllerRepair.Ensure ms=2,4
+13:57:09.750 UTC STEP74 action cache absent/rejected
+13:57:09.750 UTC STEP73 LionGuardianActionSetup: full action validation
+13:57:09.750 UTC BEGIN LionGuardianActionSetup.LoadPrefab
+13:57:09.750 UTC END LionGuardianActionSetup.LoadPrefab ms=0,0
+13:57:09.751 UTC BEGIN LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1
+13:57:09.752 UTC END LionGuardianActionSetup.InstallClip Combat01_OriginalAttack1 ms=0,1
+13:57:09.752 UTC BEGIN LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2
+13:57:09.752 UTC END LionGuardianActionSetup.InstallClip Combat02_OriginalAttack2 ms=0,1
+13:57:09.752 UTC BEGIN LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3
+13:57:09.753 UTC END LionGuardianActionSetup.InstallClip Combat03_OriginalAttack3 ms=0,1
+13:57:09.753 UTC BEGIN LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4
+13:57:09.753 UTC END LionGuardianActionSetup.InstallClip Combat04_OriginalAttack4 ms=0,1
+13:57:09.753 UTC BEGIN LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5
+13:57:09.754 UTC END LionGuardianActionSetup.InstallClip Combat05_OriginalAttack5 ms=0,1
+13:57:09.754 UTC BEGIN LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6
+13:57:09.755 UTC END LionGuardianActionSetup.InstallClip Combat06_OriginalAttack6 ms=0,1
+13:57:09.755 UTC BEGIN LionGuardianActionSetup.InstallClip Combat07_UpwardThrust
+13:57:09.755 UTC END LionGuardianActionSetup.InstallClip Combat07_UpwardThrust ms=0,1
+13:57:09.755 UTC BEGIN LionGuardianActionSetup.InstallClip Combat08_Horizontal
+13:57:09.755 UTC END LionGuardianActionSetup.InstallClip Combat08_Horizontal ms=0,1
+13:57:09.755 UTC BEGIN LionGuardianActionSetup.InstallClip Combat09_Combo
+13:57:09.755 UTC END LionGuardianActionSetup.InstallClip Combat09_Combo ms=0,1
+13:57:09.756 UTC BEGIN LionGuardianActionSetup.InstallClip Combat10_OutwardSlash
+13:57:09.756 UTC END LionGuardianActionSetup.InstallClip Combat10_OutwardSlash ms=0,1
+13:57:09.756 UTC BEGIN LionGuardianActionSetup.InstallClip Work01_Downward
+13:57:09.757 UTC END LionGuardianActionSetup.InstallClip Work01_Downward ms=0,1
+13:57:09.757 UTC BEGIN LionGuardianActionSetup.VerifyRouting
+13:57:09.757 UTC END LionGuardianActionSetup.VerifyRouting ms=0,1
+13:57:09.757 UTC BEGIN LionGuardianActionSetup.VerifyActualPoses
+13:57:09.799 UTC END LionGuardianActionSetup.VerifyActualPoses ms=44,5
+13:57:09.799 UTC BEGIN LionGuardianActionSetup.Signature73
+13:57:10.198 UTC END LionGuardianActionSetup.Signature73 ms=396,8
+13:57:10.207 UTC STEP74 action cache dirty dependency: Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader type=Shader name=Universal Render Pipeline/Lit
+13:57:10.207 UTC END LionGuardianActionSetup.Ensure ms=460,2
+13:57:10.207 UTC PLAY MODE ExitingEditMode
+13:57:10.207 UTC BEGIN LionGuardianFirstPersonArmsSetup.Ensure
+13:57:10.207 UTC END LionGuardianFirstPersonArmsSetup.Ensure ms=0,1
+13:57:10.207 UTC BEGIN CreatureRhinoSetup.Setup
+13:57:10.213 UTC END CreatureRhinoSetup.Setup ms=6,5
+13:57:37.064 UTC PLAY MODE EnteredPlayMode
+13:57:37.072 UTC EDITOR UPDATE gapMs=27419 compiling=False updating=False building=False
+13:57:44.972 UTC EDITOR UPDATE gapMs=2962 compiling=False updating=False building=False
+13:58:12.204 UTC EDITOR UPDATE gapMs=3614 compiling=False updating=False building=False
+13:59:16.969 UTC PLAY MODE ExitingPlayMode
+13:59:18.508 UTC PLAY MODE EnteredEditMode
+13:59:18.664 UTC EDITOR UPDATE gapMs=1692 compiling=False updating=False building=False

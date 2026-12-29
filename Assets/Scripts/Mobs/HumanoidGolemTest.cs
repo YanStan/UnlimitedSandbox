@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Unlimited.Mobs
 {
-    // Bloodstone golem starter combat.
+    // Shared Bloodstone / Obsidian golem combat.
     [DisallowMultipleComponent]
     public sealed class HumanoidGolemTest : TestMonster
     {
@@ -24,6 +24,11 @@ namespace Unlimited.Mobs
         private float vertical, nextAttack;
         private bool initialized, attacking;
         private int settleFrames;
+        internal bool GolemSkinReady11910=>initialized && settleFrames<=0;
+        // Shared main-thread scratch; avoid mesh.vertices allocating an array
+        // for each new golem and each initial calibration sample.
+        private static readonly System.Collections.Generic.List<Vector3> soleVertices1195=
+            new System.Collections.Generic.List<Vector3>();
         private float soleBelowFoot;
         private bool soleValid;
         private Transform leftFoot, rightFoot;
@@ -50,12 +55,21 @@ namespace Unlimited.Mobs
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetAnimationReport(){reportedAnimationSet=false;}
         private int attackState;
-        private bool hitSent, enraged;
+        private bool hitSent, enraged, attackSeen;
         private float attackStart;
         private readonly System.Collections.Generic.List<int> attackBag = new System.Collections.Generic.List<int>();
         public const int MaxHealth = 750;
         public const int Damage = 200;
         public const int PlayerStrikeDamage = 250;
+        public const int ObsidianPowerMultiplier = 10;
+        // A larger rig has twice the stride length at the original clip rate.
+        // Combat power must not scale animation playback, swing range or cadence.
+        private const float ObsidianStrideMultiplier = 2f;
+        private const float ObsidianContactTolerance = .05f;
+        internal bool IsObsidian { get; set; }
+        private int PowerMultiplier => IsObsidian ? ObsidianPowerMultiplier : 1;
+        public int VariantMaxHealth => MaxHealth * PowerMultiplier;
+        public int VariantAttackDamage => Damage * PowerMultiplier;
         int PickAttack()
         {
             int previous=attackState;
@@ -77,7 +91,14 @@ namespace Unlimited.Mobs
 
         protected override void Awake()
         {
-            Health=MaxHealth;
+            Health=VariantMaxHealth;
+            if(IsObsidian)
+            {
+                enraged=true;
+                walkSpeed*=ObsidianStrideMultiplier;runSpeed*=ObsidianStrideMultiplier;crawlSpeed*=ObsidianStrideMultiplier;
+                backSpeed*=ObsidianStrideMultiplier;strafeSpeed*=ObsidianStrideMultiplier;
+                aggroRange*=PowerMultiplier;
+            }
             capsule = GetComponent<CharacterController>();
             if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.avatar.isHuman ||
                 !animator.runtimeAnimatorController || !jumpAttack || !jumpAttack.humanMotion ||
@@ -114,6 +135,7 @@ namespace Unlimited.Mobs
 
         void InitializePose()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.golemPoseInit");
             // Calibrate each locomotion clip on the unrotated visual hierarchy,
             // not on the first frame of the attack. Only this mob's Animator is sampled.
             Transform pivot = animator.transform;
@@ -154,7 +176,7 @@ namespace Unlimited.Mobs
             rightFoot=animator.GetBoneTransform(HumanBodyBones.RightFoot);
             settleFrames=3;
             initialized = true;
-            Debug.Log($"[HumanoidGolem] Facing calibration: ready={readyYaw:F1}, walk={walkYaw:F1}, run={runYaw:F1}; walking trim={walkingYawTrim:F1}. Attack={jumpAttack.length:F3}s; player damage={Damage}.", this);
+            Debug.Log($"[HumanoidGolem] Facing calibration: ready={readyYaw:F1}, walk={walkYaw:F1}, run={runYaw:F1}; walking trim={walkingYawTrim:F1}. Attack={jumpAttack.length:F3}s; player damage={VariantAttackDamage}.", this);
         }
 
         bool TryBodyYaw(out float yaw)
@@ -238,7 +260,7 @@ namespace Unlimited.Mobs
             }
             float dt = Time.deltaTime;
             if(!combat)combat=player.GetComponent<PlayerCombat>();
-            if (standStill || !enraged || (combat && !combat.CanBeHit) ||
+            if (standStill || (!IsObsidian && !enraged) || (combat && !combat.CanBeHit) ||
                 (!attacking && Vector3.Distance(player.position,transform.position)>aggroRange))
             {
                 attacking = false;
@@ -252,6 +274,11 @@ namespace Unlimited.Mobs
             delta.y = 0f;
             float distance = delta.magnitude;
             Vector3 dir = distance > 0.01f ? delta / distance : transform.forward;
+            // attackRange describes the free space between the two capsule
+            // surfaces, not the distance between their transform origins.
+            float ownRadius = WorldRadius(capsule);
+            float targetRadius = playerCapsule ? WorldRadius(playerCapsule) : 0.35f;
+            float contactDistance = ownRadius + targetRadius + Mathf.Max(0f, attackRange);
 
             // Never reset a playing attack with a wall-clock timer. Let Animator finish
             // the entire one-shot clip, including its recovery at normalizedTime == 1.
@@ -260,14 +287,23 @@ namespace Unlimited.Mobs
                 chaseSteering.Reset();
                 FacePlayer(dir,dt);
                 var current = animator.GetCurrentAnimatorStateInfo(0);
-                if(current.fullPathHash==attackState && current.normalizedTime>=.48f && !hitSent)
+                bool inAttack=current.fullPathHash==attackState;
+                if(inAttack)attackSeen=true;
+                // No hit on state exit: damage only at the real strike phase.
+                // At the exact impact frame, recompute proximity and LOS.
+                bool exitedAttack=IsObsidian && attackSeen && !inAttack && !animator.IsInTransition(0);
+                if(!hitSent && inAttack && current.normalizedTime>=.48f)
                 {
                     hitSent=true;
-                    float reach=WorldRadius(capsule)+(playerCapsule?WorldRadius(playerCapsule):.4f)+Mathf.Max(0f,attackRange)+.35f;
-                    if(combat && distance<=reach && dy<=2f && ClearLine(transform.position+Vector3.up*.9f,player.position+Vector3.up*.9f,player,transform))
-                    { combat.TakeDamage(Damage,transform.position); RaiseAttackConnected(); }
+                    bool contact=IsObsidian
+                        ? current.normalizedTime<=1f && ObsidianContact(distance,contactDistance) && ObsidianClearLine()
+                        : distance<=WorldRadius(capsule)+(playerCapsule?WorldRadius(playerCapsule):.4f)+Mathf.Max(0f,attackRange)+.35f &&
+                          dy<=2f && ClearLine(transform.position+Vector3.up*.9f,player.position+Vector3.up*.9f,player,transform);
+                    if(combat && contact)
+                    { combat.TakeDamage(VariantAttackDamage,transform.position); RaiseAttackConnected(); }
                 }
-                if ((current.fullPathHash != attackState || current.normalizedTime < 1f || animator.IsInTransition(0)) && Time.time-attackStart<12f)
+                if (!exitedAttack && (!inAttack || current.normalizedTime < 1f || animator.IsInTransition(0)) &&
+                    Time.time-attackStart<12f)
                 {
                     Move(Vector3.zero, 0f, dt);
                     return;
@@ -279,15 +315,11 @@ namespace Unlimited.Mobs
                 SetPose(idleClip ? IdleState : ReadyState);
             }
 
-            // attackRange is now the horizontal free space between capsule surfaces,
-            // not the distance between their transform origins.
-            float ownRadius = WorldRadius(capsule);
-            float targetRadius = playerCapsule ? WorldRadius(playerCapsule) : 0.35f;
-            float contactDistance = ownRadius + targetRadius + Mathf.Max(0f, attackRange);
-            bool near=distance<=contactDistance+.02f && dy<=3f;
+            bool near=IsObsidian ? ObsidianContact(distance,contactDistance) : distance<=contactDistance+.02f && dy<=3f;
             bool exitRange=distance<=contactDistance+.55f && dy<=3.3f;
-            bool lineClear=exitRange && ClearLine(transform.position+Vector3.up*1.5f,
-                player.position+Vector3.up,player,transform);
+            bool lineClear=IsObsidian ? near && ObsidianClearLine() :
+                exitRange && ClearLine(transform.position+Vector3.up*1.5f,
+                    player.position+Vector3.up,player,transform);
             if(near && lineClear)
             {
                 chaseSteering.Reset();
@@ -295,7 +327,7 @@ namespace Unlimited.Mobs
                 Move(Vector3.zero,0f,dt);
                 if(near && lineClear && Time.time>=nextAttack && Vector3.Angle(transform.forward,dir)<=12f)
                 {
-                    attackState=PickAttack();hitSent=false;attackStart=Time.time;
+                    attackState=PickAttack();hitSent=false;attackSeen=false;attackStart=Time.time;
                     animator.CrossFadeInFixedTime(attackState,.08f,0,0f);
                     poseState=attackState;
                     attacking=true;
@@ -341,6 +373,24 @@ namespace Unlimited.Mobs
                 SetPose(idleClip?IdleState:ReadyState);
                 Move(Vector3.zero,0f,dt);
             }
+        }
+
+        bool ObsidianContact(float horizontalDistance,float contactDistance)
+        {
+            if(horizontalDistance>contactDistance+ObsidianContactTolerance)return false;
+            if(!capsule || !capsule.enabled || !playerCapsule || !playerCapsule.enabled)return false;
+            // Both actual body spans must overlap vertically; the enlarged
+            // golem may not strike a player on an unrelated cave floor.
+            Bounds a=capsule.bounds,b=playerCapsule.bounds;
+            return a.min.y<=b.max.y && b.min.y<=a.max.y;
+        }
+
+        bool ObsidianClearLine()
+        {
+            if(!capsule || !playerCapsule)return false;
+            // Raycast body-to-body, so a wall or ceiling between the fighters
+            // blocks the attack even if they are close in the XZ plane.
+            return ClearLine(capsule.bounds.center,playerCapsule.bounds.center,player,transform);
         }
 
         static float WorldRadius(CharacterController controller)
@@ -393,6 +443,7 @@ namespace Unlimited.Mobs
         {
             if(Health<=0||damage<=0)return;
             Health=Mathf.Max(0,Health-damage);
+            if(Health==0)MobLodRuntime1198.WakeOnDeath11910(this);
             enraged=true;
             // Alert living golems directly within 5 metres, without hitting
             // them or chaining alerts to increasingly distant groups.
@@ -401,7 +452,8 @@ namespace Unlimited.Mobs
                    (neighbor.transform.position-transform.position).sqrMagnitude<=25f)
                     neighbor.enraged=true;
             if (Health != 0) return;
-            Unlimited.Items.InventoryRuntime.DropGolemLoot(transform.position);
+            if(IsObsidian)Unlimited.Items.InventoryRuntime.DropMobLoot(Unlimited.Items.ItemId.LiquidObsidian,transform.position);
+            else Unlimited.Items.InventoryRuntime.DropGolemLoot(transform.position);
             attacking=false;
             capsule.enabled=false;
             if(HasCustomState("Bloodstone_Death"))
@@ -438,36 +490,57 @@ namespace Unlimited.Mobs
             float foot=FootY();
             if(settleFrames>0)
             {
+                using var calibration1195=Unlimited.DigTiming.Measure("1195.golemSoleCalibrate");
                 settleFrames--;
                 float low=float.PositiveInfinity, high=float.NegativeInfinity;
                 var mesh=new Mesh();
+                bool allSkinsSampled=true;
                 try
                 {
                     foreach(var skin in visualPivot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                     {
-                        if(!skin.sharedMesh)continue;
-                        mesh.Clear();skin.BakeMesh(mesh,false);
-                        foreach(var v in mesh.vertices)
+                        if(!skin.sharedMesh || MobLodRuntime1198.IsProxy(skin))continue;
+                        using(Unlimited.DigTiming.Measure("1195.golemSoleBake"))
                         {
-                            float y=skin.transform.TransformPoint(v).y;
+                            mesh.Clear();skin.BakeMesh(mesh,false);
+                        }
+                        Unlimited.DigTiming.Count("1195.golemSoleBakes",1);
+                        using var vertices1195=Unlimited.DigTiming.Measure("1195.golemSoleVertices");
+                        soleVertices1195.Clear();mesh.GetVertices(soleVertices1195);
+                        Unlimited.DigTiming.Count("1195.golemSoleVertexCount",soleVertices1195.Count);
+                        Matrix4x4 matrix=skin.transform.localToWorldMatrix;
+                        foreach(var v in soleVertices1195)
+                        {
+                            float y=matrix.MultiplyPoint3x4(v).y;
                             low=Mathf.Min(low,y);high=Mathf.Max(high,y);
                         }
                     }
                 }
-                catch(System.Exception e) { Debug.LogError("[HumanoidGolem] Foot calibration: "+e.Message,this); }
-                finally { Destroy(mesh); }
+                catch(System.Exception e) { allSkinsSampled=false;Debug.LogError("[HumanoidGolem] Foot calibration: "+e.Message,this); }
+                finally { soleVertices1195.Clear();Destroy(mesh); }
                 if(!float.IsInfinity(foot))
                 {
                     float h=high-low;
                     float offset=foot-low;
                     // Reject implausible skin bounds instead of lowering the rig by metres.
                     if(h>capsule.height*.35f && h<capsule.height*2.1f && offset>-.05f && offset<capsule.height*.25f)
-                    {soleBelowFoot=Mathf.Max(0,offset);soleValid=true;}
+                    {
+                        soleBelowFoot=Mathf.Max(0,offset);soleValid=true;
+                        // The first plausible settled sample is enough. Retain
+                        // the two existing retry opportunities for bad samples,
+                        // but do not rebake the whole model after a valid one.
+                        if(allSkinsSampled)
+                        {
+                            Unlimited.DigTiming.Count("1195.golemSolePassesAvoided",settleFrames);
+                            settleFrames=0;
+                        }
+                    }
                     else if(!soleValid){soleBelowFoot=capsule.height*.045f;soleValid=true;}
                 }
             }
             if(!soleValid || float.IsInfinity(foot) || float.IsNaN(foot))return;
             // Root is the bottom of the solid capsule. Never snap to a deeper cave layer.
+            using var floor1195=Unlimited.DigTiming.Measure("1195.golemFloor");
             float floor=transform.position.y;
             if(TryFloor(transform.position,1.0f,.65f,player,transform,out var hit))
                 floor=Mathf.Max(floor-.08f,hit.point.y);
@@ -481,6 +554,7 @@ namespace Unlimited.Mobs
         }
         protected override void LateUpdate()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.golemLate");
             if (!initialized || !visualPivot || Health<=0) return;
             float targetYaw = poseState == WalkState ? walkYaw + walkingYawTrim :
                               poseState == RunState ? runYaw + walkingYawTrim : readyYaw;

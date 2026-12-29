@@ -2,6 +2,7 @@ Shader "Unlimited/Mobs/ProceduralWyvernSurface"
 {
     Properties
     {
+        _UnlimitedHueVariant ("Species palette", Float) = 0
         [NoScaleOffset] _BaseMap ("Original colors (64x64)", 2D) = "white" {}
         [NoScaleOffset] _OriginalNormal ("Original surface normal (64x64 RGB)", 2D) = "bump" {}
         [NoScaleOffset] _OriginalRoughMetal ("Original roughness / metal (64x64)", 2D) = "white" {}
@@ -25,6 +26,7 @@ Shader "Unlimited/Mobs/ProceduralWyvernSurface"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
+        float _UnlimitedHueVariant;
         float _PatternScale, _BumpDepth, _LargeCrackWidth;
         float _OriginalNormalStrength, _NormalYSign;
         float4 _BaseTint;
@@ -85,6 +87,26 @@ Shader "Unlimited/Mobs/ProceduralWyvernSurface"
             half4 Frag(V i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC):SV_Target {
                 // Unity automatically performs the sRGB-to-linear conversion on the albedo map.
                 float3 color=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb * _BaseTint.rgb;
+                float hi=max(color.r,max(color.g,color.b));
+                float lo=min(color.r,min(color.g,color.b));
+                float chroma=(hi-lo)/max(hi,0.0001);
+                float lum=dot(color,float3(.2126,.7152,.0722));
+                if (_UnlimitedHueVariant > .5 && _UnlimitedHueVariant < 1.5)
+                {
+                    float mask=smoothstep(.025,.14,hi);
+                    color=lerp(color,lum*float3(1.65,.94,.19),mask);
+                }
+                else if (_UnlimitedHueVariant > 1.5 && _UnlimitedHueVariant < 2.5)
+                {
+                    float mask=smoothstep(.12,.38,chroma)*smoothstep(.025,.12,hi);
+                    color=lerp(color,hi*float3(.10,.40,1.0),mask);
+                }
+                else if (_UnlimitedHueVariant > 2.5)
+                {
+                    float mask=smoothstep(.12,.40,chroma)*smoothstep(.02,.25,(color.r-max(color.g,color.b))/max(hi,.0001));
+                    color=lerp(color,hi*float3(.16,.85,.045),mask);
+                }
+
                 float3 rm=SAMPLE_TEXTURE2D(_OriginalRoughMetal,sampler_OriginalRoughMetal,i.uv).rgb;
                 float smoothness=saturate(1-lerp(1,rm.g,_UseRoughMetalMap)*_RoughnessFactor), metallic=saturate(lerp(1,rm.b,_UseRoughMetalMap)*_MetallicFactor);
                 float height=CrystalHeight(i.uv*_PatternScale);

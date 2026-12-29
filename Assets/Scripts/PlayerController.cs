@@ -503,7 +503,7 @@ public class PlayerController : MonoBehaviour
             if (Time.unscaledTime < startupProtectionUntil && controller.isGrounded &&
                 !jumpWindup && !jumpFlight && !support105 && hasGroundAnchor)
             {
-                Note107("re-arm on tile change " + reason);
+
                 startupFloor=null;
                 hasGroundAnchor=false;
                 StartSupported105();
@@ -634,9 +634,9 @@ public class PlayerController : MonoBehaviour
             if (layer == 32)
             {
                 Destroy(pad);
-                Debug.LogError("[Spawn107] All player layer collisions disabled. Check Physics settings.");
+                Debug.LogError("[PlayerController] All player layer collisions disabled. Check Physics settings.");
                 BeginStartupWait();
-                Note107("No physical collision layer available");
+
                 return;
             }
         }
@@ -652,7 +652,7 @@ public class PlayerController : MonoBehaviour
         probe104=0;
         firstReady105 = -1f;
         nextProbe105 = 0f;
-        Note107($"box created at {origin105}, layer={layer}");
+
         FinishStartup(origin105);
     }
 
@@ -692,7 +692,7 @@ public class PlayerController : MonoBehaviour
         // Only the hand-off waits. Input stays live while the tile settles.
         if (startupFloor != floor) { startupFloor=floor; handoff107=0; }
         if (++handoff107 < 3) return;
-        Note107($"handoff ground={floor.name} feet={feet}");
+
 
         // Atomic hand-off. No gravity step between removing support and landing.
         controller.enabled = false;
@@ -704,7 +704,7 @@ public class PlayerController : MonoBehaviour
         startupProtectedPosition = feet;
         startupProtectionUntil = Time.unscaledTime + 4f;
         RememberGround(feet,floor);
-        Debug.Log($"[Spawn107] Real ground {floor.name} at {feet}, elapsed={Time.unscaledTime-restoreStarted:F2}s");
+
     }
 
     private Vector3 LimitToSupport105(Vector3 delta)
@@ -717,48 +717,12 @@ public class PlayerController : MonoBehaviour
         return delta;
     }
 
-    // Wall time continues during an editor stall. No per-frame disk writes.
-    private readonly System.Diagnostics.Stopwatch clock107 = new System.Diagnostics.Stopwatch();
-    private string path107;
-    private bool input107, moved107, contact107;
-    private double nextTrace107, lastTick107;
+    // Startup handoff is gameplay state, not diagnostics.
     private int handoff107;
-    private void Note107(string message)
-    {
-        try
-        {
-            if (path107 == null)
-            {
-                string root = Application.isEditor ? System.IO.Path.GetDirectoryName(Application.dataPath) : Application.persistentDataPath;
-                path107 = System.IO.Path.Combine(root, "Unlimited_Spawn107_" + System.DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".txt");
-            }
-            System.IO.File.AppendAllText(path107, $"{clock107.Elapsed.TotalSeconds:F3}s frame={Time.frameCount} {message}\n");
-        }
-        catch (System.Exception) { }
-    }
 
-    private void TraceFrame107()
-    {
-        double now=clock107.Elapsed.TotalSeconds;
-        if (now>180) return;
-        if (now-lastTick107>1.0) Note107($"frame gap={now-lastTick107:F3}s");
-        lastTick107=now;
-        if (now<nextTrace107 || (moved107 && !support105 && !worldStreamingBlocked && now>15)) return;
-        nextTrace107=now+3;
-        Note107($"pos={transform.position} temp={support105!=null} enabled={controller.enabled} waiting={restoringPosition} world={Unlimited.WorldStartupGate.Loading} ui={InventoryRuntime.BlocksPlayerMovement} menu={Unlimited.RuntimePerformance.IsOpen} streaming={worldStreamingBlocked} mobile={mobile} focus={Application.isFocused} scale={Time.timeScale} input={input107} moved={moved107}");
-    }
 
     private void Awake()
     {
-        clock107.Start();
-#if UNITY_EDITOR
-        if (long.TryParse(UnityEditor.SessionState.GetString("Unlimited.Play107",""),out long playTicks))
-        {
-            double seconds=(System.DateTime.UtcNow.Ticks-playTicks)/(double)System.TimeSpan.TicksPerSecond;
-            Note107($"Play request to Awake={seconds:F3}s");
-        }
-#endif
-        Note107("Player Awake");
         controller = GetComponent<CharacterController>();
         if (controller == null) controller = gameObject.AddComponent<CharacterController>();
         flying = false;
@@ -792,12 +756,12 @@ public class PlayerController : MonoBehaviour
         BeginStartupWait();
         cover109=initialWorldGate=gameObject.AddComponent<Unlimited.WorldStartupGate>();
         initialWorldGate.Begin();
-        Note107("Step109 loading screen active");
+
     }
 
     private void Start()
     {
-        Note107("Start");
+
         mobile = Application.isMobilePlatform || forceMobileControlsInEditor;
         if (mobile)
         {
@@ -821,7 +785,6 @@ public class PlayerController : MonoBehaviour
         InventoryRuntime.Attach(this);
         if (!GetComponent<Unlimited.Mobs.TestMonsterSpawner>()) gameObject.AddComponent<Unlimited.Mobs.TestMonsterSpawner>();
 
-        Note107("Player Start complete");
         Debug.Log("PlayerController initialized. Mobile controls: " + mobile);
     }
 
@@ -877,7 +840,6 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        TraceFrame107();
         using var timing = Unlimited.DigTiming.Measure("playerUpdate");
         Unlimited.DigTiming.StartupState("playerWaiting", restoringPosition ? 1 : 0);
         if(Unlimited.DigTiming.Recording) {
@@ -1015,19 +977,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
         if (!controller.enabled) controller.enabled = true;
-        Vector3 before107=transform.position;
-        bool requested107=move.sqrMagnitude>0.0001f;
-        if (requested107 && !input107) { input107=true; Note107($"first input {move} direction={movement}"); }
         MoveOnGround(movement,move,running,jump);
-        if (requested107 && !moved107)
-        {
-            Vector3 advance=transform.position-before107;
-            if (advance.x*advance.x+advance.z*advance.z>0.000001f)
-            {
-                moved107=true;
-                Note107($"first horizontal movement delta={advance} temp={support105!=null}");
-            }
-        }
     }
 
     void CancelJump()
@@ -1120,11 +1070,6 @@ public class PlayerController : MonoBehaviour
     void OnControllerColliderHit(ControllerColliderHit hit)
     {
         if(!captureMove65 || hit==null || !hit.collider)return;
-        if(input107 && !moved107 && hit.normal.y < .6f && !contact107)
-        {
-            contact107=true;
-            Note107($"first side contact={hit.collider.name} normal={hit.normal}");
-        }
         float score=-Vector3.Dot(attemptedDirection65,hit.normal);
         if(score<=blockingScore65)return;
         blockingScore65=score;
@@ -1145,7 +1090,7 @@ public class PlayerController : MonoBehaviour
         if(!Unlimited.DigTiming.Recording)
         {
             blockedSeconds65=0;
-            captureMove65=input107 && !moved107 && !contact107;
+            captureMove65=false;
             try { return MoveController66(delta); }
             finally { captureMove65=false; }
         }

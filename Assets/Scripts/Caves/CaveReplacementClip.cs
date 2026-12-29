@@ -98,6 +98,11 @@ public sealed class CaveReplacementClip : MonoBehaviour {
    if(!byCell.TryGetValue(CellKey(old),out var expanded) || !ContainsBox(expanded,old)){incremental=false;break;}
   }
  }
+ // A contraction means Density has just stopped owning part of this
+ // module. The old clipped mesh has a literal hole there. Restore the
+ // source-backed coverage this frame instead of leaving it missing while
+ // an async task waits in the worker queue.
+ if(sameTransform&&!incremental)defer=false;
  var cuts=new List<Bounds>();
  foreach(var box in relevant)if(!incremental || !previousSet.Contains(box))cuts.Add(box);
  Unlimited.DigTiming.Count("clipNewBoxes",cuts.Count);
@@ -138,6 +143,19 @@ public sealed class CaveReplacementClip : MonoBehaviour {
  // Read-only movement diagnostics: never alter or disable a live collider.
  internal string DescribeMovementClip65() =>
   $"caveClipPending={pending!=null} caveClipReady={(pending!=null&&pending.IsCompleted)} appliedCuts={previousSet.Count} requestedCuts={(pending!=null?pendingSet.Count:previousSet.Count)}";
+ internal void AppendHoleClipState(System.Text.StringBuilder b,Vector3 focus){
+  b.AppendLine("  CLIP "+DescribeMovementClip65()+$" taskStatus={(pending!=null?pending.Status.ToString():"none")} source={(Source?Source.name:"none")} generated={(generated?generated.name:"none")} workers={System.Threading.Volatile.Read(ref workers)}");
+  int shown=0;
+  foreach(var box in previous)if(box.SqrDistance(focus)<=32*32){
+   if(shown++>=30){b.AppendLine("    ... applied cuts truncated");break;}
+   b.AppendLine($"    appliedCut min={box.min.ToString("F2")} max={box.max.ToString("F2")} containsAim={box.Contains(focus)}");
+  }
+  shown=0;
+  if(pending!=null&&pendingSet!=null)foreach(var box in pendingSet)if(box.SqrDistance(focus)<=32*32){
+   if(shown++>=30){b.AppendLine("    ... pending cuts truncated");break;}
+   b.AppendLine($"    pendingCut min={box.min.ToString("F2")} max={box.max.ToString("F2")} containsAim={box.Contains(focus)}");
+  }
+ }
  bool pendingNormals;
   // Ignore cut list differences only if the actual ordered output polygons
  // (positions AND attributes, including winding) are exactly unchanged.

@@ -236,10 +236,11 @@ namespace Unlimited.Mobs
                 if(TestMonster.IsJellyfishName(e.name))
                     entries[i]=e=HalfSizeJellyfish(e);
                 const float golemHeight=3.6f/2.5f*1.5f*.9f*.8f*.8f;
-                if(WorldMobStreaming.IsBloodstone(e) && e.height>golemHeight+.0001f)
+                if((WorldMobStreaming.IsBloodstone(e) || WorldMobStreaming.IsTreant(e.name)) && e.height>golemHeight+.0001f)
                 {
                     float ratio=golemHeight/e.height;
                     e.height=golemHeight;e.radius*=ratio;e.visualScale*=ratio;e.visualOffset*=ratio;
+                    if(WorldMobStreaming.IsTreant(e.name))e.attackRange=1f;
                 }
                 // Absolute target avoids repeated reductions after scene reloads
                 // when Unity keeps the Resources catalogue in memory.
@@ -264,6 +265,7 @@ namespace Unlimited.Mobs
                     if(e.crabMotion)e.simpleAnimations=true;
                     e.attackRange=TestMonster.OphanimAttackRange;
                 }
+                if(e.name=="Wyvern")MobCatalog.ConfigureWyvernHover(e); // Override stale serialized 1m entries.
                 if(e.name=="Fire Vortex")e.hoverHeight=4f;
                 if(e.name=="Undead Cat"){e.height=1.37592f;e.radius=.465696f;e.visualScale=1f;}
                 if(e.name=="Silver Cat"){e.height=2.75184f;e.radius=.931392f;e.visualScale=1f;}
@@ -275,11 +277,22 @@ namespace Unlimited.Mobs
                     e.humanoid=false;e.staticPreview=false;e.simpleAnimations=false;e.hoverHeight=0f;e.directSampling=true;
                 }
             }
+            // The normalized ordinary golem is the single source of dimensions,
+            // rig, normal animations and material. Never scale the shared asset.
+            var ordinaryGolem=entries.FirstOrDefault(WorldMobStreaming.IsBloodstone);
+            if(ordinaryGolem!=null)
+            {
+                entries=entries.Where(e=>!WorldMobStreaming.IsObsidianGolem(e))
+                    .Concat(new[]{MobCatalog.CreateObsidianGolem(ordinaryGolem)}).ToArray();
+            }
             // Optional visual-prefab asset generated in Edit Mode, not at spawn.
             // A missing/stale entry automatically selects the original model.
             var visualPrefabRequest101=Resources.LoadAsync<MobSurfacePrefabCatalog101>("Unlimited/MobSurfacePrefabCatalog101");
             yield return visualPrefabRequest101;
             MobSurfacePrefabCatalog101.Use(visualPrefabRequest101.asset as MobSurfacePrefabCatalog101);
+            // After the loading gate and catalog normalization, before streaming.
+            // Yield once per renderer instead of reading imported materials in Create.
+            yield return PrepareSurfacePlans119(entries);
             spawnEnabled=true;
             inspectionLineup = false; // Restore streamed gameplay, not the obsolete test row.
             if (!inspectionLineup)
@@ -291,7 +304,7 @@ namespace Unlimited.Mobs
                     (entry, position, rotation, preparedModel) => Create(entry,position,rotation,transform,false,preparedModel));
                 activeWorldMobs = 0;
                 Debug.Log("[WorldMobs] Spatial spawning enabled; radius="+WorldMobStreaming.LoadRadius+"m; Ophanim radius="+WorldMobStreaming.OphanimLoadRadius+"m; shared limit="+EffectiveWorldMobLimit+"; other limit="+Mathf.Min(16,EffectiveWorldMobLimit)+
-                    "; starter zone 150m from home; catalog="+entries.Length+"; old inspection row disabled.",this);
+                    "; starter zones 100m / 250m from home; catalog="+entries.Length+"; old inspection row disabled.",this);
                 yield break;
             }
             Array.Sort(entries, (a,b) => LineupOrder(a).CompareTo(LineupOrder(b)));
@@ -319,6 +332,7 @@ namespace Unlimited.Mobs
         // Player replacement or reactivation must not leave the previous test mob behind.
         void OnDisable()
         {
+            MobRenderDiagnostics1196.RestoreAndClear();
             if(deferredMobLoad75!=null)
             {
                 var runningLoad=deferredMobLoad75;
@@ -356,7 +370,7 @@ namespace Unlimited.Mobs
             using var startupDiagnostic=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("TestMonsterSpawner.Update",false):default;
             if (FreezeProfileDisableMobs) { enabled=false; return; }
             if (!player) player = GetComponent<CharacterController>();
-            HandleDiagnosticToggle83();
+            // Legacy mob A/B switch disabled.
             Unlimited.DigTiming.StartupState("83.mobsOff",diagnosticMobsOff83?1:0);
             Unlimited.DigTiming.StartupState("83.mobCatalogReady",world!=null && deferredMobLoad75==null?1:0);
             Unlimited.DigTiming.StartupState("83.mobCount",diagnosticMobsOff83?0:activeWorldMobs);
@@ -424,13 +438,18 @@ namespace Unlimited.Mobs
         void LateUpdate()
         {
             using var profile83=Unlimited.DigTiming.Measure("83.mobSpawnerLate");
-            if(diagnosticMobsOff83)return; // No culling or reactivation during OFF.
+            if(diagnosticMobsOff83)
+            {
+                MobRenderDiagnostics1196.Tick(this,true);
+                return; // No culling or reactivation during OFF.
+            }
         using var startupPhase72=Unlimited.WorldStartupGate.Loading?Unlimited.StartupDiagnostics.Measure("TestMonsterSpawner.LateUpdate",false):default;
 
             if (world != null)
             {
                 if(!streamingDisabled88)world.CullOutside();
                 activeWorldMobs = world.ActiveCount;
+                MobRenderDiagnostics1196.Tick(this,false);
                 return;
             }
             // The optional inspection lineup obeys the same hard visibility limit.
@@ -441,6 +460,7 @@ namespace Unlimited.Mobs
                 bool near = (root.transform.position - transform.position).sqrMagnitude <= WorldMobStreaming.LoadRadiusSquaredFor(slot.data.name);
                 if (root.activeSelf != near) root.SetActive(near);
             }
+            MobRenderDiagnostics1196.Tick(this,false);
         }
         static int LineupOrder(MobCatalog.Entry e)
         {
@@ -639,46 +659,7 @@ namespace Unlimited.Mobs
         {
             mats.Clear();
             using(Unlimited.DigTiming.Measure("101.materialRead"))r.GetSharedMaterials(mats);
-            bool changed=false;
-            Material single=null;
-            using(Unlimited.DigTiming.Measure("101.materialResolve"))
-            {
-                Material special=null;
-                if(e.name=="Troglodyte" && e.surfaceMaterials!=null && e.surfaceMaterials.Length>=2)
-                {
-                    string n=r.name.ToLowerInvariant();
-                    int slot=n.Contains("tooth")||n.Contains("teeth")||n.Contains("eye")?1:0;
-                    special=e.surfaceMaterials[slot];
-                }
-                if(e.name=="Troll" && e.surfaceMaterials!=null && e.surfaceMaterials.Length>=2)
-                {
-                    bool sword=r.name.IndexOf("weapon",StringComparison.OrdinalIgnoreCase)>=0 || r.name.IndexOf("sword",StringComparison.OrdinalIgnoreCase)>=0;
-                    special=e.surfaceMaterials[sword?1:0];
-                }
-                if(special)
-                {
-                    if(mats.Count==0)single=special;
-                    else for(int i=0;i<mats.Count;i++)ReplaceSlot(i,special);
-                }
-                else if((e.staticPreview || e.name=="Troglodyte" || e.name=="Troll") && e.material && mats.Count==0)
-                    single=e.material;
-                else for(int i=0;i<mats.Count;i++)
-                {
-                    if(e.surfaceMaterials!=null && e.surfaceMaterials.Length>0)
-                    {
-                        int slot=mats[i] ? SurfaceSlot(mats[i].name) : -1;
-                        for(Transform t=r.transform;slot<0 && t;t=t.parent)
-                        {
-                            slot=SurfaceSlot(t.name);
-                            if(t==model)break;
-                        }
-                        if(slot<0 && (e.name=="Velociraptor" || e.name=="Sandworm")) slot=Mathf.Min(i,e.surfaceMaterials.Length-1);
-                        if(slot>=0 && slot<e.surfaceMaterials.Length && e.surfaceMaterials[slot])ReplaceSlot(i,e.surfaceMaterials[slot]);
-                    }
-                    else if(e.material && !(e.name=="Undead Cat" && mats[i] && mats[i].name.IndexOf("Eye",StringComparison.OrdinalIgnoreCase)>=0))ReplaceSlot(i,e.material);
-                }
-                if(single)changed=true;
-            }
+            bool changed=ResolveSurfacePlan119(r,e,model,model.name,mats,out Material single);
             if(dryRun)return changed;
             if(!changed){Unlimited.DigTiming.Count("101.materialUnchanged",1);return false;}
             using(Unlimited.DigTiming.Measure("101.materialWrite"))
@@ -688,11 +669,254 @@ namespace Unlimited.Mobs
             }
             Unlimited.DigTiming.Count("101.materialWrites",1);
             return true;
+        }
+
+        static string RendererName119(Renderer r,Transform model,string rootName)
+            => r.transform==model ? rootName : r.name;
+
+        // Same slot rules as Step101; works on a const prefab without changing it.
+        static bool ResolveSurfacePlan119(Renderer r,MobCatalog.Entry e,Transform model,
+            string rootName,List<Material> mats,out Material single)
+        {
+            bool changed=false;
+            Material singleValue=null;
+            using(Unlimited.DigTiming.Measure("101.materialResolve"))
+            {
+                Material special=null;
+                if(e.name=="Troglodyte" && e.surfaceMaterials!=null && e.surfaceMaterials.Length>=2)
+                {
+                    string n=RendererName119(r,model,rootName).ToLowerInvariant();
+                    int slot=n.Contains("tooth")||n.Contains("teeth")||n.Contains("eye")?1:0;
+                    special=e.surfaceMaterials[slot];
+                }
+                if(e.name=="Troll" && e.surfaceMaterials!=null && e.surfaceMaterials.Length>=2)
+                {
+                    bool sword=RendererName119(r,model,rootName).IndexOf("weapon",StringComparison.OrdinalIgnoreCase)>=0 || RendererName119(r,model,rootName).IndexOf("sword",StringComparison.OrdinalIgnoreCase)>=0;
+                    special=e.surfaceMaterials[sword?1:0];
+                }
+                if(special)
+                {
+                    if(mats.Count==0)singleValue=special;
+                    else for(int i=0;i<mats.Count;i++)ReplaceSlot(i,special);
+                }
+                else if((e.staticPreview || e.name=="Troglodyte" || e.name=="Troll") && e.material && mats.Count==0)
+                    singleValue=e.material;
+                else for(int i=0;i<mats.Count;i++)
+                {
+                    if(e.surfaceMaterials!=null && e.surfaceMaterials.Length>0)
+                    {
+                        int slot=mats[i] ? SurfaceSlot(mats[i].name) : -1;
+                        for(Transform t=r.transform;slot<0 && t;t=t.parent)
+                        {
+                            slot=SurfaceSlot(t==model ? rootName : t.name);
+                            if(t==model)break;
+                        }
+                        if(slot<0 && (e.name=="Velociraptor" || e.name=="Sandworm")) slot=Mathf.Min(i,e.surfaceMaterials.Length-1);
+                        if(slot>=0 && slot<e.surfaceMaterials.Length && e.surfaceMaterials[slot])ReplaceSlot(i,e.surfaceMaterials[slot]);
+                    }
+                    else if(e.material && !(e.name=="Undead Cat" && mats[i] && mats[i].name.IndexOf("Eye",StringComparison.OrdinalIgnoreCase)>=0))ReplaceSlot(i,e.material);
+                }
+                if(singleValue)changed=true;
+            }
+            single=singleValue;
+            return changed;
+
             void ReplaceSlot(int i,Material value)
             {
                 if(mats[i]==value)return;
                 mats[i]=value;changed=true;
             }
+        }
+
+        // Step119.2: one immutable material assignment plan per renderer of the
+        // actual prefab selected by Step101, keyed by the normalized catalog entry.
+        // Only shared Material asset references are retained, never scene instances
+        // or per-instance materials. Async prefab clones keep these same slots.
+        sealed class SurfacePlan119
+        {
+            internal PathNode119[] path;
+            internal Type rendererType;
+            internal bool changed;
+            internal Material single;
+            internal Material[] materials;
+        }
+        sealed class ModelPlan119
+        {
+            internal GameObject prefab;
+            internal string species, rootName;
+            internal Material material;
+            internal Material[] surfaces;
+            internal bool staticPreview;
+            internal SurfacePlan119[] plans;
+        }
+        static readonly Dictionary<MobCatalog.Entry,ModelPlan119> surfacePlans119=new();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSurfacePlans119()
+        {
+            surfacePlans119.Clear();
+            foreach(var material in goldenBeetleMaterials.Values)if(material)Destroy(material);
+            goldenBeetleMaterials.Clear();
+        }
+        static readonly Dictionary<(Material,int),Material> goldenBeetleMaterials=new();
+        internal static void ApplyVariantTint(GameObject root,int variant)
+        {
+            foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
+                if(EligibleRenderer119(renderer))ApplyVariantTint(renderer,variant);
+        }
+        static void ApplyVariantTint(Renderer renderer,int variant)
+        {
+            var materials=renderer.sharedMaterials;
+            for(int i=0;i<materials.Length;i++)
+            {
+                var source=materials[i];if(!source)continue;
+                var key=(source,variant);
+                if(!goldenBeetleMaterials.TryGetValue(key,out var tinted) || !tinted)
+                {
+                    tinted=UnlimitedVariantSurface.Create(source,variant);
+                    if(!tinted)continue;
+                    goldenBeetleMaterials[key]=tinted;
+                }
+                materials[i]=tinted;
+            }
+            renderer.sharedMaterials=materials;
+        }
+
+        static bool EligibleRenderer119(Renderer r)=>r is MeshRenderer || r is SkinnedMeshRenderer;
+
+        // Sibling coordinates disambiguate duplicate imported node names.
+        // Cache the path from renderer to model root once. The repeated
+        // spawn validation is allocation-free and ignores the renamed root.
+        struct PathNode119
+        {
+            internal int index;
+            internal string name;
+        }
+        static PathNode119[] CaptureRendererPath119(Transform t,Transform root)
+        {
+            var nodes=new List<PathNode119>();
+            for(;t && t!=root;t=t.parent)
+                nodes.Add(new PathNode119{index=t.GetSiblingIndex(),name=t.name});
+            return t==root?nodes.ToArray():null;
+        }
+        static bool MatchesRendererPath119(Transform t,Transform root,PathNode119[] path)
+        {
+            for(int i=0;i<path.Length;i++)
+            {
+                if(!t || t==root || t.GetSiblingIndex()!=path[i].index ||
+                    t.name!=path[i].name)return false;
+                t=t.parent;
+            }
+            return t==root;
+        }
+
+        static bool SameSurfaces119(Material[] a, Material[] b)
+        {
+            int n=a?.Length??0;
+            if(n!=(b?.Length??0))return false;
+            for(int i=0;i<n;i++)if(a[i]!=b[i])return false;
+            return true;
+        }
+
+        static string MaterialRootName119(MobCatalog.Entry entry,GameObject source)
+            => entry.name=="Troglodyte" ? source.name :
+                (string.IsNullOrEmpty(entry.animationModelName)?"Visual":entry.animationModelName);
+
+        // The catalog is already loaded here. Spread native reads over frames.
+        // A failed or unsupported source keeps the original factory path.
+        static IEnumerator PrepareSurfacePlans119(MobCatalog.Entry[] entries)
+        {
+            surfacePlans119.Clear();
+            int ready=0, renderers=0;
+            var scratch=new List<Material>(8);
+            foreach(var e in entries)
+            {
+                if(e==null || !e.model)continue;
+                GameObject source=MobSurfacePrefabCatalog101.Resolve(e,false);
+                if(!source || source.scene.IsValid())continue;
+                var rootName=MaterialRootName119(e,source);
+                Renderer[] rs;
+                try {rs=source.GetComponentsInChildren<Renderer>(true);}
+                catch(Exception ex){Debug.LogWarning("[MobSurface119] Source scan failed: "+e.name+" "+ex.Message);continue;}
+                var plans=new List<SurfacePlan119>();
+                bool valid=true;
+                foreach(var r in rs)
+                {
+                    if(!EligibleRenderer119(r))continue;
+                    yield return null;
+                    try
+                    {
+                        using var scope=Unlimited.DigTiming.Measure("119.materialWarmup");
+                        scratch.Clear();
+                        r.GetSharedMaterials(scratch);
+                        bool changed=ResolveSurfacePlan119(r,e,source.transform,rootName,scratch,out var single);
+                        var path=CaptureRendererPath119(r.transform,source.transform);
+                        if(path==null){valid=false;break;}
+                        plans.Add(new SurfacePlan119{
+                            path=path,rendererType=r.GetType(),changed=changed,single=single,
+                            materials=changed && !single?scratch.ToArray():null
+                        });
+                        Unlimited.DigTiming.Count("119.materialWarmupRenderers",1);
+                    }
+                    catch(Exception ex)
+                    {
+                        valid=false;
+                        Debug.LogWarning("[MobSurface119] Warmup failed: "+e.name+" "+ex.Message);
+                        break;
+                    }
+                }
+                if(!valid || plans.Count==0)continue;
+                surfacePlans119[e]=new ModelPlan119{
+                    prefab=source,species=e.name,rootName=rootName,material=e.material,
+                    surfaces=e.surfaceMaterials==null?null:(Material[])e.surfaceMaterials.Clone(),
+                    staticPreview=e.staticPreview,plans=plans.ToArray()
+                };
+                ready++;renderers+=plans.Count;
+            }
+            Debug.Log("[MobSurface119] Prepared "+ready+" species / "+renderers+" renderer plans.");
+        }
+
+        // Validate the entire clone before skipping reads. If any renderer
+        // differs, use Step101 for the whole mob, so slot routing stays intact.
+        static bool TryApplySurfacePlans119(MobCatalog.Entry e,Transform model,Renderer[] rs)
+        {
+            if(!surfacePlans119.TryGetValue(e,out var cached) ||
+                !cached.prefab || cached.prefab!=MobSurfacePrefabCatalog101.Resolve(e,false) ||
+                cached.species!=e.name || cached.rootName!=model.name ||
+                cached.material!=e.material || cached.staticPreview!=e.staticPreview ||
+                !SameSurfaces119(cached.surfaces,e.surfaceMaterials))return false;
+
+            using var scope=Unlimited.DigTiming.Measure("119.materialPlanApply");
+            int i=0;
+            foreach(var r in rs)
+            {
+                if(!EligibleRenderer119(r))continue;
+                if(i>=cached.plans.Length)return false;
+                var plan=cached.plans[i++];
+                if(plan.rendererType!=r.GetType() ||
+                    !MatchesRendererPath119(r.transform,model,plan.path))return false;
+            }
+            if(i!=cached.plans.Length)return false;
+
+            i=0;
+            foreach(var r in rs)
+            {
+                if(!EligibleRenderer119(r))continue;
+                var plan=cached.plans[i++];
+                Unlimited.DigTiming.Count("119.materialReadSkipped",1);
+                if(!plan.changed)
+                {
+                    Unlimited.DigTiming.Count("101.materialUnchanged",1);
+                    continue;
+                }
+                using(Unlimited.DigTiming.Measure("101.materialWrite"))
+                {
+                    if(plan.single)r.sharedMaterial=plan.single;
+                    else r.sharedMaterials=plan.materials;
+                }
+                Unlimited.DigTiming.Count("101.materialWrites",1);
+            }
+            Unlimited.DigTiming.Count("119.materialPlanHit",1);
+            return true;
         }
 
         internal static bool ConfigureRenderer101(Renderer r,MobCatalog.Entry e,Transform pivot,bool hierarchy)
@@ -851,24 +1075,42 @@ namespace Unlimited.Mobs
                 foreach(var c in model.GetComponentsInChildren<Collider>(true)){c.enabled=false;Destroy(c);}
                 var animator=anchor.GetComponent<Animator>();if(!animator)animator=anchor.gameObject.AddComponent<Animator>();
                 foreach(var a in model.GetComponentsInChildren<Animator>(true))if(a!=animator){a.enabled=false;Destroy(a);}
-                animator.avatar=e.avatar;animator.runtimeAnimatorController=e.controller;animator.applyRootMotion=false;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;animator.enabled=!e.simpleAnimations&&!e.staticPreview;
+                animator.avatar=e.avatar;animator.runtimeAnimatorController=e.controller;animator.applyRootMotion=false;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;animator.enabled=!e.simpleAnimations&&!e.staticPreview && !(preparedModel && !e.humanoid && e.directSampling);
                 if(!e.material&&!e.simpleAnimations&&e.name!="Troglodyte")throw new InvalidOperationException("[Mobs] Material missing: "+e.name);
                 using(Unlimited.DigTiming.Measure("87.factorySurfaces"))
                 {
                     Renderer[] renderers;
                     using(Unlimited.DigTiming.Measure("101.rendererCollect"))renderers=model.GetComponentsInChildren<Renderer>(true);
-                    var materialScratch101=new List<Material>(8);
+                    // Inspection and uncertain sources retain the original path.
+                    bool planned119=preparedModel && TryApplySurfacePlans119(e,model.transform,renderers);
+                    List<Material> materialScratch101=planned119?null:new List<Material>(8);
+                    if(!planned119)Unlimited.DigTiming.Count("119.materialPlanFallback",1);
                     foreach(var r in renderers)
                     {
-                        if(!(r is MeshRenderer)&&!(r is SkinnedMeshRenderer))continue;
-                        AssignSurfaces101(r,e,model.transform,materialScratch101);
+                        if(!EligibleRenderer119(r))continue;
+                        if(!planned119)AssignSurfaces101(r,e,model.transform,materialScratch101);
                         ConfigureRenderer101(r,e,pivot,true);
+                        if(string.Equals(e.name.Replace(" ",""),"ShellBeetle",StringComparison.OrdinalIgnoreCase))ApplyVariantTint(r,1);
+                        if(WorldMobStreaming.IsObsidianGolem(e))ApplyVariantTint(r,4);
                     }
                 }
                 var body=root.AddComponent<CharacterController>();body.height=e.height;body.radius=e.radius;body.center=Vector3.up*(e.height*.5f+e.hoverHeight);body.stepOffset=Mathf.Min(.35f,Mathf.Max(0f,body.height-.02f));body.slopeLimit=55;body.skinWidth=.035f;body.minMoveDistance=0;
                 TestMonster mob;
-                if(e.humanoid && !WorldMobStreaming.IsCaveSpecies(e)){var golem=root.AddComponent<HumanoidGolemTest>();golem.jumpAttack=e.attack;golem.walkClip=e.walk;mob=golem;}
-                else {mob=root.AddComponent<TestMonster>();mob.clips=e.name=="Creature Rhinoceros" && !e.staticPreview?root.AddComponent<CreatureRhinoAnimationAliases>().Prepare(e.clips):e.name=="Silver Cat"?root.AddComponent<SilverCatAnimationAliases>().Prepare(e.clips):e.clips;mob.forceDirectSampling=e.directSampling;mob.simpleAnimations=e.simpleAnimations;mob.crabMotion=e.crabMotion;mob.crabVisual=model.transform;}
+                if(e.humanoid && !WorldMobStreaming.IsCaveSpecies(e)){var golem=root.AddComponent<HumanoidGolemTest>();golem.IsObsidian=WorldMobStreaming.IsObsidianGolem(e);golem.jumpAttack=e.attack;golem.walkClip=e.walk;mob=golem;}
+                else
+                {
+                    mob=root.AddComponent<TestMonster>();
+                    // Runtime rhinos use the original clips with virtual alias
+                    // identities; inspection retains its legacy clone path.
+                    using(Unlimited.DigTiming.Measure("1194.factoryAliases"))
+                    {
+                        mob.rhinoSharedAliases1194=preparedModel && e.name=="Creature Rhinoceros" && !e.staticPreview;
+                        mob.clips=e.name=="Creature Rhinoceros" && !e.staticPreview && !mob.rhinoSharedAliases1194
+                            ?root.AddComponent<CreatureRhinoAnimationAliases>().Prepare(e.clips)
+                            :e.name=="Silver Cat"?root.AddComponent<SilverCatAnimationAliases>().Prepare(e.clips):e.clips;
+                    }
+                    mob.forceDirectSampling=e.directSampling;mob.simpleAnimations=e.simpleAnimations;mob.crabMotion=e.crabMotion;mob.crabVisual=model.transform;
+                }
                 mob.crystalCrab=WorldMobStreaming.IsCrab(e);mob.animator=animator;mob.attackRange=e.attackRange;mob.standStill=standStill;mob.staticPreview=e.staticPreview;mob.hoverHeight=e.hoverHeight;mob.hoverSoleCurve=e.hoverSoleCurve;mob.hoverClipLength=e.hoverClipLength;mob.hoverIdleClip=e.hoverIdleClip;mob.sourceGrounding=e.sourceGrounding;mob.sourceGroundSole=e.sourceGroundSole;mob.sourceSoleProbe=e.sourceSoleProbe;
                 if(TestMonster.IsJellyfishName(e.name))
                 {
@@ -938,6 +1180,7 @@ namespace Unlimited.Mobs
                     if(e.name=="Magnetar") MagnetarRings.Attach(pivot,model.transform,e.material);
                     if(e.name=="Fire Vortex") FireVortexSkullRing.Attach(root.transform, model.transform, e.material);
                 }
+                MobRenderDiagnostics1196.Register(mob);
                 return mob;
             }
             catch {root.SetActive(false);Destroy(root);throw;}

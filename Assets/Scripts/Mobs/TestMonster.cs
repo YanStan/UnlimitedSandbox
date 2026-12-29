@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using Unlimited.Items;
 
@@ -10,6 +11,11 @@ namespace Unlimited.Mobs
     {
         public Animator animator;
         public AnimationClip[] clips;
+        // Streamed rhinos preserve their logical alias names without cloning
+        // each imported AnimationClip for each individual monster.
+        internal bool rhinoSharedAliases1194;
+        string currentRhinoAlias1194;
+        Dictionary<string,string> resolvedRhinoAliases1194;
         public bool forceDirectSampling;
         public bool simpleAnimations;
         public bool crystalCrab;
@@ -56,7 +62,8 @@ namespace Unlimited.Mobs
             if(!CaveCreature)return 1f;
             return CaveSpeed*((s==State.Walk || s==State.Run)?CrabMovementFactor*cavePower:1f);
         }
-        private bool StrongCreature=>crystalCrab || TierCreature || CaveCreature;
+        private bool treant;
+        private bool StrongCreature=>treant || crystalCrab || TierCreature || CaveCreature;
         public string DisplayName=>CaveCreature?(cavePower<2f?"Fox Soul":"Cave Troll"):gameObject.name;
         const float CrabMovementFactor=.7f/1.5f;
         internal static bool IsJellyfishName(string name)=>
@@ -79,8 +86,8 @@ namespace Unlimited.Mobs
             int previous=Mathf.RoundToInt((CrabDamage*tier/2)/3f);
             return tier==10?Mathf.RoundToInt(previous*2f/1.5f):previous;
         }
-        private int ContactDamage=>CaveCreature?Mathf.RoundToInt(CrabDamage*cavePower*(FoxSoul ? FoxDamageFactor : 1f)):crystalCrab?CrabDamage:TierContactDamage(insectTier);
-        public int MaxHitPoints => this is HumanoidGolemTest?HumanoidGolemTest.MaxHealth:CaveCreature?Mathf.RoundToInt(CrabMaxHealth*cavePower):crystalCrab?CrabMaxHealth:TierCreature?CrabMaxHealth*insectTier:5;
+        private int ContactDamage=>treant?Mathf.RoundToInt(CrabDamage*WorldMobStreaming.CavePower("FoxFurZombie")*FoxDamageFactor/1.5f):CaveCreature?Mathf.RoundToInt(CrabDamage*cavePower*(FoxSoul ? FoxDamageFactor : 1f)):crystalCrab?CrabDamage:TierContactDamage(insectTier);
+        public int MaxHitPoints => this is HumanoidGolemTest golem?golem.VariantMaxHealth:treant?Mathf.RoundToInt(CrabMaxHealth*WorldMobStreaming.CavePower("FoxFurZombie")/1.5f):CaveCreature?Mathf.RoundToInt(CrabMaxHealth*cavePower):crystalCrab?CrabMaxHealth:TierCreature?CrabMaxHealth*insectTier:5;
         public bool standStill;
         public bool staticPreview;
         public float hoverHeight;
@@ -142,7 +149,9 @@ namespace Unlimited.Mobs
 
         protected virtual void Awake()
         {
+            using var awake1194=Unlimited.DigTiming.Measure("1194.mobAwake");
             body = GetComponent<CharacterController>();
+            treant=WorldMobStreaming.IsTreant(gameObject.name);
             insectTier=WorldMobStreaming.InsectTier(gameObject.name);
             insectCamouflageSpecies=RecognizesBeetleArmor(gameObject.name);
             // Old serialized inspection entries must never make a live jellyfish invulnerable.
@@ -172,7 +181,7 @@ namespace Unlimited.Mobs
             if(StrongCreature)
             {
                 Health=MaxHitPoints;
-                float factor=CrabMovementFactor*(CaveCreature?cavePower*CaveSpeed:TierCreature?insectTier:1);
+                float factor=treant?1f:CrabMovementFactor*(CaveCreature?cavePower*CaveSpeed:TierCreature?insectTier:1);
                 walkSpeed*=factor;
                 runSpeed*=factor;
                 crawlSpeed*=factor;
@@ -187,7 +196,13 @@ namespace Unlimited.Mobs
             }
             if(IsEye) { attackRange=OphanimAttackRange;aggroRange=OphanimAttackRange; }
             if(staticPreview)return;
-            foreach (var clip in clips ?? Array.Empty<AnimationClip>()) if (clip)
+            if(rhinoSharedAliases1194)
+            {
+                using var aliases1194=Unlimited.DigTiming.Measure("1194.rhinoAliasBind");
+                CreatureRhinoAnimationAliases.ForEachAlias1194(clips,(name,clip)=>library[name]=clip);
+                Unlimited.DigTiming.Count("1194.rhinoSharedAliases",library.Count);
+            }
+            else foreach (var clip in clips ?? Array.Empty<AnimationClip>()) if (clip)
             {
                 library[clip.name] = clip;
                 int split=Mathf.Max(clip.name.LastIndexOf('|'),clip.name.LastIndexOf(':'));
@@ -204,14 +219,14 @@ namespace Unlimited.Mobs
             if (simpleAnimations || troglodyteMotion)
             {
                 if (animator) animator.enabled = false;
-                try { crabPlayer = new CrystalCrabMotionPlayer(crabMotion, crabVisual); }
+                try {using(Unlimited.DigTiming.Measure("1194.nativeMotionBind")) crabPlayer = new CrystalCrabMotionPlayer(crabMotion, crabVisual); }
                 catch (Exception e) { Debug.LogError("[CreatureMotion] Animation setup failed; spawning model anyway. " + e.Message, this); }
             }
-            else if (animator) clipPlayer = new MonsterClipPlayer(animator, forceDirectSampling);
+            else if (animator) {using(Unlimited.DigTiming.Measure("1194.clipPlayerSetup")) clipPlayer = new MonsterClipPlayer(animator, forceDirectSampling);}
             else Debug.LogError("[Monster] Animator missing on runtime mob. Validate mob catalog.", this);
             deathIndex = UnityEngine.Random.Range(1, raptorMorph != null ? 3 : 4);
             idleIndex = UnityEngine.Random.Range(0, 3);
-            Play(State.Idle, simpleAnimations ? SimpleIdleName : standStill ? "idle1" : "idle" + (idleIndex % 3 + 1));
+            using(Unlimited.DigTiming.Measure("1194.firstPose")) Play(State.Idle, simpleAnimations ? SimpleIdleName : standStill ? "idle1" : "idle" + (idleIndex % 3 + 1));
         }
 
         public virtual void Initialize(Transform player)
@@ -245,19 +260,39 @@ namespace Unlimited.Mobs
         private SkinnedMeshRenderer[] groundSkins;
         private MeshFilter[] groundMeshes;
         private Mesh contactMesh;
-        private readonly List<Vector3> contactVertices=new List<Vector3>();
-        private readonly Dictionary<Vector2Int,Vector3> contactCells=new Dictionary<Vector2Int,Vector3>();
+        // Ground contact calibration is synchronous on the Unity main thread.
+        // No per-mob retained large vertex/cell buffers after the initial pose.
+        private static readonly List<Vector3> contactVertices=new List<Vector3>();
+        private static readonly Dictionary<Vector2Int,Vector3> contactCells=new Dictionary<Vector2Int,Vector3>();
         private bool contactCalibrated;
+        // Step119.10: do not relax the original renderer's forced skinning
+        // for special per-pose ground/contact consumers or uncalibrated mobs.
+        internal bool CanSleepOriginalSkin11910=>!CaveCreature && !IsJellyfish &&
+            !staticPreview && !standStill && !sourceGrounding &&
+            !GetComponent<InspectionGroundAnchor>();
+        internal bool SkinSleepReady11910=>this is HumanoidGolemTest golem?
+            golem.GolemSkinReady11910:contactCalibrated;
         private void CollectContact(Mesh mesh, Transform tr)
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.contactVertices");
             contactVertices.Clear(); mesh.GetVertices(contactVertices);
+            Unlimited.DigTiming.Count("1195.contactVertexCount",contactVertices.Count);
+            // Same world points and footprint cells, without native Transform
+            // property calls for every vertex in the skinned mesh.
+            Matrix4x4 matrix=tr.localToWorldMatrix;
+            Vector3 root=transform.position;
+            float cellSize=Mathf.Max(.5f,groundCapsule.radius*.25f);
             foreach(var v in contactVertices)
             {
-                Vector3 w=tr.TransformPoint(v);
-                var key=new Vector2Int(Mathf.FloorToInt((w.x-transform.position.x)/Mathf.Max(.5f,groundCapsule.radius*.25f)),Mathf.FloorToInt((w.z-transform.position.z)/Mathf.Max(.5f,groundCapsule.radius*.25f)));
+                Vector3 w=matrix.MultiplyPoint3x4(v);
+                var key=new Vector2Int(Mathf.FloorToInt((w.x-root.x)/cellSize),Mathf.FloorToInt((w.z-root.z)/cellSize));
                 if(!contactCells.TryGetValue(key,out var old)||w.y<old.y)contactCells[key]=w;
             }
         }
+        float wyvernGroundBaseY, wyvernSoleAtCalibration;
+        bool IsWyvernHover => gameObject.name=="Wyvern" && hoverHeight>0f &&
+            hoverSoleCurve!=null && hoverSoleCurve.Length>=2 && hoverClipLength>0f && crabPlayer!=null;
+        float WyvernSoleNow()=>SampleHoverCurve(hoverSoleCurve,crabPlayer.CurrentTime,hoverClipLength)*Mathf.Abs(groundPivot.lossyScale.y);
         protected void AlignVisualToGround()
         {
             if(!groundPivot||!groundCapsule||!groundCapsule.enabled||Health<=0)return;
@@ -272,18 +307,35 @@ namespace Unlimited.Mobs
                     animator.transform.localPosition=p;
                 }
                 float feetY=groundCapsule.transform.TransformPoint(groundCapsule.center).y-groundCapsule.height*.5f;
-                cavePose.Align(feetY);
+                using(Unlimited.DigTiming.Measure("1195.cavePoseGround"))cavePose.Align(feetY);
                 return;
             }
-            if(GetComponent<InspectionGroundAnchor>())return;
-            if(!CaveCreature && !standStill && hoverHeight<=0 && state!=State.Idle)return;
+            if(contactCalibrated && IsWyvernHover)
+            {
+                var local=groundPivot.localPosition;
+                local.y=wyvernGroundBaseY+wyvernSoleAtCalibration-WyvernSoleNow();
+                groundPivot.localPosition=local;
+                return;
+            }
             if(contactCalibrated || standStill)return;
+            if(!CaveCreature && hoverHeight<=0 && state!=State.Idle)return;
+            if(GetComponent<InspectionGroundAnchor>())return;
+            using var profile1195=Unlimited.DigTiming.Measure("1195.contactAlign");
+            Unlimited.DigTiming.Count("1195.contactCalibrations",1);
             if(!contactMesh)contactMesh=new Mesh();
             contactCells.Clear();
             foreach(var skin in groundSkins)
             {
                 if(!skin||!skin.enabled||!skin.sharedMesh || (CaveCreature && IsWeaponRenderer(skin.transform)))continue;
-                try { contactMesh.Clear();skin.BakeMesh(contactMesh,false);CollectContact(contactMesh,skin.transform); }
+                try
+                {
+                    using(Unlimited.DigTiming.Measure("1195.contactBake"))
+                    {
+                        contactMesh.Clear();skin.BakeMesh(contactMesh,false);
+                    }
+                    Unlimited.DigTiming.Count("1195.contactBakes",1);
+                    CollectContact(contactMesh,skin.transform);
+                }
                 catch(System.Exception ex) when(CaveCreature) {
                     Vector3 w=skin.bounds.center;w.y=skin.bounds.min.y;
                     contactCells[new Vector2Int(0,contactCells.Count)]=w;
@@ -296,12 +348,19 @@ namespace Unlimited.Mobs
             float lowest=float.PositiveInfinity;
             foreach(var w in contactCells.Values) lowest=Mathf.Min(lowest,w.y);
             if(CaveCreature)shift=transform.position.y+GroundClearance-lowest;
-            else foreach(var w in contactCells.Values)
+            else
             {
-                // Use the lowest vertex in every footprint cell, including the uphill foot.
-                var probe=new Vector3(w.x,transform.position.y,w.z);
-                if(TryFloor(probe,Mathf.Max(3f,groundCapsule.radius*2f),Mathf.Max(6f,groundCapsule.radius*2f),groundTarget,transform,out var floor))
-                    shift=Mathf.Max(shift,floor.point.y+hoverHeight+GroundClearance-w.y);
+                using var floor1195=Unlimited.DigTiming.Measure("1195.contactFloor");
+                Unlimited.DigTiming.Count("1195.contactFloorProbes",contactCells.Count);
+                float rootY=transform.position.y;
+                float radius=groundCapsule.radius*2f;
+                foreach(var w in contactCells.Values)
+                {
+                    // Keep all footprint samples, including the uphill foot.
+                    var probe=new Vector3(w.x,rootY,w.z);
+                    if(TryFloor(probe,Mathf.Max(3f,radius),Mathf.Max(6f,radius),groundTarget,transform,out var floor))
+                        shift=Mathf.Max(shift,floor.point.y+hoverHeight+GroundClearance-w.y);
+                }
             }
             if(float.IsInfinity(shift)||float.IsNaN(shift))
                 shift=transform.position.y+hoverHeight+GroundClearance-lowest;
@@ -311,7 +370,12 @@ namespace Unlimited.Mobs
                 // The crab's animated feet cover a wide uneven footprint.
                 // Visually aligning its mesh must never shift the physical
                 // capsule into (or above) the ground. Physics owns the feet.
-                if(!crystalCrab && !TierCreature && !CaveCreature)groundCapsule.center+=Vector3.up*shift;
+                if(!crystalCrab && !TierCreature && !CaveCreature && gameObject.name!="Wyvern")groundCapsule.center+=Vector3.up*shift;
+            }
+            if(IsWyvernHover)
+            {
+                wyvernGroundBaseY=groundPivot.localPosition.y;
+                wyvernSoleAtCalibration=WyvernSoleNow();
             }
             contactCalibrated=true;
             Destroy(contactMesh); contactMesh=null; contactCells.Clear(); contactVertices.Clear();
@@ -392,6 +456,7 @@ namespace Unlimited.Mobs
             int previousHealth=Health;
             if((CaveTroll || insectCamouflageSpecies || IsJellyfish) && damage>0 && !fireDamage)provoked=true;
             Health=Mathf.Max(0,Health-damage);
+            if(Health==0)MobLodRuntime1198.WakeOnDeath11910(this);
             if(Health==0 && (IsJellyfish || IsEye || IsMantis || insectCamouflageSpecies))
             {
                 FinishSpecialCreatureDeath();
@@ -401,6 +466,12 @@ namespace Unlimited.Mobs
                 caveBurnDeath=caveBurning || fireDamage;
             // Exactly once on the living-to-dead transition, regardless of
             // which attack or environmental damage caused the death.
+            if(previousHealth>0 && Health==0 && treant)
+            {
+                InventoryRuntime.DropMobLoot(ItemId.Log,transform.position+Vector3.right*.25f);
+                InventoryRuntime.DropMobLoot(ItemId.Log,transform.position-Vector3.right*.25f);
+                InventoryRuntime.DropMobLoot(ItemId.IronIngot,transform.position);
+            }
             if(previousHealth>0 && Health==0 && FoxSoul)
                 InventoryRuntime.DropFoxLoot(transform.position);
             if(previousHealth>0 && Health==0 && CaveTroll && !caveBurnDeath)
@@ -509,7 +580,7 @@ namespace Unlimited.Mobs
             var baked=new Mesh();
             var vertices=new List<Vector3>();
             foreach(var skin in deathPivot.GetComponentsInChildren<SkinnedMeshRenderer>()){
-                if(!skin || !skin.enabled || !skin.sharedMesh)continue;
+                if(!skin || !skin.enabled || !skin.sharedMesh || MobLodRuntime1198.IsProxy(skin))continue;
                 try {
                     baked.Clear();skin.BakeMesh(baked,false);baked.GetVertices(vertices);
                     foreach(var v in vertices)lowest=Mathf.Min(lowest,skin.transform.TransformPoint(v).y);
@@ -517,7 +588,7 @@ namespace Unlimited.Mobs
             }
             Destroy(baked);
             foreach(var filter in deathPivot.GetComponentsInChildren<MeshFilter>()){
-                var r=filter.GetComponent<MeshRenderer>();if(r && r.enabled)lowest=Mathf.Min(lowest,r.bounds.min.y);
+                var r=filter.GetComponent<MeshRenderer>();if(r && r.enabled && !MobLodRuntime1198.IsProxy(r))lowest=Mathf.Min(lowest,r.bounds.min.y);
             }
             if(float.IsInfinity(lowest)||float.IsNaN(lowest))lowest=deathPivot.position.y;
             deathEndPosition=deathStartPosition+Vector3.up*(floorY+.025f-lowest);
@@ -550,11 +621,18 @@ namespace Unlimited.Mobs
             for(int i=2;i<=7;i++)Alias("attack"+i,"attack1");
             Alias("rage1","idle1");Alias("rage2","rage1");Alias("strafeleft","walk");Alias("straferight","walk");Alias("walkback","walk");Alias("turn180","idle1");Alias("standup","idle1");Alias("crawl","walk");
         }
-        AnimationClip ResolveClip(State next,string requested)
+        AnimationClip ResolveClip(State next,string requested,out string alias1194)
         {
-            if(library.TryGetValue(requested,out var exact) && exact && exact.length>0)return exact;
+            alias1194=null;
+            if(library.TryGetValue(requested,out var exact) && exact && exact.length>0)
+            {if(rhinoSharedAliases1194)alias1194=requested;return exact;}
             string key=next+":"+requested;
-            if(resolvedClips.TryGetValue(key,out var cached))return cached;
+            if(resolvedClips.TryGetValue(key,out var cached))
+            {
+                if(rhinoSharedAliases1194 && resolvedRhinoAliases1194!=null)
+                    resolvedRhinoAliases1194.TryGetValue(key,out alias1194);
+                return cached;
+            }
             string[] candidates;
             switch(next) {
                 case State.Attack: candidates=new[]{"attack","bite","swip","slash","strike","punch","shoot","charge"};break;
@@ -579,7 +657,7 @@ namespace Unlimited.Mobs
                     if(!n.StartsWith(token,StringComparison.Ordinal) &&
                        !n.EndsWith(token,StringComparison.Ordinal) && !(CaveCreature && n.Contains(token)))continue;
                     if(next==State.Attack && (n.Contains("standby")||n.Contains("idle")))continue;
-                    found=pair.Value;break;
+                    found=pair.Value;if(rhinoSharedAliases1194)alias1194=pair.Key;break;
                 }
                 if(found)break;
             }
@@ -588,26 +666,34 @@ namespace Unlimited.Mobs
             if(!found) {
                 passiveFallbacks.Add(key);
                 foreach(string idle in new[]{"idle1","idle","idle_loop","Standby","Hover","Scene"})
-                    if(library.TryGetValue(idle,out var clip) && clip && clip.length>0){found=clip;break;}
+                    if(library.TryGetValue(idle,out var clip) && clip && clip.length>0){found=clip;if(rhinoSharedAliases1194)alias1194=idle;break;}
             }
             if(!found)
-                foreach(var clip in library.Values)if(clip && clip.length>0){found=clip;break;}
+                foreach(var pair in library)if(pair.Value && pair.Value.length>0){found=pair.Value;if(rhinoSharedAliases1194)alias1194=pair.Key;break;}
             resolvedClips[key]=found;
+            if(rhinoSharedAliases1194)
+            {
+                if(resolvedRhinoAliases1194==null)resolvedRhinoAliases1194=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+                resolvedRhinoAliases1194[key]=alias1194;
+            }
             return found;
         }
         void Play(State next, string name, bool restart = false)
         {
             AnimationClip resolved=null;
+            string alias1194=null;
             if(!simpleAnimations && !troglodyteMotion)
-                resolved=ResolveClip(next,gameObject.name=="Fire Vortex"?"idle1":name);
+                resolved=ResolveClip(next,gameObject.name=="Fire Vortex"?"idle1":name,out alias1194);
             // Equivalent missing variants often share the same real clip. Do
             // not restart it every frame when the AI alternates requested names.
-            if(!restart && current!=null && state==next && (simpleAnimations||troglodyteMotion?current==name:currentClip==resolved))return;
+            if(!restart && current!=null && state==next &&
+                (simpleAnimations||troglodyteMotion?current==name:currentClip==resolved &&
+                    (!rhinoSharedAliases1194 || string.Equals(currentRhinoAlias1194,alias1194,StringComparison.OrdinalIgnoreCase))))return;
             if(gameObject.name=="Troglodyte" || gameObject.name=="Troll")GetComponent<InspectionGroundAnchor>()?.RestoreIdlePose();
             state = next; current = name; began = Time.time;
             if (simpleAnimations)
             {
-                if(TierCreature && next==State.Run && crabPlayer!=null && !crabPlayer.HasMotion(name) && crabPlayer.HasMotion("walk"))name="walk";
+                if((TierCreature || treant) && next==State.Run && crabPlayer!=null && !crabPlayer.HasMotion(name) && crabPlayer.HasMotion("walk"))name="walk";
                 bool hasMotion=crabPlayer!=null && crabPlayer.HasMotion(name);
                 if(TierCreature && !hasMotion)
                 {
@@ -642,7 +728,7 @@ namespace Unlimited.Mobs
                 if(next==State.Attack)attackSent=false;
                 return;
             }
-            currentClip=resolved;
+            currentClip=resolved;currentRhinoAlias1194=alias1194;
             bool passive=passiveFallbacks.Contains(next+":"+(gameObject.name=="Fire Vortex"?"idle1":name));
             duration = resolved && !(passive && (next==State.Attack||next==State.Hit||next==State.Death))
                 ? Mathf.Max(0.08f, resolved.length) : 0.7f;
@@ -657,11 +743,129 @@ namespace Unlimited.Mobs
             if (next == State.Attack) attackSent = false;
         }
 
+        // Only ordinary, fully calibrated surface mobs opt in. Special
+        // foot solvers can also move the physical capsule; those remain at
+        // full rate in this step. Golems keep their independent humanoid path.
+        private bool cadenceEligible1197,cadenceOutside1197,visualRadiusChecked1197;
+        private float visualRadius1197,nextVisualPose1197;
+        private static uint nextCadencePhase1197;
+        private uint cadencePhase1197;
+        internal float VisualRadius1197=>visualRadius1197;
+        internal void ConfigureVisualCadence1197()
+        {
+            // Unity 6.6 rejects GetInstanceID(). This is just a scheduling
+            // bucket, not an object ID: distribute new mobs over 17 phases.
+            cadencePhase1197=nextCadencePhase1197;
+            nextCadencePhase1197=(nextCadencePhase1197+1u)%17u;
+            cadenceEligible1197=!(this is HumanoidGolemTest) && !CaveCreature &&
+                !standStill && !staticPreview && !IsEye && !IsJellyfish && !IsWyvernHover &&
+                !sourceGrounding && !GetComponent<InspectionGroundAnchor>() &&
+                (crabPlayer!=null || clipPlayer!=null || raptorMorph!=null);
+        }
+
+        void AddVisualRadius1197(Renderer r,Vector3 origin,ref float radius,ref bool found)
+        {
+            if(!r || !r.enabled || !r.gameObject.activeInHierarchy)return;
+            Bounds b=MobLodRuntime1198.GameplayBounds11910(r);
+            float farthest=(b.center-origin).magnitude+b.extents.magnitude;
+            if(float.IsNaN(farthest)||float.IsInfinity(farthest)||farthest<=0f)return;
+            found=true;
+            radius=Mathf.Max(radius,farthest);
+        }
+
+        bool MeasureVisualRadius1197()
+        {
+            // Do this once AFTER the original contact calibration, not once
+            // per frame or per mesh vertex. Extra margin covers animated
+            // extremities, movement near the edge and camera motion.
+            using var timing=Unlimited.DigTiming.Measure("1197.measureVisualBounds");
+            if(groundSkins==null || groundMeshes==null)return false;
+            Vector3 origin=transform.position;
+            float radius=0f;bool found=false;
+            foreach(var skin in groundSkins)AddVisualRadius1197(skin,origin,ref radius,ref found);
+            foreach(var mf in groundMeshes)
+                if(mf)AddVisualRadius1197(mf.GetComponent<MeshRenderer>(),origin,ref radius,ref found);
+            if(!found)return false;
+            if(body)radius=Mathf.Max(radius,Mathf.Max(body.height,body.radius*2f));
+            visualRadius1197=radius*1.25f+1.5f;
+            return true;
+        }
+
+        bool ShouldApplyVisualPose1197()
+        {
+            if(!MobVisualCadence1197.Enabled || !cadenceEligible1197 || !contactCalibrated ||
+               Health<=0 || dying || !body || !body.enabled || !target ||
+               !(state==State.Idle || state==State.Walk || state==State.Run ||
+                 state==State.Back || state==State.Strafe))
+            {
+                cadenceOutside1197=false;
+                Unlimited.DigTiming.Count("1197.fullProtected",1);
+                return true;
+            }
+            Unlimited.DigTiming.Count("1197.eligible",1);
+            if(!visualRadiusChecked1197)
+            {
+                visualRadiusChecked1197=true;
+                MeasureVisualRadius1197();
+            }
+            if(visualRadius1197<=0f)
+            {
+                cadenceOutside1197=false;
+                Unlimited.DigTiming.Count("1197.fullNoBounds",1);
+                return true;
+            }
+            if(!MobVisualCadence1197.SafelyOutside(transform.position,visualRadius1197,target))
+            {
+                cadenceOutside1197=false;
+                Unlimited.DigTiming.Count("1197.fullVisibleOrNear",1);
+                return true;
+            }
+            Unlimited.DigTiming.Count("1197.outside",1);
+            float now=Time.unscaledTime;
+            if(!cadenceOutside1197)
+            {
+                cadenceOutside1197=true;
+                // Spread the first due sample over the next 100-200ms,
+                // avoiding a single burst when the camera turns rapidly.
+                uint phase=cadencePhase1197;
+                nextVisualPose1197=now+MobVisualCadence1197.Interval*(.5f+.5f*phase/16f);
+            }
+            if(now>=nextVisualPose1197)
+            {
+                nextVisualPose1197=now+MobVisualCadence1197.Interval;
+                Unlimited.DigTiming.Count("1197.coarseSample",1);
+                return true;
+            }
+            Unlimited.DigTiming.Count("1197.skippedPose",1);
+            MobVisualCadence1197.MarkSkipped(this);
+            return false;
+        }
+
+        internal void WakeVisualPose1197()
+        {
+            if(!cadenceOutside1197 || !cadenceEligible1197 || !isActiveAndEnabled ||
+               Health<=0 || dying || specialDeath || deathFall)return;
+            // Logical time was ALREADY advanced at normal cadence in
+            // LateUpdate. Evaluate current pose with zero dt: never double-tick
+            // the animation timer or restart/skip an attack.
+            using var timing=Unlimited.DigTiming.Measure("1197.wakeVisualPose");
+            cadenceOutside1197=false;
+            if(simpleAnimations)
+            {
+                crabPlayer?.Tick(0f,true);
+                raptorMorph?.Sample(current,Time.time-began,state!=State.Attack && state!=State.Death);
+            }
+            else clipPlayer?.Tick(0f,true);
+            Unlimited.DigTiming.Count("1197.lateWake",1);
+        }
+
         protected virtual void LateUpdate()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.mobLate");
             if(specialDeath)return;
             if(Unlimited.WorldStartupGate.Loading){AlignVisualToGround();return;}
             if(deathFall){UpdateDeathFall();return;}
+            bool applyPose1197=ShouldApplyVisualPose1197();
             if(gameObject.name=="Troglodyte" || gameObject.name=="Troll")GetComponent<InspectionGroundAnchor>()?.RestoreIdlePose();
             if (simpleAnimations)
             {
@@ -669,11 +873,18 @@ namespace Unlimited.Mobs
                 if((crystalCrab || TierCreature) && (state==State.Walk || state==State.Run))
                     animDt*=CrabMovementFactor*(TierCreature?insectTier:1);
                 if(state==State.Attack)animDt*=AttackRate;
-                crabPlayer?.Tick(animDt);
-                raptorMorph?.Sample(current, Time.time-began, state!=State.Attack && state!=State.Death);
+                if(crabPlayer!=null)
+                    using(Unlimited.DigTiming.Measure("1195.nativePose"))crabPlayer.Tick(animDt,applyPose1197);
+                if(raptorMorph!=null && applyPose1197)
+                    using(Unlimited.DigTiming.Measure("1195.morphPose"))raptorMorph.Sample(current, Time.time-began, state!=State.Attack && state!=State.Death);
             }
-            else if(troglodyteMotion)crabPlayer?.Tick(Time.deltaTime);
-            else clipPlayer?.Tick(Time.deltaTime*AnimationRate(state));
+            else if(troglodyteMotion)
+            {
+                if(crabPlayer!=null)
+                    using(Unlimited.DigTiming.Measure("1195.nativePose"))crabPlayer.Tick(Time.deltaTime);
+            }
+            else if(clipPlayer!=null)
+                using(Unlimited.DigTiming.Measure("1195.clipPose"))clipPlayer.Tick(Time.deltaTime*AnimationRate(state),applyPose1197);
             AlignVisualToGround();
         }
         protected virtual void OnDestroy() { clipPlayer?.Dispose(); cavePose?.Dispose(); if(contactMesh)Destroy(contactMesh); }
@@ -816,7 +1027,7 @@ namespace Unlimited.Mobs
                     if (near && ClearLine(transform.position + Vector3.up, target.position + Vector3.up, target, transform))
                     {
                         var combat=target.GetComponent<PlayerCombat>();
-                        if(combat) { if(TierCreature || CaveCreature)combat.TakeDamage(ContactDamage,transform.position);else combat.ReceiveKnockback(transform.position); }
+                        if(combat) { if(StrongCreature)combat.TakeDamage(ContactDamage,transform.position);else combat.ReceiveKnockback(transform.position); }
                         RaiseAttackConnected();
                     }
                 }
@@ -1070,8 +1281,10 @@ namespace Unlimited.Mobs
             float height = Mathf.Abs(delta.y); delta.y = 0;
             float distance = delta.magnitude;
             Vector3 dir = distance > .01f ? delta / distance : transform.forward;
-            bool near=distance<=attackRange && height<1.6f;
-            bool exitRange=distance<=attackRange+.45f && height<1.85f;
+            float reach=attackRange;
+            if(treant){var pc=target.GetComponent<CharacterController>();reach+=body.radius+(pc?pc.radius:.35f);}
+            bool near=distance<=reach && height<(treant?3f:1.6f);
+            bool exitRange=distance<=reach+.45f && height<(treant?3.3f:1.85f);
             Vector3 strikeOrigin=IsJellyfish?body.transform.TransformPoint(body.center):transform.position+Vector3.up*.7f;
             bool lineClear=exitRange && ClearLine(strikeOrigin,
                 target.position+Vector3.up*.85f,target,transform);
@@ -1095,7 +1308,7 @@ namespace Unlimited.Mobs
                     }
                 }
                 if (now < until) { Move(Vector3.zero, 0f); return; }
-                nextAttack = now + .35f/AttackRate;
+                nextAttack = now + (treant?.25f:.35f/AttackRate);
                 Play(State.Idle, "idle");
             }
             if(distance>aggroRange+(engaged ? .65f : 0f) || height>(engaged?8.35f:8f))
@@ -1120,7 +1333,7 @@ namespace Unlimited.Mobs
             Vector3 step = ChooseDirection(dir);
             if(step.sqrMagnitude>.01f)Face(step);
             runningGait=MobGait.Run(runningGait,distance,runDistance);
-            bool run=TierCreature?runningGait:crabPlayer!=null && crabPlayer.HasMotion("run") && (runningGait || !crabPlayer.HasMotion("walk"));
+            bool run=treant?runningGait:TierCreature?runningGait:crabPlayer!=null && crabPlayer.HasMotion("run") && (runningGait || !crabPlayer.HasMotion("walk"));
             if (step.sqrMagnitude > .01f) Play(run?State.Run:State.Walk, run?"run":"walk");
             else Play(State.Idle, "idle");
             Move(step,run?runSpeed:walkSpeed,true);
@@ -1252,7 +1465,7 @@ namespace Unlimited.Mobs
     // Native binary TextAsset; no Animator, avatar, controller or editor-generated clip needed.
     internal sealed class CrystalCrabMotionPlayer
     {
-        sealed class Channel
+        struct Channel
         {
             public Transform target;
             public byte kind;
@@ -1303,55 +1516,182 @@ namespace Unlimited.Mobs
         bool loop;
         public float CurrentTime => time;
 
+        // Step119.4: the binary contains only immutable keyframe data.
+        // Never keep a Transform or other Unity object in the worker's payload.
+        struct RawChannel1194
+        {
+            internal string joint;
+            internal byte kind;
+            internal bool step;
+            internal float[] times,values;
+        }
+        sealed class RawMotion1194
+        {
+            internal RawChannel1194[] channels;
+            internal float length;
+        }
+        sealed class MotionResult1194
+        {
+            internal Dictionary<string,RawMotion1194> motions;
+            internal string error;
+            internal int elapsedMs;
+        }
+        // Access to this registry and TextAsset.bytes is MAIN THREAD ONLY.
+        // Keyed by actual asset instance; many creatures can share the same
+        // decoded arrays, but their playback clocks and bone bindings do not.
+        static readonly Dictionary<TextAsset,MotionResult1194> prepared1194=new Dictionary<TextAsset,MotionResult1194>();
+        static TextAsset preparingAsset1194;
+        static Task<MotionResult1194> preparingTask1194;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetPrepared1194()
+        {
+            // A job from a stopped play session owns only managed bytes;
+            // dropping its handle cannot publish stale data into a new session.
+            prepared1194.Clear();
+            preparingAsset1194=null;
+            preparingTask1194=null;
+        }
+
+        internal static void PollPreparation1194()
+        {
+            if(preparingTask1194==null || !preparingTask1194.IsCompleted)return;
+            MotionResult1194 result;
+            // IsCompleted prevents waiting on a running task.
+            using(Unlimited.DigTiming.Measure("1194.motionPublish"))
+            {
+                try {result=preparingTask1194.GetAwaiter().GetResult();}
+                catch(Exception ex){result=new MotionResult1194{error=ex.Message};}
+                if(preparingAsset1194 && !prepared1194.ContainsKey(preparingAsset1194))
+                    prepared1194.Add(preparingAsset1194,result);
+                preparingAsset1194=null;
+                preparingTask1194=null;
+            }
+            Unlimited.DigTiming.Count("1194.motionDecodeFinished",1);
+            Unlimited.DigTiming.Count("1194.motionDecodeWorkerMs",result.elapsedMs);
+            if(result.error!=null)Unlimited.DigTiming.Count("1194.motionDecodeFailed",1);
+        }
+
+        internal static bool PrepareForSpawn1194(TextAsset asset)
+        {
+            if(!asset)return true; // Preserve the factory's original error handling.
+            PollPreparation1194();
+            // Failed results are also final, so a broken asset cannot keep
+            // an encounter waiting forever. Awake retains its visible fallback.
+            if(prepared1194.ContainsKey(asset))return true;
+            if(preparingTask1194!=null)return false; // One decode at a time, also after cancellation.
+            try
+            {
+                byte[] bytes;
+                using(Unlimited.DigTiming.Measure("1194.motionReadBytes"))bytes=asset.bytes;
+                Unlimited.DigTiming.Count("1194.motionBytesCopied",bytes.Length);
+                using(Unlimited.DigTiming.Measure("1194.motionSchedule"))
+                    preparingTask1194=Task.Run(()=>Decode1194(bytes));
+                preparingAsset1194=asset;
+                Unlimited.DigTiming.Count("1194.motionDecodeScheduled",1);
+                return false;
+            }
+            catch(Exception ex)
+            {
+                prepared1194[asset]=new MotionResult1194{error=ex.Message};
+                return true;
+            }
+        }
+
+        // Called on a worker. All validation and values match the old reader.
+        // No Unity API, no imported assets, no shared playback state here.
+        static MotionResult1194 Decode1194(byte[] bytes)
+        {
+            var result=new MotionResult1194();
+            long begin=System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                var decoded=new Dictionary<string,RawMotion1194>(StringComparer.OrdinalIgnoreCase);
+                using (var stream = new System.IO.MemoryStream(bytes, false))
+                using (var reader = new System.IO.BinaryReader(stream))
+                {
+                    if (reader.ReadUInt32() != 0x31425243u)
+                        throw new System.IO.InvalidDataException("Invalid creature motion header");
+                    int motionCount=reader.ReadInt32();
+                    if(motionCount<1 || motionCount>32) throw new System.IO.InvalidDataException("Invalid motion count");
+                    for(int i=0;i<motionCount;i++)
+                    {
+                        string name=reader.ReadString();
+                        int count=reader.ReadInt32();
+                        if(count<1 || count>4096) throw new System.IO.InvalidDataException("Invalid creature channel count");
+                        var m=new RawMotion1194{channels=new RawChannel1194[count]};
+                        for(int j=0;j<count;j++)
+                        {
+                            string joint=reader.ReadString();
+                            byte flags=reader.ReadByte();
+                            bool step=(flags&128)!=0;
+                            byte kind=(byte)(flags&127);
+                            int frames=reader.ReadInt32();
+                            if(kind>2 || frames<1 || frames>10000)
+                                throw new System.IO.InvalidDataException("Invalid creature keyframe count/type");
+                            var c=new RawChannel1194{joint=joint,kind=kind,step=step,times=new float[frames],values=new float[frames*(kind==1?4:3)]};
+                            for(int k=0;k<frames;k++)c.times[k]=reader.ReadSingle();
+                            for(int k=0;k<c.values.Length;k++)c.values[k]=reader.ReadSingle();
+                            m.length=Math.Max(m.length,c.times[frames-1]);
+                            m.channels[j]=c;
+                        }
+                        decoded.Add(name,m);
+                    }
+                    if(stream.Position!=stream.Length)
+                        throw new System.IO.InvalidDataException("Unexpected creature motion bytes");
+                }
+                result.motions=decoded;
+            }
+            catch(Exception ex){result.error=ex.Message;}
+            result.elapsedMs=(int)((System.Diagnostics.Stopwatch.GetTimestamp()-begin)*1000.0/System.Diagnostics.Stopwatch.Frequency);
+            return result;
+        }
+
+        static MotionResult1194 GetPrepared1194(TextAsset asset)
+        {
+            PollPreparation1194();
+            if(!prepared1194.TryGetValue(asset,out var data))
+            {
+                // The old inspection/scene-instantiation path may bypass the
+                // streaming scheduler. Keep it functional without waiting for
+                // a worker or assuming every caller has prewarmed the asset.
+                using(Unlimited.DigTiming.Measure("1194.motionSyncFallback"))data=Decode1194(asset.bytes);
+                prepared1194[asset]=data;
+                Unlimited.DigTiming.Count("1194.motionSyncFallbackCount",1);
+            }
+            else Unlimited.DigTiming.Count("1194.motionCacheHit",1);
+            if(data.error!=null)throw new System.IO.InvalidDataException(data.error);
+            return data;
+        }
+
         public CrystalCrabMotionPlayer(TextAsset asset, Transform model)
         {
             if (!asset || !model) throw new System.IO.InvalidDataException("Creature motion or model missing");
+            var data=GetPrepared1194(asset);
             var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
-            // Bind by exact joint names, not the glTFast-generated scene wrapper path.
+            // Preserve the original joint lookup order exactly.
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 foreach (var bone in skin.bones)
                     if (bone && !bones.ContainsKey(bone.name)) bones.Add(bone.name, bone);
-            // Some importers include non-skin ancestors in the animation hierarchy.
             foreach (var bone in model.GetComponentsInChildren<Transform>(true))
                 if (!bones.ContainsKey(bone.name)) bones.Add(bone.name, bone);
-            int missing = 0;
-            using (var stream = new System.IO.MemoryStream(asset.bytes, false))
-            using (var reader = new System.IO.BinaryReader(stream))
+            int missing=0;
+            foreach(var pair in data.motions)
             {
-                if (reader.ReadUInt32() != 0x31425243u)
-                    throw new System.IO.InvalidDataException("Invalid creature motion header");
-                int motionCount=reader.ReadInt32();
-                if(motionCount<1 || motionCount>32) throw new System.IO.InvalidDataException("Invalid motion count");
-                for (int i = 0; i < motionCount; ++i)
+                var raw=pair.Value;
+                var m=new Motion{length=raw.length,channels=new Channel[raw.channels.Length]};
+                for(int j=0;j<raw.channels.Length;j++)
                 {
-                    string name = reader.ReadString();
-                    int count = reader.ReadInt32();
-                    if (count < 1 || count > 4096) throw new System.IO.InvalidDataException("Invalid creature channel count");
-                    var m = new Motion { channels = new Channel[count] };
-                    for (int j = 0; j < count; ++j)
-                    {
-                        string joint = reader.ReadString();
-                        byte flags = reader.ReadByte();
-                        bool step=(flags & 128)!=0;
-                        byte kind=(byte)(flags & 127);
-                        int frames = reader.ReadInt32();
-                        if (kind > 2 || frames < 1 || frames > 10000)
-                            throw new System.IO.InvalidDataException("Invalid creature keyframe count/type");
-                        bones.TryGetValue(joint, out var target);
-                        if (!target) ++missing;
-                        var c = new Channel { target = target, kind = kind, step = step, times = new float[frames] };
-                        c.values = new float[frames * c.Size];
-                        for (int k = 0; k < frames; ++k) c.times[k] = reader.ReadSingle();
-                        for (int k = 0; k < c.values.Length; ++k) c.values[k] = reader.ReadSingle();
-                        m.length = Mathf.Max(m.length, c.times[frames-1]);
-                        m.channels[j] = c;
-                    }
-                    motions.Add(name, m);
+                    var c=raw.channels[j];
+                    bones.TryGetValue(c.joint,out var target);
+                    if(!target)++missing;
+                    // Arrays are read-only for every instance. Apply/Tick only
+                    // reads them and writes its OWN model's local transforms.
+                    m.channels[j]=new Channel{target=target,kind=c.kind,step=c.step,times=c.times,values=c.values};
                 }
-                if (stream.Position != stream.Length)
-                    throw new System.IO.InvalidDataException("Unexpected creature motion bytes");
+                motions.Add(pair.Key,m);
             }
-            if (missing > 0) Debug.LogError("[CreatureMotion] " + missing + " animation channels have no matching bone. Model remains visible.", model);
+            if(missing>0)Debug.LogError("[CreatureMotion] "+missing+" animation channels have no matching bone. Model remains visible.",model);
         }
         public bool HasMotion(string name) => !string.IsNullOrEmpty(name) && motions.ContainsKey(name);
         public string FindDeathMotion()
@@ -1370,11 +1710,14 @@ namespace Unlimited.Mobs
             Tick(0);
             return Mathf.Max(.08f, active.length);
         }
-        public void Tick(float dt)
+        public void Tick(float dt, bool applyPose=true)
         {
             if (active == null) return;
             time = loop ? Mathf.Repeat(time + dt, active.length) : Mathf.Min(time + dt, active.length);
-            foreach (var c in active.channels) c.Apply(time);
+            // Clock always advances at the original rate; only the expensive
+            // transform writes can be skipped by the frustum cadence policy.
+            if(applyPose)
+                foreach (var c in active.channels) c.Apply(time);
         }
     }
 }

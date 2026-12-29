@@ -111,6 +111,7 @@ namespace Unlimited.Mobs
         }
         void LateUpdate()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.inspectionLate");
             if(!pivot || !capsule || !capsule.enabled || !mob || mob.Health<=0)return;
             if(fixedFireAnchor)
             {
@@ -130,6 +131,7 @@ namespace Unlimited.Mobs
         }
         void AlignGeneralGround()
         {
+            using var profile1195=Unlimited.DigTiming.Measure(rhinoGround?"1195.rhinoGround":jellyfishCombat?"1195.jellyGround":"1195.generalGround");
             // The controller root owns jellyfish locomotion. An animated
             // visual must never pull the root/collider toward an old floor or
             // heightmap (especially over a modified terrain or cave mouth).
@@ -149,7 +151,8 @@ namespace Unlimited.Mobs
             }
             float lowest=float.PositiveInfinity;
             void Include(Vector3 w) { if(!float.IsNaN(w.y) && !float.IsInfinity(w.y))lowest=Mathf.Min(lowest,w.y); }
-            if(sourceProbe!=null)lowest=sourceProbe.LowestWorldY();
+            if(sourceProbe!=null)
+                using(Unlimited.DigTiming.Measure("1195.sourceSole"))lowest=sourceProbe.LowestWorldY();
             if(float.IsNaN(lowest) || float.IsInfinity(lowest))
             {
             foreach(var skin in skins)
@@ -157,8 +160,16 @@ namespace Unlimited.Mobs
                 if(!skin || !skin.enabled || !skin.sharedMesh || !skin.gameObject.activeInHierarchy || IsHeldWeapon(skin.transform))continue;
                 try
                 {
-                    baked.Clear(); skin.BakeMesh(baked,false); baked.GetVertices(vertices);
-                    foreach(var v in vertices)Include(skin.transform.TransformPoint(v));
+                    using(Unlimited.DigTiming.Measure("1195.inspectionBake"))
+                    {
+                        baked.Clear(); skin.BakeMesh(baked,false);
+                    }
+                    Unlimited.DigTiming.Count("1195.inspectionBakes",1);
+                    using var scan1195=Unlimited.DigTiming.Measure("1195.inspectionVertices");
+                    vertices.Clear();baked.GetVertices(vertices);
+                    Unlimited.DigTiming.Count("1195.inspectionVertexCount",vertices.Count);
+                    Matrix4x4 matrix=skin.transform.localToWorldMatrix;
+                    foreach(var v in vertices)Include(matrix.MultiplyPoint3x4(v));
                 }
                 catch(System.Exception) when(rhinoGround || jellyfishCombat)
                 {
@@ -169,7 +180,14 @@ namespace Unlimited.Mobs
             {
                 if(!mf || !mf.sharedMesh || !mf.gameObject.activeInHierarchy || IsHeldWeapon(mf.transform))continue;
                 var r=mf.GetComponent<MeshRenderer>(); if(!r || !r.enabled)continue;
-                if(mf.sharedMesh.isReadable){mf.sharedMesh.GetVertices(vertices);foreach(var v in vertices)Include(mf.transform.TransformPoint(v));}
+                if(mf.sharedMesh.isReadable)
+                {
+                    using var scan1195=Unlimited.DigTiming.Measure("1195.inspectionVertices");
+                    vertices.Clear();mf.sharedMesh.GetVertices(vertices);
+                    Unlimited.DigTiming.Count("1195.inspectionVertexCount",vertices.Count);
+                    Matrix4x4 matrix=mf.transform.localToWorldMatrix;
+                    foreach(var v in vertices)Include(matrix.MultiplyPoint3x4(v));
+                }
                 else lowest=Mathf.Min(lowest,r.bounds.min.y);
             }
             }
@@ -204,6 +222,7 @@ namespace Unlimited.Mobs
             Vector3 pivotInRoot=transform.InverseTransformPoint(pivot.position);
             if(Time.unscaledTime>=nextJellyfishHull)
             {
+                using var profile1195=Unlimited.DigTiming.Measure("1195.jellyAimHull");
                 nextJellyfishHull=Time.unscaledTime+.25f;
                 Bounds measured=default;
                 bool any=false;
@@ -324,13 +343,14 @@ namespace Unlimited.Mobs
         {
             if(Time.unscaledTime<jellyAimRetryAfter)return false;
             if(jellyAimFrame==Time.frameCount)return jellyAimGeometryReady;
+            using var profile1195=Unlimited.DigTiming.Measure("1195.jellyAimMesh");
             jellyAimFrame=Time.frameCount;jellyAimGeometryReady=false;
             jellyAimVertices.Clear();jellyAimIndices.Clear();
             try
             {
                 foreach(var skin in skins)
                 {
-                    if(!skin || !skin.enabled || skin.forceRenderingOff || !skin.sharedMesh ||
+                    if(!skin || !skin.enabled || MobRenderDiagnostics1196.GameplayHidden(skin) || !skin.sharedMesh ||
                        !skin.gameObject.activeInHierarchy)continue;
                     baked.Clear();skin.BakeMesh(baked,false);
                     // Baked runtime meshes expose readable triangle topology
@@ -343,7 +363,7 @@ namespace Unlimited.Mobs
                 {
                     if(!mf || !mf.sharedMesh || !mf.gameObject.activeInHierarchy)continue;
                     var renderer=mf.GetComponent<MeshRenderer>();
-                    if(!renderer || !renderer.enabled || renderer.forceRenderingOff)continue;
+                    if(!renderer || !renderer.enabled || MobRenderDiagnostics1196.GameplayHidden(renderer))continue;
                     if(!AppendJellyfishAimMesh(mf.sharedMesh,mf.sharedMesh,mf.transform.localToWorldMatrix))
                         return JellyfishAimFallback("unreadable static mesh");
                 }
@@ -426,7 +446,7 @@ namespace Unlimited.Mobs
             }
             foreach(var skin in skins)
             {
-                if(!skin || !skin.enabled || skin.forceRenderingOff || !skin.gameObject.activeInHierarchy)continue;
+                if(!skin || !skin.enabled || MobRenderDiagnostics1196.GameplayHidden(skin) || !skin.gameObject.activeInHierarchy)continue;
                 Bounds b=skin.bounds;b.Expand(2f*padding);
                 if(b.Contains(ray.origin) || (b.IntersectRay(ray,out float hit) && hit<maxDistance))return true;
             }
@@ -434,7 +454,7 @@ namespace Unlimited.Mobs
             {
                 if(!mf || !mf.gameObject.activeInHierarchy)continue;
                 var renderer=mf.GetComponent<MeshRenderer>();
-                if(!renderer || !renderer.enabled || renderer.forceRenderingOff)continue;
+                if(!renderer || !renderer.enabled || MobRenderDiagnostics1196.GameplayHidden(renderer))continue;
                 Bounds b=renderer.bounds;b.Expand(2f*padding);
                 if(b.Contains(ray.origin) || (b.IntersectRay(ray,out float hit) && hit<maxDistance))return true;
             }
@@ -523,6 +543,7 @@ namespace Unlimited.Mobs
         }
         void BakeNative()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.nativeGroundBake");
             baked.Clear();
             nativeBody.BakeMesh(baked,false);
             baked.GetVertices(vertices);
@@ -533,16 +554,18 @@ namespace Unlimited.Mobs
             float lowest=float.PositiveInfinity;
             // Pick the lowest rendered vertex on this individual sole. Sampling
             // the floor there (not at the model origin) handles uneven terrain.
+            Matrix4x4 matrix=nativeBody.transform.localToWorldMatrix;
             foreach(int i in contact.indices)
             {
                 if(i>=vertices.Count)continue;
-                Vector3 w=nativeBody.transform.TransformPoint(vertices[i]);
+                Vector3 w=matrix.MultiplyPoint3x4(vertices[i]);
                 if(w.y<lowest){lowest=w.y;point=w;}
             }
             return float.IsInfinity(lowest)?lowest:lowest-ContactFloor(point)-hover;
         }
         void AlignTroglodyte()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.troglodyteGround");
             if(!nativeBody || !nativeBody.sharedMesh)return;
             if(!mob.standStill && Time.unscaledTime>=nextCheck)
             {
@@ -553,9 +576,10 @@ namespace Unlimited.Mobs
             // no reconstructed armature matrix or FBX unit assumption.
             BakeNative();
             float min=float.PositiveInfinity;
+            Matrix4x4 matrix=nativeBody.transform.localToWorldMatrix;
             foreach(var v in vertices)
             {
-                float y=nativeBody.transform.TransformPoint(v).y;
+                float y=matrix.MultiplyPoint3x4(v).y;
                 if(!float.IsNaN(y)&&!float.IsInfinity(y))min=Mathf.Min(min,y);
             }
             if(float.IsInfinity(min))return;
@@ -613,8 +637,11 @@ namespace Unlimited.Mobs
                 foreach(var c in contacts)clearance=Mathf.Min(clearance,LowestClearance(c,out _));
             // Preserve the native take in non-idle troglodyte clips.
             if(float.IsInfinity(clearance))
+            {
+                Matrix4x4 matrix=nativeBody.transform.localToWorldMatrix;
                 foreach(var v in vertices)
-                    clearance=Mathf.Min(clearance,nativeBody.transform.TransformPoint(v).y-floorY-hover);
+                    clearance=Mathf.Min(clearance,matrix.MultiplyPoint3x4(v).y-floorY-hover);
+            }
             if(float.IsInfinity(clearance)||float.IsNaN(clearance))return;
             pivot.position-=Vector3.up*clearance;
             capsule.center=Vector3.up*(capsule.height*.5f+floorY+hover-transform.position.y);
@@ -722,6 +749,7 @@ namespace Unlimited.Mobs
         }
         void AlignPlantedNative()
         {
+            using var profile1195=Unlimited.DigTiming.Measure("1195.trollGround");
             if(!nativeBody || !pivot)return;
             Vector3 root=transform.position;
             if(troglodyte && nativeMotionRoot)
@@ -751,7 +779,10 @@ namespace Unlimited.Mobs
                 if(!trollIdleLocked)
                 {
                     BakeNative();
-                    float min=float.PositiveInfinity;foreach(var v in vertices)min=Mathf.Min(min,nativeBody.transform.TransformPoint(v).y-pivot.position.y);
+                    float min=float.PositiveInfinity;
+                    Matrix4x4 matrix=nativeBody.transform.localToWorldMatrix;
+                    float pivotY=pivot.position.y;
+                    foreach(var v in vertices)min=Mathf.Min(min,matrix.MultiplyPoint3x4(v).y-pivotY);
                     if(float.IsNaN(min)||float.IsInfinity(min))return;
                     trollLockedY=floorY-min; trollIdleLocked=true;
                 }
